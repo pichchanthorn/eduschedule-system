@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+.pnpm-store
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# prisma generated client
+/src/generated
+
+# env files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# tests
+/coverage
+/playwright-report
+/test-results
+
+# written by `next dev` (framework guidance for AI agents); regenerated on every dev run
+AGENTS.md
+
+# misc
+.DS_Store
+*.log
+*.tsbuildinfo

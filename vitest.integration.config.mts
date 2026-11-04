@@ -1,0 +1,31 @@
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+import { defineConfig } from "vitest/config";
+
+// Integration tests: real PostgreSQL, real Better Auth, real Prisma migrations.
+// Requires TEST_DATABASE_URL pointing at a database whose name ends in "_test"
+// (the suite TRUNCATES tables, so it refuses to run against anything else).
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+      "server-only": path.resolve(import.meta.dirname, "tests/support/server-only-stub.ts"),
+    },
+  },
+  test: {
+    include: ["tests/integration/**/*.test.ts"],
+    environment: "node",
+    globalSetup: ["tests/support/integration-global-setup.ts"],
+    setupFiles: ["tests/support/integration-setup.ts"],
+    fileParallelism: false,
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
+    env: {
+      DATABASE_URL: testDatabaseUrl ?? "",
+      BETTER_AUTH_SECRET: randomBytes(32).toString("base64"),
+      BETTER_AUTH_URL: "http://localhost:3000",
+    },
+  },
+});

@@ -1,0 +1,66 @@
+import "server-only";
+import { cache } from "react";
+import { headers } from "next/headers";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
+import { auth } from "@/server/auth";
+import { prisma } from "@/server/db";
+import type { Role, StudentType } from "@/domain/account";
+
+export interface CurrentUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  studentType: StudentType | null;
+  bbuStudentId: string | null;
+  bbuVerifiedAt: Date | null;
+  mustChangePassword: boolean;
+}
+
+/**
+ * The signed-in user, read fresh from the database (not from the cookie cache) so that
+ * role, verification and password-change state can never be stale. Null if signed out.
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      studentType: true,
+      bbuStudentId: true,
+      bbuVerifiedAt: true,
+      mustChangePassword: true,
+    },
+  });
+  return user;
+});
+
+interface RequireOptions {
+  /** Allow a user who still has to change their temporary password (the change-password page). */
+  allowPasswordChangePending?: boolean;
+}
+
+/** For pages: redirect to login when signed out, or to change-password when required. */
+export async function requireUser(options: RequireOptions = {}): Promise<CurrentUser> {
+  const locale = await getLocale();
+  const user = await getCurrentUser();
+  if (!user) return redirect({ href: "/login", locale });
+  if (user.mustChangePassword && !options.allowPasswordChangePending) {
+    return redirect({ href: "/change-password", locale });
+  }
+  return user;
+}
+
+/** For admin pages: signed in, password changed, and role ADMIN. Otherwise redirect. */
+export async function requireAdmin(): Promise<CurrentUser> {
+  const locale = await getLocale();
+  const user = await requireUser();
+  if (user.role !== "ADMIN") return redirect({ href: "/account", locale });
+  return user;
+}

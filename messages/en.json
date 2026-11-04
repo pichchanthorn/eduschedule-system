@@ -1,0 +1,108 @@
+{
+  "common": {
+    "appName": "EduSchedule",
+    "tagline": "Course registration and class scheduling",
+    "language": "Language",
+    "signOut": "Sign out",
+    "skipToContent": "Skip to main content",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "signedInAs": "Signed in as {name}"
+  },
+  "login": {
+    "title": "Welcome to EduSchedule",
+    "subtitle": "Choose how you want to continue.",
+    "pathsLabel": "Account access options",
+    "tabSignIn": "Sign in",
+    "tabSignUp": "New external learner"
+  },
+  "signIn": {
+    "title": "Sign in to your account",
+    "description": "BBU students: use the account your administrator created for you. External learners: use the email you registered with.",
+    "bbuNote": "BBU students cannot create their own account. If you do not have one yet, please ask an authorized administrator.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "invalidCredentials": "Incorrect email or password."
+  },
+  "signUp": {
+    "title": "Create an external learner account",
+    "description": "For learners who are not BBU students. All you need is your name, email and a password.",
+    "notBbu": "Are you a BBU student? You cannot sign up here. Your account is created by an administrator, so use the “Sign in” tab.",
+    "name": "Full name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least {min} characters.",
+    "confirmPassword": "Confirm password",
+    "submit": "Create account",
+    "submitting": "Creating account…"
+  },
+  "errors": {
+    "UNAUTHENTICATED": "Please sign in to continue.",
+    "FORBIDDEN": "You do not have permission to do this.",
+    "VALIDATION": "Please check the highlighted fields.",
+    "EMAIL_TAKEN": "An account with this email already exists.",
+    "STUDENT_ID_TAKEN": "This BBU student ID is already in use.",
+    "WRONG_CURRENT_PASSWORD": "The current password is incorrect.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Please wait a minute and try again.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalidEmail": "Enter a valid email address.",
+    "tooLong": "This is too long.",
+    "passwordTooShort": "Use at least {min} characters.",
+    "passwordTooLong": "This password is too long.",
+    "passwordsDoNotMatch": "The passwords do not match.",
+    "passwordMustDiffer": "Choose a password different from your current one.",
+    "invalidStudentId": "This ID is not in the expected format."
+  },
+  "account": {
+    "title": "My account",
+    "name": "Name",
+    "email": "Email",
+    "accountType": "Account type",
+    "kind": {
+      "ADMIN": "Administrator",
+      "BBU_STUDENT": "BBU student",
+      "EXTERNAL_LEARNER": "External learner"
+    },
+    "bbuStudentId": "BBU student ID",
+    "bbuStatus": "BBU verification",
+    "verified": "Verified by an administrator on {date}",
+    "notVerified": "Not a BBU student account",
+    "discount": "BBU student discount eligibility",
+    "eligible": "Eligible",
+    "notEligible": "Not eligible",
+    "discountNote": "Eligibility depends on administrator verification, never on your email address.",
+    "adminTools": "Administrator tools",
+    "addStudent": "Add a BBU student"
+  },
+  "changePassword": {
+    "title": "Set a new password",
+    "requiredNotice": "Your account was created by an administrator with a temporary password. Choose your own password to continue.",
+    "current": "Current password",
+    "currentTemporary": "Current (temporary) password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "submit": "Save new password",
+    "submitting": "Saving…"
+  },
+  "provision": {
+    "title": "Add a BBU student",
+    "description": "Creates a verified BBU student account. A one-time temporary password is shown once, right after creation.",
+    "name": "Full name",
+    "email": "Email",
+    "bbuStudentId": "BBU student ID",
+    "submit": "Create account",
+    "submitting": "Creating…",
+    "resultTitle": "Account created",
+    "resultWarning": "Copy this temporary password now. It will not be shown again. The student must change it at first sign-in.",
+    "tempPassword": "Temporary password",
+    "copy": "Copy",
+    "copied": "Copied",
+    "another": "Add another student",
+    "back": "Back to my account"
+  }
+}
