@@ -98,3 +98,59 @@ model Verification {
   @@index([identifier])
   @@map("verification")
 }
+
+enum SectionStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+model Course {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  titleEn     String   @map("title_en")
+  titleKm     String?  @map("title_km")
+  description String?
+  credits     Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  sections Section[]
+
+  @@map("course")
+}
+
+model Term {
+  id                   String   @id @default(uuid())
+  code                 String   @unique
+  nameEn               String   @map("name_en")
+  nameKm               String?  @map("name_km")
+  startDate            DateTime @map("start_date") @db.Date
+  endDate              DateTime @map("end_date") @db.Date
+  registrationOpensAt  DateTime @map("registration_opens_at")
+  registrationClosesAt DateTime @map("registration_closes_at")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at")
+
+  sections Section[]
+
+  @@map("term")
+}
+
+model Section {
+  id          String        @id @default(uuid())
+  courseId    String        @map("course_id")
+  course      Course        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  termId      String        @map("term_id")
+  term        Term          @relation(fields: [termId], references: [id], onDelete: Restrict)
+  sectionCode String        @map("section_code")
+  capacity    Int
+  status      SectionStatus @default(DRAFT)
+  publishedAt DateTime?     @map("published_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([courseId, termId, sectionCode])
+  @@index([termId, status])
+  @@map("section")
+}
