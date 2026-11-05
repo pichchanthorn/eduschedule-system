@@ -26,6 +26,9 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl ?? "",
       BETTER_AUTH_SECRET: randomBytes(32).toString("base64"),
       BETTER_AUTH_URL: "http://localhost:3000",
+      // Never inherit a developer's proxy-trust settings: these tests assume "trust nothing".
+      TRUSTED_PROXY_HEADER: "",
+      TRUSTED_PROXY_HOPS: "",
     },
   },
 });

@@ -7,6 +7,7 @@ export type AuthErrorCode =
   | "STUDENT_ID_TAKEN"
   | "INVALID_STUDENT_ID"
   | "WRONG_CURRENT_PASSWORD"
+  | "TOO_MANY_REQUESTS"
   | "UNKNOWN";
 
 export class AuthFlowError extends Error {

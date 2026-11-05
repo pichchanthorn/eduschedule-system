@@ -38,3 +38,12 @@ export async function authPost(path: string, body: unknown, cookie?: string): Pr
 export const randomPassword = () => `Tp-${randomBytes(12).toString("base64url")}`;
 
 export const TEST_PASSWORD_A = randomPassword();
+
+/** A request exactly as the browser would send it to the real /api/auth route. */
+export function routeRequest(path: string, body: unknown, headers: Record<string, string> = {}): Request {
+  return new Request(`${BASE}/api/auth${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: BASE, ...headers },
+    body: JSON.stringify(body),
+  });
+}
