@@ -12,7 +12,7 @@ export async function SiteHeader({ userName }: SiteHeaderProps) {
   const t = await getTranslations("common");
   return (
     <header className="border-b bg-card">
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 rounded-md text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <CalendarDays aria-hidden="true" className="size-6 text-primary" />
           <span>{t("appName")}</span>

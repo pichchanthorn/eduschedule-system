@@ -22,7 +22,8 @@ export function SignOutButton() {
   return (
     <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={pending}>
       <LogOut aria-hidden="true" />
-      {t("signOut")}
+      {/* Icon only on phones, so the header fits a narrow screen; the label is still the button's accessible name. */}
+      <span className="sr-only sm:not-sr-only">{t("signOut")}</span>
     </Button>
   );
 }
