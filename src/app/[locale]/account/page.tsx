@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CheckCircle2, MinusCircle, UserPlus } from "lucide-react";
+import { CheckCircle2, LayoutDashboard, MinusCircle, UserPlus } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Button } from "@/components/ui/button";
@@ -97,11 +97,17 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
                 <h2>{t("adminTools")}</h2>
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-wrap gap-3">
               <Button asChild>
                 <Link href="/admin/students/new">
                   <UserPlus aria-hidden="true" />
                   {t("addStudent")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/admin">
+                  <LayoutDashboard aria-hidden="true" />
+                  {t("openAdmin")}
                 </Link>
               </Button>
             </CardContent>

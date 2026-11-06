@@ -46,7 +46,14 @@
     "STUDENT_ID_TAKEN": "This BBU student ID is already in use.",
     "WRONG_CURRENT_PASSWORD": "The current password is incorrect.",
     "TOO_MANY_REQUESTS": "Too many attempts. Please wait a minute and try again.",
-    "UNKNOWN": "Something went wrong. Please try again."
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "COURSE_CODE_TAKEN": "A course with this code already exists.",
+    "TERM_CODE_TAKEN": "A term with this code already exists.",
+    "SECTION_CODE_TAKEN": "This course already has a section with this code in this term.",
+    "NOT_FOUND": "This item no longer exists.",
+    "INVALID_TRANSITION": "This section cannot move to that status.",
+    "PUBLISHED_LOCKED": "A published section cannot change its course, term or section code. You can still change its capacity.",
+    "SECTION_CANCELLED": "A cancelled section cannot be changed."
   },
   "validation": {
     "required": "This field is required.",
@@ -56,7 +63,15 @@
     "passwordTooLong": "This password is too long.",
     "passwordsDoNotMatch": "The passwords do not match.",
     "passwordMustDiffer": "Choose a password different from your current one.",
-    "invalidStudentId": "This ID is not in the expected format."
+    "invalidStudentId": "This ID is not in the expected format.",
+    "invalidCode": "The code contains characters that are not allowed.",
+    "positiveInteger": "Enter a whole number of at least 1.",
+    "endDateAfterStart": "The end date must be after the start date.",
+    "closeAfterOpen": "Registration must close after it opens.",
+    "invalidDate": "Enter a valid date.",
+    "invalidDateTime": "Enter a valid date and time.",
+    "numberTooLarge": "This number is too large.",
+    "invalidChoice": "Choose an item from the list."
   },
   "account": {
     "title": "My account",
@@ -77,7 +92,8 @@
     "notEligible": "Not eligible",
     "discountNote": "Eligibility depends on administrator verification, never on your email address.",
     "adminTools": "Administrator tools",
-    "addStudent": "Add a BBU student"
+    "addStudent": "Add a BBU student",
+    "openAdmin": "Open administration"
   },
   "changePassword": {
     "title": "Set a new password",
@@ -104,5 +120,141 @@
     "copied": "Copied",
     "another": "Add another student",
     "back": "Back to my account"
+  },
+  "admin": {
+    "title": "Administration",
+    "description": "Manage students and the course catalog.",
+    "tools": {
+      "students": {
+        "title": "Students",
+        "description": "Create verified BBU student accounts."
+      },
+      "courses": {
+        "title": "Courses",
+        "description": "Course codes, titles and credits."
+      },
+      "terms": {
+        "title": "Terms",
+        "description": "Term dates and registration windows."
+      },
+      "sections": {
+        "title": "Sections",
+        "description": "Offer a course in a term, then publish it."
+      }
+    },
+    "open": "Open",
+    "comingSoon": "Coming soon",
+    "back": "Back to my account"
+  },
+  "catalog": {
+    "entities": {
+      "course": "Course",
+      "courses": "Courses",
+      "term": "Term",
+      "terms": "Terms",
+      "section": "Section",
+      "sections": "Sections"
+    },
+    "fields": {
+      "code": "Code",
+      "titleEn": "Title (English)",
+      "titleKm": "Title (Khmer)",
+      "titleKmHint": "Optional. If empty, the English title is shown.",
+      "description": "Description",
+      "credits": "Credits",
+      "nameEn": "Name (English)",
+      "nameKm": "Name (Khmer)",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "registrationOpensAt": "Registration opens",
+      "registrationClosesAt": "Registration closes",
+      "timeZoneHint": "Times are in Cambodia time (Asia/Phnom_Penh).",
+      "course": "Course",
+      "term": "Term",
+      "sectionCode": "Section code",
+      "capacity": "Capacity",
+      "status": "Status",
+      "publishedAt": "Published on"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "CANCELLED": "Cancelled"
+    },
+    "actions": {
+      "create": "Create",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "edit": "Edit",
+      "publish": "Publish",
+      "cancelSection": "Cancel section",
+      "back": "Back"
+    },
+    "list": {
+      "empty": "Nothing here yet.",
+      "actionsColumn": "Actions"
+    }
+  },
+  "courses": {
+    "title": "Courses",
+    "description": "Create and edit the courses that sections are offered from.",
+    "new": "New course",
+    "createTitle": "Create a course",
+    "createDescription": "Add a course to the catalog. Sections are added later.",
+    "editTitle": "Edit course",
+    "editDescription": "Change the details of this course.",
+    "empty": "No courses yet. Create the first one.",
+    "listLabel": "List of courses",
+    "titleColumn": "Title",
+    "backToList": "Back to courses",
+    "backToAdmin": "Back to administration"
+  },
+  "terms": {
+    "title": "Terms",
+    "description": "Create and edit terms and their registration windows.",
+    "new": "New term",
+    "createTitle": "Create a term",
+    "createDescription": "Set the term dates and when registration opens and closes.",
+    "editTitle": "Edit term",
+    "editDescription": "Change the details of this term.",
+    "empty": "No terms yet. Create the first one.",
+    "listLabel": "List of terms",
+    "nameColumn": "Name",
+    "datesColumn": "Term dates",
+    "registrationColumn": "Registration window",
+    "backToList": "Back to terms",
+    "backToAdmin": "Back to administration"
+  },
+  "sections": {
+    "title": "Sections",
+    "description": "Offer a course in a term. A new section starts as a draft; publish it when it is ready.",
+    "new": "New section",
+    "createTitle": "Create a section",
+    "createDescription": "Choose a course and a term, then set the section code and capacity. A new section starts as a draft.",
+    "editTitle": "Edit section",
+    "editDescription": "Change the details of this section.",
+    "empty": "No sections yet. Create the first one.",
+    "emptyFiltered": "There are no sections in this term yet.",
+    "listLabel": "List of sections",
+    "backToList": "Back to sections",
+    "backToAdmin": "Back to administration",
+    "filterLabel": "Show sections for",
+    "filterAll": "All terms",
+    "filterApply": "Apply",
+    "choose": "Choose…",
+    "needCourseAndTerm": "Create at least one course and one term before adding a section.",
+    "goToCourses": "Go to courses",
+    "goToTerms": "Go to terms",
+    "lockedNotice": "This section is published. Only its capacity can be changed.",
+    "cancelledNotice": "This section is cancelled and can no longer be changed.",
+    "publishConfirm": "Publish this section? Its course, term and section code will be locked, and it cannot be moved back to draft.",
+    "publishConfirmButton": "Yes, publish",
+    "cancelConfirm": "Cancel this section? This cannot be undone, and a cancelled section can no longer be changed.",
+    "cancelConfirmButton": "Yes, cancel section",
+    "keep": "Keep as is",
+    "working": "Working…",
+    "viewTitle": "Section details",
+    "viewDescription": "A read-only record of this section.",
+    "notPublished": "Not published"
   }
 }
