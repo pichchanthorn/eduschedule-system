@@ -1,4 +1,4 @@
-// EduSchedule: account access schema.
+// EduSchedule: account access, course catalog and course registration schema.
 // Tables for sign-in (user, session, account, verification) follow Better Auth's core schema.
 // The extra `user` columns record the account type and BBU verification state.
 
@@ -47,6 +47,11 @@ model User {
 
   sessions Session[]
   accounts Account[]
+
+  // Course registrations: as the student, as the person who registered them, as the person who cancelled.
+  registrations          Registration[] @relation("RegistrationStudent")
+  registrationsMade      Registration[] @relation("RegistrationRegistrar")
+  registrationsCancelled Registration[] @relation("RegistrationCanceller")
 
   @@map("user")
 }
@@ -150,7 +155,70 @@ model Section {
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at")
 
+  registrations Registration[]
+
   @@unique([courseId, termId, sectionCode])
+  // Lets registration reference (id, course_id, term_id) together, so a registration's copy of the
+  // course and term can never disagree with its section.
+  @@unique([id, courseId, termId])
   @@index([termId, status])
   @@map("section")
+}
+
+// --- Course registration -----------------------------------------------------------------------
+// Decisions: docs/registration-decisions.md. History is kept: cancelling changes the status and fills the
+// cancellation columns; a registration row is never deleted.
+
+enum RegistrationStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum RegistrationSource {
+  STUDENT
+  ADMIN
+}
+
+enum RegistrationCancelReason {
+  STUDENT
+  ADMIN
+  SECTION_CANCELLED
+}
+
+model Registration {
+  id             String                    @id @default(uuid())
+  studentId      String                    @map("student_id")
+  sectionId      String                    @map("section_id")
+  // Copies of the section's course and term. They exist so the database can enforce "one active registration
+  // per student per course per term"; the composite foreign key below keeps them equal to the section's.
+  courseId       String                    @map("course_id")
+  termId         String                    @map("term_id")
+  status         RegistrationStatus        @default(ACTIVE)
+  source         RegistrationSource
+  registeredAt   DateTime                  @default(now()) @map("registered_at")
+  // The student themself, or the administrator who registered them.
+  registeredById String                    @map("registered_by_id")
+  // Filled together, and only, when the status is CANCELLED.
+  cancelledAt    DateTime?                 @map("cancelled_at")
+  cancelledById  String?                   @map("cancelled_by_id")
+  cancelReason   RegistrationCancelReason? @map("cancel_reason")
+  createdAt      DateTime                  @default(now()) @map("created_at")
+  updatedAt      DateTime                  @default(now()) @updatedAt @map("updated_at")
+
+  student      User    @relation("RegistrationStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  registeredBy User    @relation("RegistrationRegistrar", fields: [registeredById], references: [id], onDelete: Restrict)
+  cancelledBy  User?   @relation("RegistrationCanceller", fields: [cancelledById], references: [id], onDelete: Restrict)
+  section      Section @relation(fields: [sectionId, courseId, termId], references: [id, courseId, termId], onDelete: Restrict, onUpdate: Restrict)
+
+  // Not expressible here, so written by hand in the migration (see 20261106042000_course_registration):
+  //  - unique (student_id, section_id) WHERE status = 'ACTIVE'
+  //  - unique (student_id, course_id, term_id) WHERE status = 'ACTIVE'
+  //  - registration_cancellation_chk: an ACTIVE registration has no cancellation data; a CANCELLED one has
+  //    cancelled_at, cancelled_by_id and cancel_reason, all three.
+  //  - registration_source_registrar_chk: source is STUDENT exactly when registered_by_id is the student.
+  //  - registration_cancel_actor_chk: cancel_reason is STUDENT exactly when cancelled_by_id is the student;
+  //    ADMIN and SECTION_CANCELLED mean someone other than the student cancelled.
+  @@index([sectionId, status])
+  @@index([studentId, status])
+  @@map("registration")
 }
