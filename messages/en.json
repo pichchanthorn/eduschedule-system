@@ -55,7 +55,15 @@
     "PUBLISHED_LOCKED": "A published section cannot change its course, term or section code. You can still change its capacity.",
     "SECTION_CANCELLED": "A cancelled section cannot be changed.",
     "CAPACITY_BELOW_ENROLLMENT": "The capacity cannot be lower than the number of students currently registered.",
-    "BUSY": "The system is busy right now. Please try again in a moment."
+    "BUSY": "The system is busy right now. Please try again in a moment.",
+    "SECTION_NOT_OPEN": "This section is not open for registration.",
+    "REGISTRATION_NOT_OPEN_YET": "Registration for this term has not opened yet.",
+    "REGISTRATION_CLOSED": "Registration for this term has closed.",
+    "ALREADY_REGISTERED": "Already registered for this section.",
+    "SAME_COURSE_REGISTERED": "Already registered for another section of this course in this term.",
+    "SECTION_FULL": "This section is full.",
+    "REGISTRATION_NOT_ACTIVE": "This registration has already been cancelled.",
+    "CANCELLATION_CLOSED": "The cancellation period has ended. Please contact an administrator."
   },
   "validation": {
     "required": "This field is required.",
