@@ -2,14 +2,26 @@
 
 Course registration and class scheduling system (System Analysis and Design project).
 
-**Current scope: account access only.** There is no course registration, scheduling or pricing yet.
+**Current scope: account access, plus the admin course catalog (Courses, Terms and Sections).** Students cannot register for
+sections yet, and there are no rooms, instructors, timetables, conflict checks or pricing.
 
 ## What exists
 
 - Login page with two paths: **Sign in** (BBU-provisioned accounts and returning external learners) and **New external learner** (sign up with name, email, password).
 - BBU students **cannot self-register**. An admin provisions them at `/admin/students/new`; they receive a one-time temporary password and must change it at first sign-in.
 - Only admin-verified BBU student accounts are eligible for the BBU student discount (`isBbuDiscountEligible` in `src/domain/account.ts`). The email address, including a BBU-looking domain, is never used. No discount is calculated.
-- Khmer and English (Khmer is the proposed default; Khmer wording is a draft awaiting native review).
+- **Admin course catalog** (administrators only; start at `/admin`, see [First sign-in as the administrator](#first-sign-in-as-the-administrator)).
+  Each list has create and edit pages. Nothing can be deleted.
+  - **Courses** (`/admin/courses`): code, English title, optional Khmer title, description and credits (a whole number, 1 or more).
+  - **Terms** (`/admin/terms`): code, English name, optional Khmer name, start and end dates (date-only), and a registration window.
+    Admins enter the registration times in Cambodia time (`Asia/Phnom_Penh`); they are stored in UTC and shown in Cambodia time.
+    Terms may overlap, and the registration window is not tied to the term dates.
+  - **Sections** (`/admin/sections`): a course offered in a term, with a section code and a capacity (1 or more). A section starts as a
+    **draft** and can be **published** or **cancelled**; a published section can still be **cancelled**. Cancelled is final, and there is no unpublish.
+    A draft can change every field; a published section can change its **capacity only** (course, term and section code are locked);
+    a cancelled section is read-only. Publishing and cancelling each ask for a second, explicit confirmation. The list can be filtered by term.
+- Khmer and English. Khmer is the default language for every visitor (the Project Owner's decision); the Khmer wording is a draft
+  awaiting native-speaker review.
 - Rate limiting on sign-in, sign-up and change-password (see [Rate limiting](#rate-limiting)).
 
 ## Stack
@@ -19,6 +31,10 @@ Next.js 16 · TypeScript · PostgreSQL · Prisma 7 · Better Auth · Tailwind CS
 ## Setup
 
 Requires Node 22.18+, pnpm 10, and a PostgreSQL server (16 recommended). Run the commands in this order.
+
+The commands below are written for a POSIX shell (Linux, macOS, WSL). On Windows PowerShell a few of them differ: see
+[Windows (PowerShell)](#windows-powershell). Already have the project set up and want the newest commits? See
+[Updating an existing checkout](#updating-an-existing-checkout).
 
 1. **Create an empty database.** The app does not create it for you:
 
@@ -32,7 +48,8 @@ Requires Node 22.18+, pnpm 10, and a PostgreSQL server (16 recommended). Run the
    pnpm install
    ```
 
-3. **Create your env file**, then edit it. Set `DATABASE_URL` to the database from step 1 and set `BETTER_AUTH_SECRET` to the output of `openssl rand -base64 32`. Leave `BETTER_AUTH_URL` as `http://localhost:3000` for local work:
+3. **Create your env file**, then edit it. Set `DATABASE_URL` to the database from step 1 and set `BETTER_AUTH_SECRET` to the output of `openssl rand -base64 32`. Leave `BETTER_AUTH_URL` as `http://localhost:3000` for local work (if the database password contains characters such as `@`, `:`, `/` or `#`,
+   write them percent-encoded in `DATABASE_URL`):
 
    ```bash
    cp .env.example .env
@@ -50,7 +67,8 @@ Requires Node 22.18+, pnpm 10, and a PostgreSQL server (16 recommended). Run the
    ADMIN_EMAIL=you@example.com pnpm admin:create
    ```
 
-6. **Start the app**, then open <http://localhost:3000> (it redirects to `/km`):
+6. **Start the app**, then open exactly <http://localhost:3000> (it redirects to `/km`). Read [Opening the app](#opening-the-app) before using any
+   other address:
 
    ```bash
    pnpm dev
@@ -63,8 +81,98 @@ temporary password, prints it once, and forces a change at first sign-in. No pas
 (a `postinstall` hook) to create it. Generation never connects to a database, but Prisma's config needs `DATABASE_URL` to be *set*,
 so the script supplies a placeholder for that one command when none exists; a fresh checkout or CI job without a `.env` installs fine.
 It does nothing, and does not fail the install, if the `prisma` CLI is absent (a production-only install) or if
-`PRISMA_SKIP_POSTINSTALL_GENERATE=1` is set. If you install with `--ignore-scripts`, or change `prisma/schema.prisma`, run
-`pnpm db:generate` yourself.
+`PRISMA_SKIP_POSTINSTALL_GENERATE=1` is set. If you install with `--ignore-scripts`, change `prisma/schema.prisma`, or pull a commit that changes
+it without running `pnpm install`, run `pnpm db:generate` yourself.
+
+### Opening the app
+
+Open the app at exactly **<http://localhost:3000>**. That address has to match `BETTER_AUTH_URL` in your `.env` (its default is
+`http://localhost:3000`).
+
+- **Do not use another address**: not `http://127.0.0.1:3000`, not your computer's network address, and not a forwarded or tunnel URL. The page
+  may load, but sign-in and sign-up fail (the server rejects the request as coming from an invalid origin), and the development server also
+  refuses to hand its scripts to other host names, so tabs and buttons do nothing. Using another address would need a code change in
+  `next.config.ts` (`allowedDevOrigins`) as well as a matching `BETTER_AUTH_URL`, which this README does not cover.
+- **Port 3000 must be free.** If another program already uses port 3000, `pnpm dev` normally moves to the next free port (for example 3001) and
+  prints that address, and then sign-in fails because `BETTER_AUTH_URL` still names port 3000. Check the address `pnpm dev` prints. Either stop the
+  program that uses port 3000 (in PowerShell, `Get-NetTCPConnection -LocalPort 3000` shows the process; `netstat -ano | findstr :3000` is another
+  way), or change both together: start with `pnpm dev -p 3001`, set `BETTER_AUTH_URL=http://localhost:3001` in `.env`, and open that address.
+- **Restart after changing `.env`.** Stop `pnpm dev` with Ctrl+C and start it again.
+
+### First sign-in as the administrator
+
+1. Run `pnpm admin:create` (step 5 above). If the script generated the password, it prints it **once**: copy it. If you set `ADMIN_PASSWORD`
+   yourself, no password is printed, you sign in with the password you chose, and you are not asked to change it.
+2. Start the app and open <http://localhost:3000>. It opens in Khmer; use the language buttons in the header (ខ្មែរ / English) or open `/en` for English.
+3. On the **Sign in** tab, enter the administrator's email and the password.
+4. If the password was generated, the app takes you straight to **Set a new password**. Enter the temporary password as the current password,
+   choose a new password of at least 12 characters, confirm it and save. You land on **My account**.
+5. The **Administrator tools** card on My account is shown to administrators only. Choose **Open administration** (or go to `/admin`). The
+   Administration page links to Students (add a BBU student), Courses, Terms and Sections.
+6. Fill in the catalog in this order: at least one **Course**, then one **Term**, then a **Section**. The section form picks a course and a term,
+   so it cannot be used until both exist. A new section is a draft; choose **Publish** when it is ready.
+
+### Updating an existing checkout
+
+Use this when the project is already set up and new commits have arrived (for example, to get the admin catalog).
+
+Before you start, `git status` should show no uncommitted edits to files that Git tracks. Untracked files of your own do not block a pull. If you
+edited a tracked file such as `prisma/schema.prisma`, `git pull` stops and says so: keep a copy of your change, then commit or discard it before
+pulling. Also make sure you are on the branch that has the new commits (`git checkout <branch-name>` switches to it).
+
+> **Safety warning: check `DATABASE_URL` before `pnpm db:deploy`.** `pnpm db:deploy` changes the database that `DATABASE_URL` points to. Before you
+> run it, open `.env` and confirm that `DATABASE_URL` names the local database you intend to update (the database name is the last part of the
+> URL, after the final `/`). Do not run it if that URL points to a database you do not recognise or one that belongs to someone else. Also check
+> that your shell has no `DATABASE_URL` of its own: an environment variable that is already set takes precedence over `.env`.
+
+Then run these in order. Stop a running `pnpm dev` with Ctrl+C first. The git and pnpm commands are the same in PowerShell, cmd and a POSIX shell:
+
+```bash
+git fetch origin
+git pull
+pnpm install
+pnpm db:deploy
+pnpm dev
+```
+
+| Step | Why it comes in this order |
+|---|---|
+| `git pull` | Brings the new code, the new schema and the new migration. |
+| `pnpm install` | Regenerates the Prisma client from the new schema (through the `postinstall` hook). The generated client is not in Git, so without this step the app does not know the new tables and fails. If you skip installing, run `pnpm db:generate` instead. |
+| `pnpm db:deploy` | Run it only after you have checked `DATABASE_URL` (see the warning above). Creates the new tables in your database. It applies only the migrations your database does not have yet and does not touch existing rows. |
+| `pnpm dev` | Restart it. A server that was already running keeps the old client in memory. |
+
+New commits can also add settings: compare your `.env` with `.env.example`.
+
+If `pnpm db:deploy` reports that your database's migration history differs from the project's, or that a migration failed, stop. Do not run
+`prisma migrate reset` (it erases the data in that database), and do not use `pnpm db:migrate` on a database whose data you want to keep. Ask
+whoever maintains the project.
+
+### Windows (PowerShell)
+
+> **Not verified on Windows.** Everything in this README was run on Linux. The Windows alternatives below come from the documented behaviour of
+> each tool; they have not been run on Windows, nor on a project folder whose path contains a space (such as `C:\Users\Your Name\...`). The
+> `postinstall` script starts Node without a shell, so a space in the path is not expected to break it.
+
+| In this README (POSIX shell) | In PowerShell |
+|---|---|
+| `createdb eduschedule` | See "Creating the database" below. |
+| `cp .env.example .env` | `Copy-Item .env.example .env` |
+| `openssl rand -base64 32` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` (works wherever Node is installed; paste the output as `BETTER_AUTH_SECRET`) |
+| `ADMIN_EMAIL=you@example.com pnpm admin:create` | `$env:ADMIN_EMAIL = "you@example.com"` and then `pnpm admin:create`. The variable lasts for that PowerShell window only. Alternatively put `ADMIN_EMAIL=you@example.com` in `.env`: the script reads `.env` too, on every system. |
+| `TEST_DATABASE_URL=postgresql://... pnpm test:integration` | `$env:TEST_DATABASE_URL = "postgresql://..."` and then `pnpm test:integration` |
+
+**Creating the database.** `createdb` works as written only if PostgreSQL's `bin` folder is on your `PATH`, which is often not the case on Windows.
+Otherwise call `psql` by its full path (adjust the version number and user to your installation):
+
+```powershell
+& "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE DATABASE eduschedule;"
+```
+
+or create it in pgAdmin (right-click **Databases**, then **Create**, then **Database...**) with the name `eduschedule`.
+
+**Tools.** You need Node 22.18 or newer and pnpm 10 (for example `npm install -g pnpm@10`; `corepack enable` is another route and may need an
+administrator terminal).
 
 ### Optional settings
 
@@ -136,14 +244,20 @@ or point the tests at a Chromium you already have, with `PW_CHROMIUM_PATH=/path/
 
 E2E runs against `next dev` only; a browser login against a production build (`next start`, which uses `Secure` cookies) is not covered by the tests.
 
+**Windows.** Set the variable first in PowerShell (see [Windows (PowerShell)](#windows-powershell)), then run the command. Lint, typecheck and the
+unit tests are expected to work unchanged, but **none of the checks has been run on Windows, and the E2E tests in particular are unverified there**:
+their setup (`tests/e2e/global-setup.ts`) starts `pnpm` as a child process without a shell, which may fail on Windows, where `pnpm` is usually
+`pnpm.cmd`. If `pnpm test:e2e` fails at startup on Windows, run it in WSL. Running the app (`pnpm dev`) is not affected.
+
 ## Known limitations and production follow-ups
 
-These are deliberate scope decisions for the demo, not oversights.
+These are deliberate scope decisions for the demo, not oversights. "Project Owner" means the person who makes the final decisions about the
+requirements.
 
-1. **External learners' email addresses are not verified** (decision D5, deferred). Anyone can register an
+1. **External learners' email addresses are not verified** (the Project Owner deferred this for the demo). Anyone can register an
    address they do not own. Before production: add email verification (Better Auth supports it; an email
    provider is needed) and require a verified email before an external learner can register for or pay for anything.
-2. **No admin "upgrade to BBU" flow yet** (decision D6, deferred). If an external learner already registered an
+2. **No admin "upgrade to BBU" flow yet** (the Project Owner deferred this for the demo). If an external learner already registered an
    email, provisioning a BBU account for that email fails with "an account with this email already exists", and the
    admin must use a different email. A future upgrade action must, because external emails are unverified,
    revoke the account's sessions and force a password reset (or require a verified email), otherwise someone who
@@ -158,6 +272,19 @@ These are deliberate scope decisions for the demo, not oversights.
    account lockout. (b) With no `TRUSTED_PROXY_*` setting, one attempt per account across many accounts (password spraying) is not limited
    per IP, so configure the trust setting for any real deployment. (c) Other Better Auth endpoints are not rate limited by the app.
 7. **Temporary passwords do not expire**, and there is no admin "re-issue" action yet. Accounts cannot be deactivated and there is no audit log.
+8. **Section capacity is not checked against enrollment (future work).** There is no enrollment yet, so an admin can lower a
+   published section's capacity to any value of 1 or more. Whether an admin may lower it below the number of students already
+   enrolled is an open decision for the Project Owner; the recommended rule, still to be confirmed, is to refuse it. The check
+   has to be added when enrollment is built.
+9. **The section lifecycle rules live in application code, not in the database.** The allowed status changes (draft to published or
+   cancelled, published to cancelled; cancelled is final; no unpublish) and the lock on a published section's course, term and code
+   are enforced by `src/features/catalog/sections.ts` and pinned by tests. Of these lifecycle rules the database enforces only one:
+   a published section must have a publish time (`section_published_at_chk`). The database still enforces its other rules for
+   sections, as for every table (capacity of at least 1, non-blank codes, a unique section code per course and term, and foreign
+   keys). A direct write to the database can bypass the lifecycle rules; a trigger would close that gap but needs a migration.
+10. **A cancelled section records no cancellation time or reason.** Only the last-updated time hints at when. Adding either needs a migration.
+11. **Courses, terms and sections cannot be deleted** (cancel a section instead), and a course cannot be archived or retired.
+    The admin lists are not paginated.
 
 ## Security notes
 
