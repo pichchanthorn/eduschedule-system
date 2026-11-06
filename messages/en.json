@@ -53,7 +53,9 @@
     "NOT_FOUND": "This item no longer exists.",
     "INVALID_TRANSITION": "This section cannot move to that status.",
     "PUBLISHED_LOCKED": "A published section cannot change its course, term or section code. You can still change its capacity.",
-    "SECTION_CANCELLED": "A cancelled section cannot be changed."
+    "SECTION_CANCELLED": "A cancelled section cannot be changed.",
+    "CAPACITY_BELOW_ENROLLMENT": "The capacity cannot be lower than the number of students currently registered.",
+    "BUSY": "The system is busy right now. Please try again in a moment."
   },
   "validation": {
     "required": "This field is required.",

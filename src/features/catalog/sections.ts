@@ -1,10 +1,13 @@
 import "server-only";
-import { editableSectionFields, sourcesFor, type SectionField, type SectionStatus } from "@/domain/catalog";
+import { canTransition, editableSectionFields, sourcesFor, type SectionField, type SectionStatus } from "@/domain/catalog";
+import { isCapacityChangeAllowed, systemClock, type Clock } from "@/domain/registration";
 import { Prisma } from "@/generated/prisma/client";
+import { RegistrationError } from "@/features/registration/errors";
+import { withSectionLock, type LockOptions } from "@/features/registration/locking";
 import { fieldErrorsOf } from "@/lib/action-errors";
 import { prisma } from "@/server/db";
 import { assertAdmin } from "./authorization";
-import { CatalogError } from "./errors";
+import { catalogCodeFor, CatalogError } from "./errors";
 import { sectionInputSchema, type SectionInput } from "./schemas";
 
 /**
@@ -122,15 +125,75 @@ export async function createSection(actorId: string, rawInput: unknown): Promise
 const SECTION_FIELDS: readonly SectionField[] = ["courseId", "termId", "sectionCode", "capacity"];
 
 /**
+ * Runs `work` under the section row lock (the same lock every registration change takes), translating the
+ * lock's own errors into catalog codes: a missing section stays NOT_FOUND and a lock timeout is BUSY.
+ * Errors thrown by `work` (CatalogError or anything else) pass through unchanged.
+ */
+async function runLocked<T>(
+  sectionId: string,
+  options: LockOptions,
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  try {
+    return await withSectionLock(sectionId, options, work);
+  } catch (error) {
+    if (error instanceof RegistrationError) throw new CatalogError(catalogCodeFor(error.code));
+    throw error;
+  }
+}
+
+/**
+ * The write of a PUBLISHED section's capacity, under the section lock. Registering takes the same lock, so
+ * whichever of the two runs second sees the other's committed result: capacity is never set below the number
+ * of ACTIVE registrations, and a registration never lands in a section that no longer has room.
+ */
+async function updatePublishedCapacity(id: string, data: SectionInput, changes: Partial<SectionInput>, options: LockOptions): Promise<SectionDto> {
+  try {
+    return await runLocked(id, options, async (tx) => {
+      // Read again, now that nobody else can change the section: the first read was made without the lock.
+      const now = await tx.section.findUnique({
+        where: { id },
+        select: { status: true, courseId: true, termId: true, sectionCode: true, capacity: true },
+      });
+      if (!now) throw new CatalogError("NOT_FOUND");
+      if (now.status === "CANCELLED") throw new CatalogError("SECTION_CANCELLED");
+      if (now.status !== "PUBLISHED") throw new CatalogError("INVALID_TRANSITION");
+
+      const editable = editableSectionFields(now.status);
+      if (SECTION_FIELDS.some((field) => !editable.includes(field) && data[field] !== now[field])) {
+        throw new CatalogError("PUBLISHED_LOCKED");
+      }
+
+      // Saving the capacity it already has is always fine; any other value must still hold every ACTIVE registration.
+      if (data.capacity !== now.capacity) {
+        const active = await tx.registration.count({ where: { sectionId: id, status: "ACTIVE" } });
+        if (!isCapacityChangeAllowed(data.capacity, active)) throw new CatalogError("CAPACITY_BELOW_ENROLLMENT");
+      }
+
+      return toDto(await tx.section.update({ where: { id, status: "PUBLISHED" }, data: changes, select: sectionSelect }));
+    });
+  } catch (error) {
+    return translateWriteError(error, data);
+  }
+}
+
+/**
  * Update a section. ADMIN only.
  *  - DRAFT: every field may change.
  *  - PUBLISHED: capacity only. Any change to course, term or section code fails with PUBLISHED_LOCKED
- *    and nothing is written. Sending the unchanged values is fine (that is what the form does).
+ *    and nothing is written. Sending the unchanged values is fine (that is what the form does). The capacity
+ *    can never be set below the number of ACTIVE registrations (CAPACITY_BELOW_ENROLLMENT).
  *  - CANCELLED: read-only.
  * The write is guarded by the status that was checked ("... WHERE id = ? AND status = ?"), so if another
  * admin publishes or cancels in between, nothing is written and the right error is reported instead.
+ * A PUBLISHED section is written under the section lock; a DRAFT cannot have registrations, so it is not.
  */
-export async function updateSection(actorId: string, id: string, rawInput: unknown): Promise<SectionDto> {
+export async function updateSection(
+  actorId: string,
+  id: string,
+  rawInput: unknown,
+  options: LockOptions = {},
+): Promise<SectionDto> {
   await assertAdmin(actorId);
   const data = parseSectionInput(rawInput);
 
@@ -147,6 +210,8 @@ export async function updateSection(actorId: string, id: string, rawInput: unkno
 
   const changes = Object.fromEntries(editable.map((field) => [field, data[field]])) as Partial<SectionInput>;
 
+  if (current.status === "PUBLISHED") return updatePublishedCapacity(id, data, changes, options);
+
   try {
     return toDto(await prisma.section.update({ where: { id, status: current.status }, data: changes, select: sectionSelect }));
   } catch (error) {
@@ -162,15 +227,17 @@ export async function updateSection(actorId: string, id: string, rawInput: unkno
   }
 }
 
-/** Moves a section to `to`, only if the transition table allows it from its current status. One atomic statement. */
-async function transitionSection(actorId: string, id: string, to: "PUBLISHED" | "CANCELLED"): Promise<SectionDto> {
+/**
+ * DRAFT -> PUBLISHED. Sets the publish time, once. ADMIN only. One atomic guarded statement, and no section
+ * lock: a draft has no registrations, so publishing cannot conflict with one.
+ */
+export async function publishSection(actorId: string, id: string): Promise<SectionDto> {
   await assertAdmin(actorId);
   try {
     return toDto(
       await prisma.section.update({
-        where: { id, status: { in: sourcesFor(to) } },
-        // Cancelling changes the status only. The publish time of a section that was published is kept.
-        data: to === "PUBLISHED" ? { status: "PUBLISHED", publishedAt: new Date() } : { status: "CANCELLED" },
+        where: { id, status: { in: sourcesFor("PUBLISHED") } },
+        data: { status: "PUBLISHED", publishedAt: new Date() },
         select: sectionSelect,
       }),
     );
@@ -183,12 +250,33 @@ async function transitionSection(actorId: string, id: string, to: "PUBLISHED" | 
   }
 }
 
-/** DRAFT -> PUBLISHED. Sets the publish time, once. ADMIN only. */
-export function publishSection(actorId: string, id: string): Promise<SectionDto> {
-  return transitionSection(actorId, id, "PUBLISHED");
-}
+/**
+ * DRAFT or PUBLISHED -> CANCELLED. Final. ADMIN only.
+ *
+ * ONE transaction, under the section lock, cancels the section AND every ACTIVE registration in it. The
+ * registrations keep their history: their status becomes CANCELLED with the reason SECTION_CANCELLED, this
+ * admin as the canceller and one shared timestamp (the clock is read once, after the lock is granted). If any
+ * part fails, nothing is changed. The publish time of a section that was published is kept.
+ */
+export async function cancelSection(
+  actorId: string,
+  id: string,
+  options: LockOptions & { clock?: Clock } = {},
+): Promise<SectionDto> {
+  await assertAdmin(actorId);
+  const clock = options.clock ?? systemClock;
+  return runLocked(id, options, async (tx) => {
+    const now = clock();
+    const current = await tx.section.findUnique({ where: { id }, select: { status: true } });
+    if (!current) throw new CatalogError("NOT_FOUND");
+    if (!canTransition(current.status, "CANCELLED")) throw new CatalogError("INVALID_TRANSITION");
 
-/** DRAFT or PUBLISHED -> CANCELLED. Final. ADMIN only. */
-export function cancelSection(actorId: string, id: string): Promise<SectionDto> {
-  return transitionSection(actorId, id, "CANCELLED");
+    const section = await tx.section.update({ where: { id }, data: { status: "CANCELLED" }, select: sectionSelect });
+    // One statement: every row gets the same reason, canceller and time.
+    await tx.registration.updateMany({
+      where: { sectionId: id, status: "ACTIVE" },
+      data: { status: "CANCELLED", cancelledAt: now, cancelledById: actorId, cancelReason: "SECTION_CANCELLED" },
+    });
+    return toDto(section);
+  });
 }
