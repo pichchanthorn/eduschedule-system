@@ -7,12 +7,24 @@ export default async function globalSetup() {
   const dbName = new URL(url).pathname.replace(/^\//, "");
   if (!dbName.endsWith("_e2e")) throw new Error(`Refusing to wipe "${dbName}": name must end in "_e2e".`);
 
+  // Ask the database SERVER which database this really is, before anything is written (migrating counts).
+  const probe = new pg.Client({ connectionString: url });
+  await probe.connect();
+  const { rows } = await probe.query<{ name: string }>("SELECT current_database() AS name");
+  await probe.end();
+  if (rows[0]?.name !== dbName) {
+    throw new Error(`Refusing to continue: the server reports database "${rows[0]?.name}", not "${dbName}".`);
+  }
+
   const env = { ...process.env, DATABASE_URL: url };
   execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], { env, stdio: "pipe" });
 
   const client = new pg.Client({ connectionString: url });
   await client.connect();
-  await client.query('TRUNCATE TABLE "session", "account", "verification", "user" RESTART IDENTITY CASCADE');
+  // The catalog tables are wiped too, so every run starts from an empty catalog and the specs can assert on it.
+  await client.query(
+    'TRUNCATE TABLE "section", "term", "course", "session", "account", "verification", "user" RESTART IDENTITY CASCADE',
+  );
   await client.end();
 
   // Create the admin through the real operator script (also exercises `pnpm admin:create`).
