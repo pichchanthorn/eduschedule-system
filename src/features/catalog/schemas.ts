@@ -1,0 +1,127 @@
+import { z } from "zod";
+import { cambodiaLocalToUtc, parseDateOnly } from "@/domain/timezone";
+
+// Limits. None of these is a business rule from the Project Owner: they only keep input sane and
+// inside what the database can hold. No code format (such as "SAD101") is assumed anywhere.
+export const COURSE_CODE_MAX_LENGTH = 32;
+export const COURSE_TITLE_MAX_LENGTH = 200;
+export const COURSE_DESCRIPTION_MAX_LENGTH = 2000;
+/** Largest value of a PostgreSQL INTEGER column. Larger numbers would fail inside the database. */
+export const MAX_INT32 = 2_147_483_647;
+
+// Error messages are i18n KEYS under the "validation" namespace, translated in the UI.
+
+/**
+ * Trimmed (JavaScript trim removes tabs and newlines too, which the database btrim does not), not blank,
+ * and free of control and invisible characters (for example a zero-width space). Inner spaces are allowed.
+ */
+const code = z
+  // { error } also covers a missing or non-string value, which would otherwise carry Zod's English default text.
+  .string({ error: "required" })
+  .trim()
+  .min(1, "required")
+  .max(COURSE_CODE_MAX_LENGTH, "tooLong")
+  .regex(/^[^\p{C}]+$/u, "invalidCode");
+
+/** Optional text: blank or missing becomes null, so "empty" has exactly one representation. */
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, "tooLong")
+    .nullish()
+    .transform((value) => (value ? value : null));
+
+/** A whole number from 1 up to the largest value the database column can hold. Used for credits and capacity. */
+const wholeNumberFromOne = z
+  .number({ error: "positiveInteger" })
+  .int("positiveInteger")
+  .min(1, "positiveInteger")
+  .max(MAX_INT32, "numberTooLarge");
+
+export const courseInputSchema = z.object({
+  code,
+  titleEn: z.string({ error: "required" }).trim().min(1, "required").max(COURSE_TITLE_MAX_LENGTH, "tooLong"),
+  titleKm: optionalText(COURSE_TITLE_MAX_LENGTH),
+  description: optionalText(COURSE_DESCRIPTION_MAX_LENGTH),
+  credits: wholeNumberFromOne,
+});
+
+/** What a form holds before validation. */
+export type CourseFormInput = z.input<typeof courseInputSchema>;
+/** What is stored after validation: trimmed, with blank optional fields as null. */
+export type CourseInput = z.output<typeof courseInputSchema>;
+
+// --- Terms -------------------------------------------------------------------------------------
+
+export const TERM_NAME_MAX_LENGTH = 200;
+
+/** A date-only value written "YYYY-MM-DD". Becomes a Date at 00:00 UTC; impossible dates such as 30 February are rejected. */
+const dateOnly = z
+  .string({ error: "invalidDate" })
+  .trim()
+  .refine((value) => parseDateOnly(value) !== null, { error: "invalidDate" })
+  .transform((value) => parseDateOnly(value)!);
+
+/** Cambodia wall-clock time written "YYYY-MM-DDTHH:mm". Becomes the UTC instant it names. */
+const cambodiaDateTime = z
+  .string({ error: "invalidDateTime" })
+  .trim()
+  .refine((value) => cambodiaLocalToUtc(value) !== null, { error: "invalidDateTime" })
+  .transform((value) => cambodiaLocalToUtc(value)!);
+
+export const termInputSchema = z
+  .object({
+    code,
+    nameEn: z.string({ error: "required" }).trim().min(1, "required").max(TERM_NAME_MAX_LENGTH, "tooLong"),
+    nameKm: optionalText(TERM_NAME_MAX_LENGTH),
+    startDate: dateOnly,
+    endDate: dateOnly,
+    registrationOpensAt: cambodiaDateTime,
+    registrationClosesAt: cambodiaDateTime,
+  })
+  // The same two rules as the database CHECK constraints, reported per field so the form can point at
+  // them. The registration window is deliberately NOT compared with the term dates: registration
+  // normally opens before the term starts. Terms may overlap each other.
+  .superRefine((value, ctx) => {
+    // This runs even when a field above already failed, and a failed field is still its raw text (its
+    // conversion to a Date is skipped). Compare only values that really were parsed; an unreadable field
+    // has already been reported as invalid, which is the more useful message.
+    const { startDate, endDate, registrationOpensAt, registrationClosesAt } = value;
+    if (startDate instanceof Date && endDate instanceof Date && startDate.getTime() >= endDate.getTime()) {
+      ctx.addIssue({ code: "custom", path: ["endDate"], message: "endDateAfterStart" });
+    }
+    if (
+      registrationOpensAt instanceof Date &&
+      registrationClosesAt instanceof Date &&
+      registrationOpensAt.getTime() >= registrationClosesAt.getTime()
+    ) {
+      ctx.addIssue({ code: "custom", path: ["registrationClosesAt"], message: "closeAfterOpen" });
+    }
+  });
+
+/** What a form holds before validation: text for the dates and Cambodia wall-clock times. */
+export type TermFormInput = z.input<typeof termInputSchema>;
+/** What is stored after validation: dates at 00:00 UTC, registration times as UTC instants. */
+export type TermInput = z.output<typeof termInputSchema>;
+
+// --- Sections ----------------------------------------------------------------------------------
+
+/** A reference to a course or term picked from a list: an id, present and not blank. Whether it exists is checked on save. */
+const reference = z.string({ error: "required" }).trim().min(1, "required").max(100, "invalidChoice");
+
+/**
+ * The fields an admin can type or pick. Status and publish time are deliberately NOT part of this schema:
+ * they change only through the publish and cancel actions, so a client can never set them (any such
+ * field in a request is dropped). Which of these fields may actually change depends on the section's
+ * status, and that rule is applied by the data layer.
+ */
+export const sectionInputSchema = z.object({
+  courseId: reference,
+  termId: reference,
+  sectionCode: code,
+  capacity: wholeNumberFromOne,
+});
+
+export type SectionFormInput = z.input<typeof sectionInputSchema>;
+export type SectionInput = z.output<typeof sectionInputSchema>;
