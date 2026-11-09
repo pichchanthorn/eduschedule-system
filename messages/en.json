@@ -310,5 +310,23 @@
     },
     "errorTitle": "Something went wrong",
     "errorDescription": "We could not load this page. Please try again."
+  },
+  "sectionDetail": {
+    "title": "Section details",
+    "back": "Back to sections",
+    "sectionHeading": "Section information",
+    "descriptionHeading": "About this course",
+    "noDescription": "No description has been added for this course.",
+    "registrationHeading": "Registration",
+    "fields": {
+      "termDates": "Term dates",
+      "registrationOpens": "Registration opens",
+      "registrationCloses": "Registration closes"
+    },
+    "register": {
+      "button": "Register for this section",
+      "busy": "Registering…",
+      "success": "Registration complete. You are now registered in this section."
+    }
   }
 }

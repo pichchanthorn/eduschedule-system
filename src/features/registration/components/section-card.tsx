@@ -1,10 +1,12 @@
 import { CheckCircle2, Info } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import { sectionAvailability, type SectionAvailability } from "@/features/registration/browse";
 import type { BrowsableSectionDto } from "@/features/registration/registrations";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /** The colour of the one-line status under a card. The words always carry the meaning; colour only backs them up. */
@@ -26,12 +28,13 @@ interface SectionCardProps {
 
 /**
  * One published section for the student browse page: course, term, section code, free seats and
- * what the student can do with it right now. It only shows information; registering and cancelling
- * belong to later pages. Render it inside a list item. Long course titles and codes wrap, so the card
+ * what the student can do with it right now, with a link to the section's detail page, where registering
+ * happens. Render it inside a list item. Long course titles and codes wrap, so the card
  * never grows wider than its container, even at 320px.
  */
 export async function SectionCard({ section, now, locale }: SectionCardProps) {
   const t = await getTranslations("browse");
+  const td = await getTranslations("sectionDetail");
   const format = await getFormatter();
 
   const availability = sectionAvailability(section, now);
@@ -82,6 +85,17 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
         <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span className="min-w-0">{t(`availability.${availability}`, { date })}</span>
       </p>
+
+      <Button asChild variant="outline" className="w-full">
+        {/* The link's name includes the course and section code: the same label would otherwise repeat on every card. */}
+        <Link href={`/sections/${encodeURIComponent(section.id)}`} data-testid="section-detail-link">
+          {td("title")}
+          <span className="sr-only">
+            {" "}
+            {section.course.code} {section.sectionCode}
+          </span>
+        </Link>
+      </Button>
     </article>
   );
 }
