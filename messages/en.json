@@ -105,7 +105,9 @@
     "discountNote": "Eligibility depends on administrator verification, never on your email address.",
     "adminTools": "Administrator tools",
     "addStudent": "Add a BBU student",
-    "openAdmin": "Open administration"
+    "openAdmin": "Open administration",
+    "registrationTitle": "Course registration",
+    "registrationDescription": "Browse sections and manage your registrations."
   },
   "changePassword": {
     "title": "Set a new password",
@@ -327,6 +329,38 @@
       "button": "Register for this section",
       "busy": "Registering…",
       "success": "Registration complete. You are now registered in this section."
+    }
+  },
+  "myRegistrations": {
+    "title": "My registrations",
+    "description": "Your course registrations. Active registrations come first, then cancelled ones, newest first.",
+    "empty": "You have not registered for any section yet.",
+    "noActive": "You have no active registrations.",
+    "listLabel": "Your registrations",
+    "status": {
+      "ACTIVE": "Active",
+      "CANCELLED": "Cancelled"
+    },
+    "fields": {
+      "registeredOn": "Registered on",
+      "registeredBy": "Registered by"
+    },
+    "registeredBy": {
+      "STUDENT": "You",
+      "ADMIN": "An administrator"
+    },
+    "cancelledNote": {
+      "STUDENT": "You cancelled this registration on {date}.",
+      "ADMIN": "An administrator cancelled this registration on {date}.",
+      "SECTION_CANCELLED": "This registration was cancelled on {date} because the section was cancelled."
+    },
+    "cancel": {
+      "button": "Cancel registration",
+      "confirm": "Cancel your registration for {label}? Your seat will be released and another student may take it.",
+      "confirmYes": "Yes, cancel registration",
+      "keep": "Keep registration",
+      "busy": "Cancelling…",
+      "success": "Your registration has been cancelled."
     }
   }
 }

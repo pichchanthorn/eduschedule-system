@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CheckCircle2, LayoutDashboard, MinusCircle, UserPlus } from "lucide-react";
+import { BookOpen, CheckCircle2, ClipboardList, LayoutDashboard, MinusCircle, UserPlus } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
 
   const t = await getTranslations("account");
   const tc = await getTranslations("common");
+  const tn = await getTranslations("studentNav");
   const format = await getFormatter();
 
   const kind = getAccountKind(user);
@@ -89,6 +90,31 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             </dl>
           </CardContent>
         </Card>
+
+        {user.role === "STUDENT" ? (
+          <Card data-testid="student-registration-card">
+            <CardHeader>
+              <CardTitle>
+                <h2>{t("registrationTitle")}</h2>
+              </CardTitle>
+              <CardDescription>{t("registrationDescription")}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-3">
+              <Button asChild>
+                <Link href="/sections">
+                  <BookOpen aria-hidden="true" />
+                  {tn("browse")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/registrations">
+                  <ClipboardList aria-hidden="true" />
+                  {tn("registrations")}
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
 
         {user.role === "ADMIN" ? (
           <Card>
