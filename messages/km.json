@@ -7,7 +7,9 @@
     "skipToContent": "រំលងទៅមាតិកាសំខាន់",
     "showPassword": "បង្ហាញពាក្យសម្ងាត់",
     "hidePassword": "លាក់ពាក្យសម្ងាត់",
-    "signedInAs": "បានចូលជា {name}"
+    "signedInAs": "បានចូលជា {name}",
+    "loading": "កំពុងផ្ទុក…",
+    "retry": "ព្យាយាមម្តងទៀត"
   },
   "login": {
     "title": "សូមស្វាគមន៍មកកាន់ EduSchedule",
