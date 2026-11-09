@@ -268,5 +268,47 @@
     "viewTitle": "Section details",
     "viewDescription": "A read-only record of this section.",
     "notPublished": "Not published"
+  },
+  "studentNav": {
+    "label": "Student menu",
+    "browse": "Browse sections",
+    "registrations": "My registrations",
+    "account": "My account"
+  },
+  "browse": {
+    "title": "Browse sections",
+    "description": "Find a section and see its free seats and registration dates.",
+    "filterLabel": "Show sections for",
+    "filterAll": "All terms",
+    "filterApply": "Apply",
+    "noOpenTerm": "Registration is not open for any term right now, so all terms are shown.",
+    "empty": "There are no published sections yet. Please check back later.",
+    "listLabel": "Sections in {term}",
+    "termDates": "Term dates: {start} – {end}",
+    "registrationWindow": "Registration: {opens} – {closes}",
+    "windowState": {
+      "OPEN": "Registration open",
+      "NOT_OPEN_YET": "Not open yet",
+      "CLOSED": "Registration closed"
+    },
+    "fields": {
+      "term": "Term",
+      "section": "Section",
+      "credits": "Credits",
+      "seats": "Seats left"
+    },
+    "seatsValue": "{remaining} of {capacity}",
+    "registered": "Registered",
+    "full": "Full",
+    "availability": {
+      "AVAILABLE": "Seats are available.",
+      "REGISTERED": "You are registered in this section.",
+      "SAME_COURSE_REGISTERED": "You are already registered in another section of this course in this term.",
+      "NOT_OPEN_YET": "Registration opens on {date}.",
+      "CLOSED": "Registration closed on {date}.",
+      "FULL": "This section is full."
+    },
+    "errorTitle": "Something went wrong",
+    "errorDescription": "We could not load this page. Please try again."
   }
 }
