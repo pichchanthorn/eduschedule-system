@@ -383,6 +383,58 @@ describe("browsing published sections", () => {
     );
   });
 
+  describe("course and term details", () => {
+    it("carries the course credits and description, and the term dates, with exactly the expected fields", async () => {
+      const sections = await listBrowsableSections(w.s1, { termId: w.t1 }, ctx);
+      const section = sections.find((s) => s.id === w.secB)!;
+
+      expect(Object.keys(section.course).sort()).toEqual(["code", "credits", "description", "titleEn", "titleKm"]);
+      expect(Object.keys(section.term).sort()).toEqual(["code", "endDate", "id", "nameEn", "nameKm", "startDate"]);
+      expect(section.course).toMatchObject({ code: "C-1", credits: 3, description: null });
+      expect(section.term).toMatchObject({ code: "T-1", startDate: "2027-01-10", endDate: "2027-04-20" });
+    });
+
+    it("returns a course description stored in the database unchanged, in both the list and the single section", async () => {
+      // Plain text must come back exactly as stored: line breaks, spaces, markup-looking text and Khmer included.
+      const description = "Line one\n\n  Line two with <b>markup</b> & \"quotes\" and ខ្មែរ\n";
+      await prisma.course.update({ where: { id: w.c1 }, data: { description } });
+
+      const fromList = (await listBrowsableSections(w.s1, {}, ctx)).find((s) => s.id === w.secB)!;
+      const single = (await findBrowsableSection(w.s1, w.secB, ctx))!;
+      expect(fromList.course.description).toBe(description);
+      expect(single.course.description).toBe(description);
+      // A course without a description still reports null, and the other course is not affected.
+      const other = (await listBrowsableSections(w.s1, {}, ctx)).find((s) => s.id === w.secC)!;
+      expect(other.course.description).toBeNull();
+    });
+
+    it("returns the term dates as exact YYYY-MM-DD text for every term, in the list and in the single-section function", async () => {
+      const list = await listBrowsableSections(w.s1, {}, ctx);
+      const byId = Object.fromEntries(list.map((s) => [s.id, s]));
+
+      // The fixtures give each term its start date and an end date 100 days later.
+      expect(byId[w.secB]!.term).toMatchObject({ startDate: "2027-01-10", endDate: "2027-04-20" });
+      expect(byId[w.secFuture]!.term).toMatchObject({ startDate: "2027-05-01", endDate: "2027-08-09" });
+      expect(byId[w.secClosed]!.term).toMatchObject({ startDate: "2026-03-01", endDate: "2026-06-09" });
+
+      for (const section of list) {
+        expect(section.term.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(section.term.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        // The single-section function reports the same details as the list.
+        const single = (await findBrowsableSection(w.s1, section.id, ctx))!;
+        expect(single.term).toEqual(section.term);
+        expect(single.course).toEqual(section.course);
+      }
+    });
+
+    it("keeps the term dates and the registration window apart: the window stays a full instant, the dates stay a day", async () => {
+      const [section] = await listBrowsableSections(w.s1, { termId: w.t1 }, ctx);
+      expect(section!.registrationOpensAt).toBe(T1_OPENS.toISOString()); // an instant, with time and zone
+      expect(section!.term.startDate).toBe("2027-01-10"); // a day only
+      expect(section!.term.startDate).not.toContain("T");
+    });
+  });
+
   it("finds one published section, and nothing for a draft, a cancelled or an unknown one", async () => {
     expect((await findBrowsableSection(w.s1, w.secB, ctx))?.id).toBe(w.secB);
     expect(await findBrowsableSection(w.s1, w.secDraft, ctx)).toBeNull();

@@ -12,6 +12,7 @@ import {
   type RegistrationStatus,
   type RegistrationWindowState,
 } from "@/domain/registration";
+import { formatDateOnly } from "@/domain/timezone";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { assertStudent } from "./authorization";
@@ -112,8 +113,9 @@ export interface BrowsableSectionDto {
   sectionCode: string;
   capacity: number;
   seatsRemaining: number;
-  course: { code: string; titleEn: string; titleKm: string | null };
-  term: { id: string; code: string; nameEn: string; nameKm: string | null };
+  course: { code: string; titleEn: string; titleKm: string | null; credits: number; description: string | null };
+  /** `startDate` and `endDate` are date-only text ("YYYY-MM-DD"): a day, with no time and no time zone. */
+  term: { id: string; code: string; nameEn: string; nameKm: string | null; startDate: string; endDate: string };
   registrationOpensAt: string;
   registrationClosesAt: string;
   windowState: RegistrationWindowState;
@@ -129,8 +131,19 @@ const browsableSelect = {
   capacity: true,
   courseId: true,
   termId: true,
-  course: { select: { code: true, titleEn: true, titleKm: true } },
-  term: { select: { id: true, code: true, nameEn: true, nameKm: true, registrationOpensAt: true, registrationClosesAt: true } },
+  course: { select: { code: true, titleEn: true, titleKm: true, credits: true, description: true } },
+  term: {
+    select: {
+      id: true,
+      code: true,
+      nameEn: true,
+      nameKm: true,
+      startDate: true,
+      endDate: true,
+      registrationOpensAt: true,
+      registrationClosesAt: true,
+    },
+  },
   _count: { select: { registrations: { where: { status: "ACTIVE" } } } },
 } as const;
 
@@ -152,7 +165,15 @@ function toBrowsableDto(row: BrowsableRow, mine: readonly MyActive[], now: Date)
     capacity: row.capacity,
     seatsRemaining: seatsRemaining(row.capacity, row._count.registrations),
     course: row.course,
-    term: { id: row.term.id, code: row.term.code, nameEn: row.term.nameEn, nameKm: row.term.nameKm },
+    term: {
+      id: row.term.id,
+      code: row.term.code,
+      nameEn: row.term.nameEn,
+      nameKm: row.term.nameKm,
+      // Date-only values are stored as a day at 00:00 UTC; formatDateOnly reads them in UTC, so no zone can shift the day.
+      startDate: formatDateOnly(row.term.startDate),
+      endDate: formatDateOnly(row.term.endDate),
+    },
     registrationOpensAt: window.opensAt.toISOString(),
     registrationClosesAt: window.closesAt.toISOString(),
     windowState: registrationWindowState(window, now),
