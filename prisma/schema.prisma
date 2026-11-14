@@ -117,6 +117,11 @@ model Course {
   titleKm     String?  @map("title_km")
   description String?
   credits     Int
+  // Which course poster to show (one of the 12 keys in src/features/catalog/course-poster-keys.ts). NULL means
+  // "automatic": a neutral design picked from the course code. The key list lives in the app; the database only
+  // enforces the shape, with a CHECK written by hand in the migration (not expressible here):
+  //  - course_image_key_format_chk: NULL, or lowercase words joined by single hyphens, at most 40 characters.
+  imageKey    String?  @map("image_key")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
 

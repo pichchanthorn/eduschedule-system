@@ -388,7 +388,7 @@ describe("browsing published sections", () => {
       const sections = await listBrowsableSections(w.s1, { termId: w.t1 }, ctx);
       const section = sections.find((s) => s.id === w.secB)!;
 
-      expect(Object.keys(section.course).sort()).toEqual(["code", "credits", "description", "titleEn", "titleKm"]);
+      expect(Object.keys(section.course).sort()).toEqual(["code", "credits", "description", "imageKey", "titleEn", "titleKm"]);
       expect(Object.keys(section.term).sort()).toEqual(["code", "endDate", "id", "nameEn", "nameKm", "startDate"]);
       expect(section.course).toMatchObject({ code: "C-1", credits: 3, description: null });
       expect(section.term).toMatchObject({ code: "T-1", startDate: "2027-01-10", endDate: "2027-04-20" });
@@ -549,5 +549,46 @@ describe("the shape of real unique violations (pins what the error mapping reads
     });
     await insertDirect(section.id); // allowed
     expect(await rowsFor({ sectionId: section.id })).toHaveLength(2);
+  });
+});
+
+// --- Course poster on the student screens -----------------------------------------------------------------------
+// The browse and registration data carry the course's poster key. Only one of the 12 known keys is ever returned:
+// anything else stored in the table reads as null, so the screen shows the neutral fallback.
+
+describe("course poster key in student data", () => {
+  const setKey = async (key: string | null) => {
+    const section = await prisma.section.findUniqueOrThrow({ where: { id: w.secB }, select: { courseId: true } });
+    await prisma.$executeRawUnsafe(`UPDATE course SET image_key = $1 WHERE id = $2`, key, section.courseId);
+  };
+
+  it("browse and the detail page carry the chosen poster, and null when there is none", async () => {
+    expect((await findBrowsableSection(w.s1, w.secB, ctx))?.course.imageKey).toBeNull();
+    await setKey("networking");
+    const listed = (await listBrowsableSections(w.s1, { termId: w.t1 }, ctx)).find((s) => s.id === w.secB);
+    expect(listed?.course.imageKey).toBe("networking");
+    expect((await findBrowsableSection(w.s1, w.secB, ctx))?.course.imageKey).toBe("networking");
+  });
+
+  it("a stored key that is not one of the 12 reads as null", async () => {
+    await setKey("chemistry");
+    expect((await findBrowsableSection(w.s1, w.secB, ctx))?.course.imageKey).toBeNull();
+    const listed = (await listBrowsableSections(w.s1, { termId: w.t1 }, ctx)).find((s) => s.id === w.secB);
+    expect(listed?.course.imageKey).toBeNull();
+  });
+
+  it("registering, listing and cancelling carry the poster key too, with the same known-key rule", async () => {
+    await setKey("accounting");
+    const registered = await registerForSection(w.s1, { sectionId: w.secB }, ctx);
+    expect(registered.section.course.imageKey).toBe("accounting");
+
+    const mine = await listMyRegistrations(w.s1, ctx);
+    expect(mine[0]?.section.course.imageKey).toBe("accounting");
+
+    await setKey("chemistry");
+    expect((await listMyRegistrations(w.s1, ctx))[0]?.section.course.imageKey).toBeNull();
+
+    const cancelled = await cancelMyRegistration(w.s1, registered.id, ctx);
+    expect(cancelled.section.course.imageKey).toBeNull();
   });
 });

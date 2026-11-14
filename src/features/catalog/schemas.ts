@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cambodiaLocalToUtc, parseDateOnly } from "@/domain/timezone";
+import { COURSE_POSTER_KEYS } from "./course-poster-keys";
 
 // Limits. None of these is a business rule from the Project Owner: they only keep input sane and
 // inside what the database can hold. No code format (such as "SAD101") is assumed anywhere.
@@ -39,12 +40,23 @@ const wholeNumberFromOne = z
   .min(1, "positiveInteger")
   .max(MAX_INT32, "numberTooLarge");
 
+/**
+ * The course poster: exactly one of the 12 keys, or null for "automatic" (an empty string from a form means the
+ * same). If the field is left out altogether it stays out of the parsed data, which means "leave the stored
+ * poster as it is" on an update. Anything else (an unknown key, wrong casing, a path, a URL, a number) is refused.
+ * The key is only ever compared with the fixed list; it is never used as a file path.
+ */
+const posterKey = z
+  .union([z.enum(COURSE_POSTER_KEYS), z.null(), z.literal("").transform(() => null)], { error: "invalidChoice" })
+  .optional();
+
 export const courseInputSchema = z.object({
   code,
   titleEn: z.string({ error: "required" }).trim().min(1, "required").max(COURSE_TITLE_MAX_LENGTH, "tooLong"),
   titleKm: optionalText(COURSE_TITLE_MAX_LENGTH),
   description: optionalText(COURSE_DESCRIPTION_MAX_LENGTH),
   credits: wholeNumberFromOne,
+  imageKey: posterKey,
 });
 
 /** What a form holds before validation. */

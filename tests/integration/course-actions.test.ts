@@ -168,3 +168,32 @@ describe("updateCourseAction", () => {
     });
   });
 });
+
+describe("course poster through the actions", () => {
+  it("saves a chosen poster on create and update, and an update that leaves it out keeps it", async () => {
+    const admin = await createAdminUser();
+    session.current = { id: admin.id, mustChangePassword: false };
+
+    const created = await createCourseAction({ ...validCourse, imageKey: "programming" });
+    expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error("setup failed");
+    expect(created.data.imageKey).toBe("programming");
+
+    const renamed = await updateCourseAction(created.data.id, { ...validCourse, titleEn: "Renamed" });
+    expect(renamed.ok && renamed.data).toMatchObject({ titleEn: "Renamed", imageKey: "programming" });
+
+    const cleared = await updateCourseAction(created.data.id, { ...validCourse, imageKey: null });
+    expect(cleared.ok && cleared.data).toMatchObject({ imageKey: null });
+  });
+
+  it("returns a message on the imageKey field for an unknown poster, and writes nothing", async () => {
+    const admin = await createAdminUser();
+    session.current = { id: admin.id, mustChangePassword: false };
+
+    expect(await createCourseAction({ ...validCourse, imageKey: "chemistry" })).toEqual({
+      ok: false,
+      error: { code: "VALIDATION", fieldErrors: { imageKey: "invalidChoice" } },
+    });
+    expect(await courseCount()).toBe(0);
+  });
+});

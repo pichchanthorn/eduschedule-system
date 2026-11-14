@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { COURSE_POSTER_KEYS } from "@/features/catalog/course-poster-keys";
 import {
   COURSE_CODE_MAX_LENGTH,
   COURSE_DESCRIPTION_MAX_LENGTH,
@@ -124,5 +125,78 @@ describe("courseInputSchema: reports one message per failing field", () => {
       const fields = new Set(result.error.issues.map((issue) => issue.path[0]));
       expect(fields).toEqual(new Set(["code", "titleEn", "credits"]));
     }
+  });
+});
+
+describe("courseInputSchema: poster (imageKey)", () => {
+  it.each([...COURSE_POSTER_KEYS])("accepts the poster key %s", (key) => {
+    expect(courseInputSchema.parse({ ...good, imageKey: key }).imageKey).toBe(key);
+  });
+
+  it("null means Automatic and stays null", () => {
+    const result = courseInputSchema.parse({ ...good, imageKey: null });
+    expect(result.imageKey).toBeNull();
+  });
+
+  it("an empty string from a form also means Automatic (null)", () => {
+    expect(courseInputSchema.parse({ ...good, imageKey: "" }).imageKey).toBeNull();
+  });
+
+  it("a poster that is left out stays unset, which means 'leave the stored poster as it is' on an update", () => {
+    const result = courseInputSchema.parse(good);
+    // Not null: null would clear the stored poster. Undefined is ignored by Prisma on update.
+    expect(result.imageKey).toBeUndefined();
+    expect(result.imageKey).not.toBeNull();
+    // ...and it is not the same as an explicit Automatic.
+    expect(courseInputSchema.parse({ ...good, imageKey: null }).imageKey).toBeNull();
+  });
+
+  it("an explicit undefined behaves like leaving it out", () => {
+    expect(courseInputSchema.parse({ ...good, imageKey: undefined }).imageKey).toBeUndefined();
+  });
+
+  it("the rest of the course is unaffected by the poster", () => {
+    expect(courseInputSchema.parse({ ...good, imageKey: "networking" })).toEqual({ ...good, imageKey: "networking" });
+    expect(courseInputSchema.parse(good)).toEqual(good);
+  });
+
+  it.each([
+    ["an unknown key", "chemistry"],
+    ["wrong casing", "Programming"],
+    ["upper case", "NETWORKING"],
+    ["surrounding spaces", " programming "],
+    ["a file name", "programming.webp"],
+    ["a relative path", "../programming"],
+    ["a parent path", "../../etc/passwd"],
+    ["an absolute path", "/etc/passwd"],
+    ["a Windows path", "C:\Windows\win.ini"],
+    ["a URL", "https://example.com/programming.webp"],
+    ["a protocol-relative URL", "//example.com/x"],
+    ["a data URL", "data:image/png;base64,AAAA"],
+    ["a javascript URL", "javascript:alert(1)"],
+    ["a prototype name", "constructor"],
+    ["a number", 5],
+    ["a boolean", true],
+    ["an object", { key: "programming" }],
+    ["an array", ["programming"]],
+    ["a blank string", "   "],
+  ])("rejects %s with the 'invalidChoice' message, on the imageKey field", (_label, imageKey) => {
+    expect(messageFor({ ...good, imageKey }, "imageKey")).toBe("invalidChoice");
+  });
+
+  it("an invalid poster does not hide, or add to, the other field messages", () => {
+    const result = courseInputSchema.safeParse({ code: "", titleEn: "", credits: 0, imageKey: "nope" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const fields = new Set(result.error.issues.map((issue) => issue.path[0]));
+      expect(fields).toEqual(new Set(["code", "titleEn", "credits", "imageKey"]));
+    }
+  });
+
+  it("only the 12 known keys can reach the database through this schema", () => {
+    const accepted = ["programming", "chemistry", "x", "Programming", "../a", "a--b", "web-development"].filter(
+      (key) => courseInputSchema.safeParse({ ...good, imageKey: key }).success,
+    );
+    expect(accepted).toEqual(["programming", "web-development"]);
   });
 });

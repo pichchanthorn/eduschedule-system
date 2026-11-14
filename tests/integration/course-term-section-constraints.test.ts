@@ -11,6 +11,7 @@ import { prisma } from "@/server/db";
 const CHECK_NAMES = [
   "course_credits_min_chk",
   "course_code_not_blank_chk",
+  "course_image_key_format_chk",
   "term_code_not_blank_chk",
   "term_dates_order_chk",
   "term_registration_window_order_chk",
@@ -95,7 +96,7 @@ const rejectedBy = (name: string) => new RegExp(name);
 // --- the constraints exist ---------------------------------------------------------------------
 
 describe("migration installs the hand-written CHECK constraints", () => {
-  it("has all eight constraints on the right tables", async () => {
+  it("has all nine constraints on the right tables", async () => {
     const rows = await prisma.$queryRawUnsafe<{ conname: string; tbl: string }[]>(
       `SELECT conname, conrelid::regclass::text AS tbl FROM pg_constraint
        WHERE contype = 'c' AND conrelid::regclass::text IN ('course', 'term', 'section')`,
@@ -105,6 +106,7 @@ describe("migration installs the hand-written CHECK constraints", () => {
       [
         "course.course_credits_min_chk",
         "course.course_code_not_blank_chk",
+        "course.course_image_key_format_chk",
         "term.term_code_not_blank_chk",
         "term.term_dates_order_chk",
         "term.term_registration_window_order_chk",
@@ -113,7 +115,7 @@ describe("migration installs the hand-written CHECK constraints", () => {
         "section.section_published_at_chk",
       ].sort(),
     );
-    expect(CHECK_NAMES).toHaveLength(8);
+    expect(CHECK_NAMES).toHaveLength(9);
   });
 });
 

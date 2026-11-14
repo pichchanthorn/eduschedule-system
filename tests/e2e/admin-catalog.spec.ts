@@ -194,6 +194,43 @@ test("Courses: a duplicate code is refused, and a course can be edited", async (
   await shot(page, "23-courses-list");
 });
 
+test("Courses: a poster can be chosen, is kept by a save that does not touch it, and Automatic clears it", async () => {
+  const posterOption = (name: string) => page.locator("label").filter({ hasText: name });
+  const openEdit = async () => {
+    await page.goto("/en/admin/courses");
+    await page.getByRole("link", { name: `Edit ${COURSE_A.code}` }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Edit course" })).toBeVisible();
+  };
+  const save = async () => {
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(/\/en\/admin\/courses$/);
+  };
+
+  // A course starts on Automatic (no poster chosen).
+  await openEdit();
+  await expect(page.getByRole("radio", { name: "Automatic" })).toBeChecked();
+  await expect(page.getByTestId("poster-preview-caption")).toHaveText("Preview: Automatic");
+
+  // Choosing a poster shows it in the preview and keeps it once saved.
+  await posterOption("Networking").click();
+  await expect(page.getByRole("radio", { name: "Networking" })).toBeChecked();
+  await expect(page.getByTestId("poster-preview-caption")).toHaveText("Preview: Networking");
+  await save();
+  await openEdit();
+  await expect(page.getByRole("radio", { name: "Networking" })).toBeChecked();
+
+  // Saving without touching the picker leaves the poster as it is.
+  await save();
+  await openEdit();
+  await expect(page.getByRole("radio", { name: "Networking" })).toBeChecked();
+
+  // Choosing Automatic is an explicit change and clears it.
+  await posterOption("Automatic").click();
+  await save();
+  await openEdit();
+  await expect(page.getByRole("radio", { name: "Automatic" })).toBeChecked();
+});
+
 test("Courses: an unknown course id is a real 404", async () => {
   const response = await page.goto("/en/admin/courses/no-such-course");
   expect(response?.status()).toBe(404);

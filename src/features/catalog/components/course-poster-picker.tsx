@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { Check } from "lucide-react";
+import { AlertCircle, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { COURSE_POSTER_KEYS, toPosterKey, type CoursePosterKey } from "../course-poster-keys";
@@ -19,21 +19,25 @@ interface CoursePosterPickerProps {
   /** The radio group's name. Give each picker on a page its own; the default is unique per instance. */
   name?: string;
   disabled?: boolean;
+  /** A validation message for this field, already translated. Shown under the options and read out with the group. */
+  error?: string | undefined;
 }
 
 /**
  * A visual picker for a course's poster: "Automatic" plus the 12 posters, and a larger preview of the current
- * choice. It is a plain controlled component and is NOT connected to the course form or to any save action yet
- * (that comes with the database field), so it stores nothing by itself.
+ * choice. It is a plain controlled component: it keeps no choice of its own, and the course form owns the value.
  *
  * Accessibility: native radio inputs in a fieldset, so Tab enters the group once and the arrow keys move
  * between the options (the browser does this). The selected option has a ring, a check mark and bold text,
- * so colour is never the only signal; the keyboard focus ring is separate and always visible.
+ * so colour is never the only signal; the keyboard focus ring is separate and always visible. A validation
+ * error is shown as text with an icon under the options, and the group is described by it (error first, then the
+ * hint), the same way the other form fields do it.
  */
-export function CoursePosterPicker({ value, onChange, courseCode, name, disabled = false }: CoursePosterPickerProps) {
+export function CoursePosterPicker({ value, onChange, courseCode, name, disabled = false, error }: CoursePosterPickerProps) {
   const t = useTranslations("coursePoster");
   const generatedName = useId();
   const hintId = useId();
+  const errorId = useId();
   const groupName = name ?? `poster-${generatedName}`;
 
   const options: (CoursePosterKey | null)[] = [null, ...COURSE_POSTER_KEYS];
@@ -41,7 +45,7 @@ export function CoursePosterPicker({ value, onChange, courseCode, name, disabled
   const current = toPosterKey(value);
 
   return (
-    <fieldset disabled={disabled} className="min-w-0 space-y-4" aria-describedby={hintId}>
+    <fieldset disabled={disabled} className="min-w-0 space-y-4" aria-describedby={error ? `${errorId} ${hintId}` : hintId}>
       <legend className="text-sm font-medium">{t("legend")}</legend>
       <p id={hintId} className="text-sm text-muted-foreground">
         {t("hint")}
@@ -61,7 +65,7 @@ export function CoursePosterPicker({ value, onChange, courseCode, name, disabled
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {options.map((key) => {
           const selected = key === current;
           return (
@@ -97,6 +101,13 @@ export function CoursePosterPicker({ value, onChange, courseCode, name, disabled
           );
         })}
       </div>
+
+      {error ? (
+        <p id={errorId} className="flex items-start gap-1.5 text-sm text-destructive" data-testid="poster-error">
+          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <span>{error}</span>
+        </p>
+      ) : null}
     </fieldset>
   );
 }

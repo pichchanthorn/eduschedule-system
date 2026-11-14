@@ -4,6 +4,7 @@ import { fieldErrorsOf } from "@/lib/action-errors";
 import { prisma } from "@/server/db";
 import { assertAdmin } from "./authorization";
 import { CatalogError } from "./errors";
+import { toPosterKey, type CoursePosterKey } from "./course-poster-keys";
 import { courseInputSchema, type CourseInput } from "./schemas";
 
 /** The only course fields that ever leave the server: no timestamps, no internal columns. */
@@ -14,6 +15,8 @@ export interface CourseDto {
   titleKm: string | null;
   description: string | null;
   credits: number;
+  /** The chosen poster, or null for "automatic". A stored value that is not one of the 12 keys reads as null. */
+  imageKey: CoursePosterKey | null;
 }
 
 const courseSelect = {
@@ -23,7 +26,19 @@ const courseSelect = {
   titleKm: true,
   description: true,
   credits: true,
+  imageKey: true,
 } as const;
+
+type CourseRow = Prisma.CourseGetPayload<{ select: typeof courseSelect }>;
+
+/**
+ * Row to DTO. The stored poster key is checked against the fixed list here, so an unknown value (for example one
+ * left by an older version) never leaves the server: it reads as "automatic". Reading does not change the row, and
+ * an update that does not mention the poster leaves the stored value as it is.
+ */
+function toDto(row: CourseRow): CourseDto {
+  return { ...row, imageKey: toPosterKey(row.imageKey) };
+}
 
 /** Validates untrusted input. Authorization has already passed, so field errors are safe to return. */
 function parseCourseInput(raw: unknown): CourseInput {
@@ -47,13 +62,14 @@ function translateWriteError(error: unknown): never {
 /** All courses, ordered by code. ADMIN only. */
 export async function listCourses(actorId: string): Promise<CourseDto[]> {
   await assertAdmin(actorId);
-  return prisma.course.findMany({ select: courseSelect, orderBy: { code: "asc" } });
+  return (await prisma.course.findMany({ select: courseSelect, orderBy: { code: "asc" } })).map(toDto);
 }
 
 /** One course, or null when no course has this id. ADMIN only. */
 export async function findCourse(actorId: string, id: string): Promise<CourseDto | null> {
   await assertAdmin(actorId);
-  return prisma.course.findUnique({ where: { id }, select: courseSelect });
+  const row = await prisma.course.findUnique({ where: { id }, select: courseSelect });
+  return row ? toDto(row) : null;
 }
 
 /** Create a course. ADMIN only. The id and timestamps are always generated here, never taken from input. */
@@ -61,7 +77,7 @@ export async function createCourse(actorId: string, rawInput: unknown): Promise<
   await assertAdmin(actorId);
   const data = parseCourseInput(rawInput);
   try {
-    return await prisma.course.create({ data, select: courseSelect });
+    return toDto(await prisma.course.create({ data, select: courseSelect }));
   } catch (error) {
     return translateWriteError(error);
   }
@@ -72,7 +88,7 @@ export async function updateCourse(actorId: string, id: string, rawInput: unknow
   await assertAdmin(actorId);
   const data = parseCourseInput(rawInput);
   try {
-    return await prisma.course.update({ where: { id }, data, select: courseSelect });
+    return toDto(await prisma.course.update({ where: { id }, data, select: courseSelect }));
   } catch (error) {
     return translateWriteError(error);
   }

@@ -13,6 +13,7 @@ import {
   type RegistrationWindowState,
 } from "@/domain/registration";
 import { formatDateOnly } from "@/domain/timezone";
+import { toPosterKey, type CoursePosterKey } from "@/features/catalog/course-poster-keys";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { assertStudent } from "./authorization";
@@ -47,7 +48,7 @@ export interface RegistrationDto {
     id: string;
     sectionCode: string;
     status: SectionStatus;
-    course: { code: string; titleEn: string; titleKm: string | null };
+    course: { code: string; titleEn: string; titleKm: string | null; imageKey: CoursePosterKey | null };
     term: { code: string; nameEn: string; nameKm: string | null };
     /** ISO text of the instants the term's registration window opens and closes. */
     registrationOpensAt: string;
@@ -67,7 +68,7 @@ const registrationSelect = {
       id: true,
       sectionCode: true,
       status: true,
-      course: { select: { code: true, titleEn: true, titleKm: true } },
+      course: { select: { code: true, titleEn: true, titleKm: true, imageKey: true } },
       term: { select: { code: true, nameEn: true, nameKm: true, registrationOpensAt: true, registrationClosesAt: true } },
     },
   },
@@ -95,7 +96,8 @@ function toRegistrationDto(row: RegistrationRow, now: Date): RegistrationDto {
       id: section.id,
       sectionCode: section.sectionCode,
       status: section.status,
-      course: section.course,
+      // A stored poster key that is not one of the 12 reads as null here, so only a known key ever leaves the server.
+      course: { ...section.course, imageKey: toPosterKey(section.course.imageKey) },
       term: { code: section.term.code, nameEn: section.term.nameEn, nameKm: section.term.nameKm },
       registrationOpensAt: section.term.registrationOpensAt.toISOString(),
       registrationClosesAt: section.term.registrationClosesAt.toISOString(),
@@ -113,7 +115,14 @@ export interface BrowsableSectionDto {
   sectionCode: string;
   capacity: number;
   seatsRemaining: number;
-  course: { code: string; titleEn: string; titleKm: string | null; credits: number; description: string | null };
+  course: {
+    code: string;
+    titleEn: string;
+    titleKm: string | null;
+    credits: number;
+    description: string | null;
+    imageKey: CoursePosterKey | null;
+  };
   /** `startDate` and `endDate` are date-only text ("YYYY-MM-DD"): a day, with no time and no time zone. */
   term: { id: string; code: string; nameEn: string; nameKm: string | null; startDate: string; endDate: string };
   registrationOpensAt: string;
@@ -131,7 +140,7 @@ const browsableSelect = {
   capacity: true,
   courseId: true,
   termId: true,
-  course: { select: { code: true, titleEn: true, titleKm: true, credits: true, description: true } },
+  course: { select: { code: true, titleEn: true, titleKm: true, credits: true, description: true, imageKey: true } },
   term: {
     select: {
       id: true,
@@ -164,7 +173,8 @@ function toBrowsableDto(row: BrowsableRow, mine: readonly MyActive[], now: Date)
     sectionCode: row.sectionCode,
     capacity: row.capacity,
     seatsRemaining: seatsRemaining(row.capacity, row._count.registrations),
-    course: row.course,
+    // A stored poster key that is not one of the 12 reads as null here, so only a known key ever leaves the server.
+    course: { ...row.course, imageKey: toPosterKey(row.course.imageKey) },
     term: {
       id: row.term.id,
       code: row.term.code,

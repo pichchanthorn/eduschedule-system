@@ -46,7 +46,7 @@ describe("createCourse", () => {
       credits: 3,
     });
     expect(created.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(Object.keys(created).sort()).toEqual(["code", "credits", "description", "id", "titleEn", "titleKm"]);
+    expect(Object.keys(created).sort()).toEqual(["code", "credits", "description", "id", "imageKey", "titleEn", "titleKm"]);
     expect(await courseCount()).toBe(1);
   });
 
@@ -161,6 +161,7 @@ describe("updateCourse", () => {
       titleKm: "ចំណងជើងថ្មី",
       description: "New description",
       credits: 4,
+      imageKey: null,
     });
     expect(await findCourse(admin.id, id)).toEqual(updated);
     expect(await courseCount()).toBe(1);
@@ -234,7 +235,7 @@ describe("listCourses and findCourse", () => {
     const admin = await createAdminUser();
     await createCourse(admin.id, validCourse);
     const [course] = await listCourses(admin.id);
-    expect(Object.keys(course!).sort()).toEqual(["code", "credits", "description", "id", "titleEn", "titleKm"]);
+    expect(Object.keys(course!).sort()).toEqual(["code", "credits", "description", "id", "imageKey", "titleEn", "titleKm"]);
   });
 
   it("finds a course by id, and returns null for an unknown id", async () => {
@@ -250,5 +251,122 @@ describe("listCourses and findCourse", () => {
     const { id } = await createCourse(admin.id, validCourse);
     await expectCode(listCourses(student.id), "FORBIDDEN");
     await expectCode(findCourse(student.id, id), "FORBIDDEN");
+  });
+});
+
+// --- Course poster (imageKey) ---------------------------------------------------------------------------------
+// NULL means "automatic". The app only ever writes one of the 12 keys; the database CHECK is a backstop for the shape.
+// A value that is well formed but not one of the 12 (an older key, for example) can still be in the table, and must be
+// read as Automatic and survive an update that does not mention the poster.
+
+describe("course poster (imageKey)", () => {
+  const storedKey = async (id: string) =>
+    (await prisma.$queryRawUnsafe<{ image_key: string | null }[]>(`SELECT image_key FROM course WHERE id = $1`, id))[0]?.image_key;
+  const setStoredKey = (id: string, key: string | null) =>
+    prisma.$executeRawUnsafe(`UPDATE course SET image_key = $1 WHERE id = $2`, key, id);
+
+  it("a course created without a poster has no key (Automatic)", async () => {
+    const admin = await createAdminUser();
+    const created = await createCourse(admin.id, validCourse);
+    expect(created.imageKey).toBeNull();
+    expect(await storedKey(created.id)).toBeNull();
+  });
+
+  it("stores and returns a chosen poster on create", async () => {
+    const admin = await createAdminUser();
+    const created = await createCourse(admin.id, { ...validCourse, imageKey: "networking" });
+    expect(created.imageKey).toBe("networking");
+    expect(await storedKey(created.id)).toBe("networking");
+    expect((await findCourse(admin.id, created.id))?.imageKey).toBe("networking");
+    expect((await listCourses(admin.id)).map((c) => c.imageKey)).toEqual(["networking"]);
+  });
+
+  it("stores NULL for an explicit null and for an empty string", async () => {
+    const admin = await createAdminUser();
+    const a = await createCourse(admin.id, { ...validCourse, code: "A-1", imageKey: null });
+    const b = await createCourse(admin.id, { ...validCourse, code: "B-1", imageKey: "" });
+    expect(await storedKey(a.id)).toBeNull();
+    expect(await storedKey(b.id)).toBeNull();
+  });
+
+  it("an update sets a poster, and choosing Automatic (null) clears it", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createCourse(admin.id, validCourse);
+    expect((await updateCourse(admin.id, id, { ...validCourse, imageKey: "mathematics" })).imageKey).toBe("mathematics");
+    expect(await storedKey(id)).toBe("mathematics");
+    expect((await updateCourse(admin.id, id, { ...validCourse, imageKey: null })).imageKey).toBeNull();
+    expect(await storedKey(id)).toBeNull();
+  });
+
+  it("an update that leaves the poster out keeps the stored poster", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createCourse(admin.id, { ...validCourse, imageKey: "accounting" });
+    const updated = await updateCourse(admin.id, id, { ...validCourse, titleEn: "Renamed", credits: 5 });
+    expect(updated).toMatchObject({ titleEn: "Renamed", credits: 5, imageKey: "accounting" });
+    expect(await storedKey(id)).toBe("accounting");
+  });
+
+  it("refuses an unknown or malformed poster with a message on the imageKey field, and stores nothing", async () => {
+    const admin = await createAdminUser();
+    for (const imageKey of ["chemistry", "Programming", "../programming", "https://example.com/a.webp", 7]) {
+      const error = await catalogErrorOf(createCourse(admin.id, { ...validCourse, imageKey }));
+      expect(error.code).toBe("VALIDATION");
+      expect(error.fieldErrors).toEqual({ imageKey: "invalidChoice" });
+    }
+    expect(await courseCount()).toBe(0);
+
+    const { id } = await createCourse(admin.id, { ...validCourse, imageKey: "marketing" });
+    const error = await catalogErrorOf(updateCourse(admin.id, id, { ...validCourse, imageKey: "nope" }));
+    expect(error.fieldErrors).toEqual({ imageKey: "invalidChoice" });
+    expect(await storedKey(id)).toBe("marketing");
+  });
+
+  it("a stored key that is not one of the 12 reads as Automatic (null), without changing the row", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createCourse(admin.id, validCourse);
+    await setStoredKey(id, "chemistry"); // well formed, but not in the list (for example, left by an older version)
+    expect((await findCourse(admin.id, id))?.imageKey).toBeNull();
+    expect((await listCourses(admin.id))[0]?.imageKey).toBeNull();
+    expect(await storedKey(id)).toBe("chemistry");
+  });
+
+  it("an update that does not mention the poster preserves an unknown stored key", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createCourse(admin.id, validCourse);
+    await setStoredKey(id, "chemistry");
+    const updated = await updateCourse(admin.id, id, { ...validCourse, titleEn: "Edited", credits: 2 });
+    expect(updated).toMatchObject({ titleEn: "Edited", credits: 2, imageKey: null }); // still read as Automatic...
+    expect(await storedKey(id)).toBe("chemistry"); // ...but not silently erased
+  });
+
+  it("explicitly choosing Automatic clears an unknown stored key, and choosing a poster replaces it", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createCourse(admin.id, validCourse);
+    await setStoredKey(id, "chemistry");
+    await updateCourse(admin.id, id, { ...validCourse, imageKey: null });
+    expect(await storedKey(id)).toBeNull();
+
+    await setStoredKey(id, "chemistry");
+    await updateCourse(admin.id, id, { ...validCourse, imageKey: "programming" });
+    expect(await storedKey(id)).toBe("programming");
+  });
+
+  it("existing rows that were never given a poster read as null", async () => {
+    const admin = await createAdminUser();
+    await prisma.course.create({ data: { code: "OLD-1", titleEn: "Old", credits: 1 } }); // as a pre-poster row would be
+    expect((await listCourses(admin.id))[0]?.imageKey).toBeNull();
+  });
+
+  it("the database CHECK refuses a malformed key and accepts NULL and well-formed keys", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createCourse(admin.id, validCourse);
+    for (const bad of ["Bad Key", "UPPER", "a--b", "-a", "a-", "a_b", "../x", "x".repeat(41), ""]) {
+      await expect(setStoredKey(id, bad), bad).rejects.toThrow();
+      expect(await storedKey(id)).toBeNull();
+    }
+    for (const ok of [null, "programming", "chemistry", "web-development", "x".repeat(40)]) {
+      await setStoredKey(id, ok);
+      expect(await storedKey(id)).toBe(ok);
+    }
   });
 });
