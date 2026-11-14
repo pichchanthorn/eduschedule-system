@@ -111,23 +111,70 @@ enum SectionStatus {
 }
 
 model Course {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  titleEn     String   @map("title_en")
-  titleKm     String?  @map("title_km")
-  description String?
-  credits     Int
+  id             String              @id @default(uuid())
+  code           String              @unique
+  titleEn        String              @map("title_en")
+  titleKm        String?             @map("title_km")
+  description    String?
+  credits        Int
   // Which course poster to show (one of the 12 keys in src/features/catalog/course-poster-keys.ts). NULL means
   // "automatic": a neutral design picked from the course code. The key list lives in the app; the database only
   // enforces the shape, with a CHECK written by hand in the migration (not expressible here):
   //  - course_image_key_format_chk: NULL, or lowercase words joined by single hyphens, at most 40 characters.
-  imageKey    String?  @map("image_key")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+  imageKey       String?             @map("image_key")
+  // A custom poster that an administrator uploaded (see CoursePosterUpload). A course has EITHER a built-in key (imageKey)
+  // OR an uploaded poster, never both: course_poster_exclusive_chk, written by hand in the migration. Each upload is used by
+  // at most one course (the unique index), and an upload that a course uses cannot be deleted (onDelete: Restrict).
+  posterUploadId String?             @unique @map("poster_upload_id")
+  posterUpload   CoursePosterUpload? @relation(fields: [posterUploadId], references: [id], onDelete: Restrict)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at")
 
   sections Section[]
 
   @@map("course")
+}
+
+/// A custom course poster that an administrator uploaded: the picture converted to two WebP files (a large one and a
+/// small one). Only the converted files are kept, never the original upload. The bytes live in their own table so that
+/// no query on "course" can fetch them by accident.
+///
+/// Rules the DATABASE enforces (hand-written CHECKs in the migration, not expressible here):
+///  - course_poster_upload_bytes_chk:      large is 1 byte to 2 MiB, small is 1 byte to 1 MiB.
+///  - course_poster_upload_large_size_chk: width 640 to 1280, height 360 to 720, and 16:9 to within one pixel.
+///  - course_poster_upload_small_size_chk: exactly 640 x 360.
+///  - course_poster_upload_source_chk:     the source was a jpeg, png or webp, with positive dimensions.
+///
+/// Rules the APPLICATION must enforce (the database cannot):
+///  - uploadedById is a plain id, deliberately NOT a foreign key to "user". It must only ever be set from the
+///    authenticated, database-verified ADMIN who is uploading, never from anything the client sends, and every claim
+///    must check that it equals the acting admin's id. Trade-off: it can name a user that no longer exists (the
+///    application never deletes users, and an orphan row is removed by the 24-hour cleanup anyway). A foreign key
+///    would make the shared test setup's TRUNCATE of "user" cascade into the course tables.
+///  - An upload may be claimed only within 24 hours of createdAt. createdAt must be set explicitly from the injected
+///    clock (UTC), and cleanup must compare it with an explicit UTC cutoff: the column is a timestamp without time
+///    zone, so the database default and a bare now() depend on the session time zone.
+///  - Students may see only claimed uploads. Claiming and deleting must be done in transactions that lock the row.
+model CoursePosterUpload {
+  id           String   @id @default(uuid())
+  uploadedById String   @map("uploaded_by_id")
+  largeBytes   Bytes    @map("large_bytes")
+  largeWidth   Int      @map("large_width")
+  largeHeight  Int      @map("large_height")
+  smallBytes   Bytes    @map("small_bytes")
+  smallWidth   Int      @map("small_width")
+  smallHeight  Int      @map("small_height")
+  /// What the upload was: "jpeg", "png" or "webp". Diagnostics only.
+  sourceFormat String   @map("source_format")
+  sourceWidth  Int      @map("source_width")
+  sourceHeight Int      @map("source_height")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  course Course?
+
+  /// Supports the 24-hour cleanup scan.
+  @@index([createdAt])
+  @@map("course_poster_upload")
 }
 
 model Term {
