@@ -6,30 +6,48 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignInForm } from "./sign-in-form";
 import { SignUpForm } from "./sign-up-form";
 
+// Visual only. The sign-in page is the only place this component is used, and the sizes below are applied from
+// here (not in the shared Input, Button or Label), so the other forms in the app keep their own look.
+// Khmer has stacked marks, so line heights stay at 1.5 or more, and text wraps only at word boundaries.
+const CARD = "student-card rounded-2xl border-border/60 py-6 sm:py-8";
+const CARD_PADDING = "px-5 sm:px-8";
+const FORM_LOOK =
+  "[&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-xl " +
+  "[&_[data-slot=label]]:leading-normal " +
+  // The show/hide button sits inside the input's right edge: give it the same rounding, and draw its focus ring inside.
+  "[&_[data-slot=input]+button]:rounded-xl [&_[data-slot=input]+button]:focus-visible:ring-inset " +
+  "[&_button[type=submit]]:h-12 [&_button[type=submit]]:rounded-xl [&_button[type=submit]]:text-base [&_button[type=submit]]:shadow-sm";
+// A quiet, compact notice: a soft tint instead of a bordered box, so it informs without outweighing the form.
+const NOTICE = "rounded-xl border-transparent bg-secondary px-3 py-2.5 text-muted-foreground [&>svg]:text-primary";
+
 export async function LoginTabs({ defaultTab }: { defaultTab: "signin" | "signup" }) {
   const t = await getTranslations("login");
   const ts = await getTranslations("signIn");
   const tu = await getTranslations("signUp");
 
   return (
-    <Tabs defaultValue={defaultTab}>
-      <TabsList aria-label={t("pathsLabel")}>
-        <TabsTrigger value="signin">{t("tabSignIn")}</TabsTrigger>
-        <TabsTrigger value="signup">{t("tabSignUp")}</TabsTrigger>
+    <Tabs defaultValue={defaultTab} className="gap-5">
+      <TabsList aria-label={t("pathsLabel")} className="rounded-xl p-1.5">
+        <TabsTrigger value="signin" className="min-h-12 rounded-lg text-center leading-normal">
+          {t("tabSignIn")}
+        </TabsTrigger>
+        <TabsTrigger value="signup" className="min-h-12 rounded-lg text-center leading-normal">
+          {t("tabSignUp")}
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="signin">
-        <Card>
-          <CardHeader>
-            <CardTitle>
+        <Card className={CARD}>
+          <CardHeader className={CARD_PADDING}>
+            <CardTitle className="leading-normal">
               <h2>{ts("title")}</h2>
             </CardTitle>
-            <CardDescription>{ts("description")}</CardDescription>
+            <CardDescription className="leading-relaxed text-pretty">{ts("description")}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5">
-            <Alert variant="info">
+          <CardContent className={`space-y-5 ${CARD_PADDING} ${FORM_LOOK}`}>
+            <Alert variant="info" className={NOTICE}>
               <Info aria-hidden="true" />
-              <AlertDescription>{ts("bbuNote")}</AlertDescription>
+              <AlertDescription className="leading-relaxed text-pretty text-muted-foreground">{ts("bbuNote")}</AlertDescription>
             </Alert>
             <SignInForm />
           </CardContent>
@@ -37,17 +55,17 @@ export async function LoginTabs({ defaultTab }: { defaultTab: "signin" | "signup
       </TabsContent>
 
       <TabsContent value="signup">
-        <Card>
-          <CardHeader>
-            <CardTitle>
+        <Card className={CARD}>
+          <CardHeader className={CARD_PADDING}>
+            <CardTitle className="leading-normal">
               <h2>{tu("title")}</h2>
             </CardTitle>
-            <CardDescription>{tu("description")}</CardDescription>
+            <CardDescription className="leading-relaxed text-pretty">{tu("description")}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5">
-            <Alert variant="info">
+          <CardContent className={`space-y-5 ${CARD_PADDING} ${FORM_LOOK}`}>
+            <Alert variant="info" className={NOTICE}>
               <Info aria-hidden="true" />
-              <AlertDescription>{tu("notBbu")}</AlertDescription>
+              <AlertDescription className="leading-relaxed text-pretty text-muted-foreground">{tu("notBbu")}</AlertDescription>
             </Alert>
             <SignUpForm />
           </CardContent>

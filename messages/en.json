@@ -9,7 +9,8 @@
     "hidePassword": "Hide password",
     "signedInAs": "Signed in as {name}",
     "loading": "Loading…",
-    "retry": "Try again"
+    "retry": "Try again",
+    "bbuLogoAlt": "Build Bright University logo"
   },
   "login": {
     "title": "Welcome to EduSchedule",
