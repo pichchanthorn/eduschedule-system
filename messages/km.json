@@ -272,6 +272,26 @@
     "viewDescription": "កំណត់ត្រាសម្រាប់មើលតែប៉ុណ្ណោះនៃថ្នាក់នេះ។",
     "notPublished": "មិនទាន់ផ្សព្វផ្សាយ"
   },
+  "coursePoster": {
+    "legend": "រូបភាពបង្ហាញមុខវិជ្ជា",
+    "hint": "ជ្រើសរើសរូបភាពដែលនិស្សិតនឹងឃើញលើកាតនៃមុខវិជ្ជានេះ។ ស្វ័យប្រវត្តិ ប្រើរូបភាពអព្យាក្រឹតដែលជ្រើសពីលេខកូដមុខវិជ្ជា។",
+    "automatic": "ស្វ័យប្រវត្តិ",
+    "preview": "មើលជាមុន៖ {name}",
+    "options": {
+      "programming": "ការសរសេរកម្មវិធី",
+      "database-systems": "ប្រព័ន្ធមូលដ្ឋានទិន្នន័យ",
+      "web-development": "ការអភិវឌ្ឍគេហទំព័រ",
+      "networking": "បណ្តាញកុំព្យូទ័រ",
+      "software-engineering": "វិស្វកម្មកម្មវិធី",
+      "information-systems": "ប្រព័ន្ធព័ត៌មាន",
+      "business-management": "ការគ្រប់គ្រងអាជីវកម្ម",
+      "accounting": "គណនេយ្យ",
+      "marketing": "ទីផ្សារ",
+      "english-language": "ភាសាអង់គ្លេស",
+      "mathematics": "គណិតវិទ្យា",
+      "computer-science": "វិទ្យាសាស្ត្រកុំព្យូទ័រ"
+    }
+  },
   "studentNav": {
     "label": "ម៉ឺនុយនិស្សិត",
     "browse": "រកមើលថ្នាក់",

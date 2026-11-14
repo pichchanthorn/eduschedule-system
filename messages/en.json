@@ -272,6 +272,26 @@
     "viewDescription": "A read-only record of this section.",
     "notPublished": "Not published"
   },
+  "coursePoster": {
+    "legend": "Course poster",
+    "hint": "Choose the poster students see on this course's card. Automatic uses a neutral design picked from the course code.",
+    "automatic": "Automatic",
+    "preview": "Preview: {name}",
+    "options": {
+      "programming": "Programming",
+      "database-systems": "Database Systems",
+      "web-development": "Web Development",
+      "networking": "Networking",
+      "software-engineering": "Software Engineering",
+      "information-systems": "Information Systems",
+      "business-management": "Business Management",
+      "accounting": "Accounting",
+      "marketing": "Marketing",
+      "english-language": "English Language",
+      "mathematics": "Mathematics",
+      "computer-science": "Computer Science"
+    }
+  },
   "studentNav": {
     "label": "Student menu",
     "browse": "Browse sections",
