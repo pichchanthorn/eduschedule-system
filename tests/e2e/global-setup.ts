@@ -1,6 +1,31 @@
 import { execFileSync } from "node:child_process";
 import pg from "pg";
 
+/**
+ * Builds a process invocation for `pnpm <args>` that works on Windows and POSIX without a shell string.
+ *
+ * On Windows pnpm is a `pnpm.cmd` shim: spawning "pnpm" fails with ENOENT, and spawning "pnpm.cmd" directly fails
+ * with EINVAL (Node refuses to run .cmd/.bat files without a shell since CVE-2024-27980). So on Windows the shim is
+ * run through `cmd.exe /d /s /c`. This is not `shell: true`: the executable is cmd.exe, and every argument is a
+ * fixed literal passed as a separate array element; nothing from the environment or user input reaches the command
+ * line (the database URL and secrets travel only in `env`). WSL/Linux/macOS run the plain `pnpm` binary.
+ */
+export function pnpmInvocation(
+  args: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+  comSpec: string | undefined = process.env.ComSpec,
+): { command: string; args: string[] } {
+  if (platform === "win32") {
+    return { command: comSpec || "cmd.exe", args: ["/d", "/s", "/c", "pnpm.cmd", ...args] };
+  }
+  return { command: "pnpm", args: [...args] };
+}
+
+function runPnpm(args: readonly string[], options: { env: NodeJS.ProcessEnv }) {
+  const invocation = pnpmInvocation(args);
+  execFileSync(invocation.command, invocation.args, { env: options.env, stdio: "pipe" });
+}
+
 export default async function globalSetup() {
   const url = process.env.E2E_DATABASE_URL;
   if (!url) throw new Error("E2E_DATABASE_URL is not set (database name must end in _e2e).");
@@ -17,7 +42,7 @@ export default async function globalSetup() {
   }
 
   const env = { ...process.env, DATABASE_URL: url };
-  execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], { env, stdio: "pipe" });
+  runPnpm(["exec", "prisma", "migrate", "deploy"], { env });
 
   const client = new pg.Client({ connectionString: url });
   await client.connect();
@@ -28,8 +53,7 @@ export default async function globalSetup() {
   await client.end();
 
   // Create the admin through the real operator script (also exercises `pnpm admin:create`).
-  execFileSync("pnpm", ["admin:create"], {
-    stdio: "pipe",
+  runPnpm(["admin:create"], {
     env: {
       ...env,
       BETTER_AUTH_SECRET: process.env.E2E_AUTH_SECRET!,
