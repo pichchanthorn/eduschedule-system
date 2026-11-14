@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
 import { cambodiaMomentFormat } from "@/domain/timezone";
+import { CoursePoster } from "@/features/catalog/components/course-poster";
 import { sectionAvailability, type SectionAvailability } from "@/features/registration/browse";
 import type { BrowsableSectionDto } from "@/features/registration/registrations";
 import { Link } from "@/i18n/navigation";
@@ -44,10 +45,20 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
   const Icon = availability === "AVAILABLE" || availability === "REGISTERED" ? CheckCircle2 : Info;
 
   return (
-    <article className="flex h-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm" data-testid="section-card" data-availability={availability}>
+    <article
+      className="student-card student-lift flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card"
+      data-testid="section-card"
+      data-availability={availability}
+    >
+      {/* The poster is full-width at the top, always 16:9, so every card in a row starts the same way. It is
+          decoration (the title is right below it). It is the course's chosen poster, or the neutral design picked
+          from the course code when none is chosen. */}
+      <CoursePoster posterKey={section.course.imageKey} courseCode={section.course.code} />
+
+      <div className="flex flex-1 flex-col gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 basis-40 font-semibold [overflow-wrap:anywhere]">
-          {section.course.code}{" "}
+        <h3 className="min-w-0 flex-1 basis-40 text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
+          <span className="text-primary">{section.course.code}</span>{" "}
           <span className="font-normal text-muted-foreground">
             {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
           </span>
@@ -81,6 +92,14 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
         </div>
       </dl>
 
+      {/* The seat meter is decoration: the numbers above and the availability line below carry the meaning. */}
+      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-secondary">
+        <div
+          className={cn("h-full rounded-full", section.seatsRemaining === 0 ? "bg-warning" : "bg-primary")}
+          style={{ width: `${section.capacity > 0 ? Math.round(((section.capacity - section.seatsRemaining) / section.capacity) * 100) : 0}%` }}
+        />
+      </div>
+
       <p className={cn("mt-auto flex items-start gap-2 text-sm", NOTE_TONE[availability])} data-testid="availability-note">
         <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span className="min-w-0">{t(`availability.${availability}`, { date })}</span>
@@ -96,6 +115,7 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
           </span>
         </Link>
       </Button>
+      </div>
     </article>
   );
 }

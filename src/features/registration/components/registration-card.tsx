@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
 import { cambodiaMomentFormat } from "@/domain/timezone";
+import { CoursePoster } from "@/features/catalog/components/course-poster";
 import type { RegistrationDto } from "@/features/registration/registrations";
 import { Link } from "@/i18n/navigation";
 import { CancelRegistrationButton } from "./cancel-registration-button";
@@ -44,13 +45,19 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
 
   return (
     <article
-      className="flex h-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm"
+      className="student-card student-lift flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card"
       data-testid="registration-card"
       data-status={registration.status}
     >
+      {/* The same 16:9 poster as on the browse cards (the chosen poster, or the neutral design from the course code). */}
+      <CoursePoster posterKey={section.course.imageKey} courseCode={section.course.code} />
+
+      <div className="relative flex flex-1 flex-col gap-4 p-5">
+      {/* A coloured edge backs up the status badge; the badge text is what carries the meaning. */}
+      <span aria-hidden="true" className={active ? "absolute inset-y-0 start-0 w-1.5 bg-primary" : "absolute inset-y-0 start-0 w-1.5 bg-border"} />
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 basis-40 font-semibold [overflow-wrap:anywhere]">
-          {section.course.code}{" "}
+        <h3 className="min-w-0 flex-1 basis-40 text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
+          <span className={active ? "text-primary" : "text-muted-foreground"}>{section.course.code}</span>{" "}
           <span className="font-normal text-muted-foreground">
             {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
           </span>
@@ -104,6 +111,7 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
         label={`${section.course.code} ${section.sectionCode}`}
         canCancel={registration.canCancel}
       />
+      </div>
     </article>
   );
 }

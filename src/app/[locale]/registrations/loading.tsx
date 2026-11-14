@@ -1,23 +1,26 @@
 import { getTranslations } from "next-intl/server";
+import { StudentShell } from "@/components/layout/student-shell";
 
 /**
- * Shown at once while the student's registrations load. It sits inside the page layout and has no header of
- * its own (the header belongs to the page), so it is just a labelled placeholder: a status message for
- * screen readers, and quiet grey blocks that stand in for the cards.
+ * Shown at once while the student's registrations load. It draws the same student frame the page will use
+ * (the name and Sign out appear when the page arrives), with a status message for screen readers and quiet
+ * blocks that stand in for the cards.
  */
 export default async function Loading() {
   const t = await getTranslations("common");
 
   return (
-    <main id="main" aria-busy="true" className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8" data-testid="registrations-loading">
-      <p role="status" className="text-muted-foreground">
-        {t("loading")}
-      </p>
-      <div aria-hidden="true" className="grid gap-4 md:grid-cols-2">
-        {[0, 1, 2, 3].map((n) => (
-          <div key={n} className="h-36 rounded-xl border bg-card motion-safe:animate-pulse" />
-        ))}
+    <StudentShell current="registrations">
+      <div aria-busy="true" className="space-y-6" data-testid="registrations-loading">
+        <p role="status" className="text-muted-foreground">
+          {t("loading")}
+        </p>
+        <div aria-hidden="true" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3].map((n) => (
+            <div key={n} className="h-44 rounded-2xl border border-border/60 bg-card motion-safe:animate-pulse" />
+          ))}
+        </div>
       </div>
-    </main>
+    </StudentShell>
   );
 }

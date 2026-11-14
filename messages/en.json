@@ -108,7 +108,22 @@
     "addStudent": "Add a BBU student",
     "openAdmin": "Open administration",
     "registrationTitle": "Course registration",
-    "registrationDescription": "Browse sections and manage your registrations."
+    "registrationDescription": "Browse sections and manage your registrations.",
+    "welcome": "Welcome, {name}!",
+    "overviewDescription": "Your registrations and open sections at a glance.",
+    "detailsTitle": "Account details",
+    "viewAll": "View all",
+    "stats": {
+      "label": "Your registration at a glance",
+      "activeRegistrations": "Active registrations",
+      "available": "Available to register now",
+      "nextDeadline": "Next registration deadline",
+      "noDeadline": "No registration is open"
+    },
+    "preview": {
+      "availableTitle": "Open for registration",
+      "availableEmpty": "No sections are available to register in right now."
+    }
   },
   "changePassword": {
     "title": "Set a new password",
@@ -296,7 +311,7 @@
     "label": "Student menu",
     "browse": "Browse sections",
     "registrations": "My registrations",
-    "account": "My account"
+    "account": "Overview"
   },
   "browse": {
     "title": "Browse sections",

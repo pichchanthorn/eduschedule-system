@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import { ArrowLeft, CheckCircle2, Info } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
-import { SiteHeader } from "@/components/layout/site-header";
+import type { CSSProperties } from "react";
+import { StudentShell } from "@/components/layout/student-shell";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { localizedTitle } from "@/domain/catalog";
 import { systemClock, type RegistrationWindowState } from "@/domain/registration";
 import { cambodiaMomentFormat, parseDateOnly } from "@/domain/timezone";
+import { CoursePoster } from "@/features/catalog/components/course-poster";
 import { sectionAvailability, sectionWindowState, type SectionAvailability } from "@/features/registration/browse";
 import { RegisterButton } from "@/features/registration/components/register-button";
-import { StudentNav } from "@/features/registration/components/student-nav";
 import { findBrowsableSection } from "@/features/registration/registrations";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,6 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
   const t = await getTranslations("sectionDetail");
   const tb = await getTranslations("browse");
   const tcat = await getTranslations("catalog");
-  const tc = await getTranslations("common");
   const format = await getFormatter();
 
   const now = systemClock();
@@ -90,84 +90,93 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
   ];
 
   return (
-    <>
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    <StudentShell current="sections" userName={student.name}>
+      <Link
+        href="/sections"
+        className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {tc("skipToContent")}
-      </a>
-      <SiteHeader userName={student.name} />
-      <StudentNav current="sections" />
-      <main id="main" className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-        <Link
-          href="/sections"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
-          {t("back")}
-        </Link>
+        <ArrowLeft aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
+        {t("back")}
+      </Link>
 
-        <header className="space-y-3">
-          <h1 className="text-2xl font-semibold [overflow-wrap:anywhere] sm:text-3xl">
-            {section.course.code}{" "}
-            <span className="font-normal text-muted-foreground">
-              {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
-            </span>
-          </h1>
-          <div className="flex flex-wrap gap-2">
-            {section.myRegistrationId !== null ? (
-              <Badge variant="success" data-testid="registered-badge">
-                {tb("registered")}
-              </Badge>
-            ) : null}
-            {section.seatsRemaining === 0 ? <Badge variant="warning">{tb("full")}</Badge> : null}
-            <Badge variant={WINDOW_BADGE[windowState]} data-testid="window-state" data-state={windowState}>
-              {tb(`windowState.${windowState}`)}
+      <header className="student-rise space-y-3">
+        <h1 className="text-2xl font-semibold text-balance [overflow-wrap:anywhere] sm:text-3xl">
+          <span className="text-primary">{section.course.code}</span>{" "}
+          <span className="font-normal text-muted-foreground">
+            {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
+          </span>
+        </h1>
+        <div className="flex flex-wrap gap-2">
+          {section.myRegistrationId !== null ? (
+            <Badge variant="success" data-testid="registered-badge">
+              {tb("registered")}
             </Badge>
-          </div>
-        </header>
+          ) : null}
+          {section.seatsRemaining === 0 ? <Badge variant="warning">{tb("full")}</Badge> : null}
+          <Badge variant={WINDOW_BADGE[windowState]} data-testid="window-state" data-state={windowState}>
+            {tb(`windowState.${windowState}`)}
+          </Badge>
+        </div>
+      </header>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("sectionHeading")}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-[14rem_1fr]">
-              {rows.map((row) => (
-                <div key={row.label} className="contents">
-                  <dt className="text-sm text-muted-foreground">{row.label}</dt>
-                  <dd className="min-w-0 font-medium [overflow-wrap:anywhere]" data-testid={row.testId}>
-                    {row.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="text-sm text-muted-foreground">{tcat("fields.timeZoneHint")}</p>
-          </CardContent>
-        </Card>
+      {/* One grid, so the poster exists once in the page: on a narrow screen it comes first, below the title; from
+          1024px it sits at the top of the right column, above the registration card, while the two information cards
+          fill the left column beside both. The poster is the course's chosen one, or the neutral design from the
+          course code when none is chosen. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
+        <CoursePoster
+          posterKey={section.course.imageKey}
+          courseCode={section.course.code}
+          className="student-card student-rise max-w-xl rounded-2xl border border-border/60 lg:col-start-2 lg:row-start-1 lg:max-w-none"
+        />
+        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <Card className="student-card student-rise rounded-2xl border-border/60">
+            <CardHeader>
+              <CardTitle>
+                <h2>{t("sectionHeading")}</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {/* The layout follows the width of this card (a container query), not the screen: side by side
+                  while the card is wide, each label above its value when it is narrow (for example beside the
+                  registration card at 1024px). `break-words` breaks only a word that cannot fit on a line, so
+                  Khmer keeps its normal word-boundary line breaks and is not cut inside a syllable. */}
+              <div className="@container">
+                <dl className="space-y-4">
+                  {rows.map((row) => (
+                    <div key={row.label} className="grid min-w-0 gap-1 @md:grid-cols-[14rem_minmax(0,1fr)] @md:gap-x-6">
+                      <dt className="text-sm text-muted-foreground">{row.label}</dt>
+                      <dd className="min-w-0 font-medium break-words text-pretty" data-testid={row.testId}>
+                        {row.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <p className="text-sm text-muted-foreground">{tcat("fields.timeZoneHint")}</p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("descriptionHeading")}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {/* Plain text: React escapes it, so it can never be read as HTML, and the line breaks are kept. */}
-            {description ? (
-              <p className="whitespace-pre-line [overflow-wrap:anywhere]" data-testid="course-description">
-                {description}
-              </p>
-            ) : (
-              <p className="text-muted-foreground">{t("noDescription")}</p>
-            )}
-          </CardContent>
-        </Card>
+          <Card className="student-card student-rise rounded-2xl border-border/60" style={{ "--i": 1 } as CSSProperties}>
+            <CardHeader>
+              <CardTitle>
+                <h2>{t("descriptionHeading")}</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Plain text: React escapes it, so it can never be read as HTML, and the line breaks are kept. */}
+              {description ? (
+                <p className="whitespace-pre-line [overflow-wrap:anywhere]" data-testid="course-description">
+                  {description}
+                </p>
+              ) : (
+                <p className="text-muted-foreground">{t("noDescription")}</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-        <Card>
+        <Card className="student-card student-rise rounded-2xl border-border/60 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2" style={{ "--i": 2 } as CSSProperties}>
           <CardHeader>
             <CardTitle>
               <h2>{t("registrationHeading")}</h2>
@@ -182,7 +191,7 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
             <RegisterButton sectionId={section.id} canRegister={availability === "AVAILABLE"} />
           </CardContent>
         </Card>
-      </main>
-    </>
+      </div>
+    </StudentShell>
   );
 }
