@@ -125,8 +125,11 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
           course code when none is chosen. */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
         <CoursePoster
+          posterUploadId={section.course.posterUploadId}
+          uploadSize="large"
           posterKey={section.course.imageKey}
           courseCode={section.course.code}
+          alt={localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
           className="student-card student-rise max-w-xl rounded-2xl border border-border/60 lg:col-start-2 lg:row-start-1 lg:max-w-none"
         />
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">

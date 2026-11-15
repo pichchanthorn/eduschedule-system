@@ -180,7 +180,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                     <li key={r.id} className={rowClass}>
                       <div className="flex min-w-0 items-center gap-3">
                         {/* A small 16:9 poster from 640px up; hidden on phones, where the row has no room for it. */}
-                        <CoursePoster posterKey={r.section.course.imageKey} courseCode={r.section.course.code} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
+                        <CoursePoster posterUploadId={r.section.course.posterUploadId} posterKey={r.section.course.imageKey} courseCode={r.section.course.code} alt={localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
                         <span className="min-w-0 [overflow-wrap:anywhere]">
                           <span className="font-semibold text-primary">{r.section.course.code}</span>{" "}
                           {localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)}
@@ -215,7 +215,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                     <li key={s.id}>
                       <Link href={`/sections/${encodeURIComponent(s.id)}`} className={`${rowClass} hover:bg-secondary`}>
                         <div className="flex min-w-0 items-center gap-3">
-                          <CoursePoster posterKey={s.course.imageKey} courseCode={s.course.code} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
+                          <CoursePoster posterUploadId={s.course.posterUploadId} posterKey={s.course.imageKey} courseCode={s.course.code} alt={localizedTitle(s.course.titleEn, s.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
                           <span className="min-w-0 [overflow-wrap:anywhere]">
                             <span className="font-semibold text-primary">{s.course.code}</span>{" "}
                             {localizedTitle(s.course.titleEn, s.course.titleKm, locale)}
