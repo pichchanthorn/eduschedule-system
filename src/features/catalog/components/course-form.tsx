@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -11,13 +11,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Link, useRouter } from "@/i18n/navigation";
-import { createCourseAction, updateCourseAction } from "../actions";
-import { toPosterKey } from "../course-poster-keys";
+import { createCourseAction, discardPosterUploadAction, updateCourseAction } from "../actions";
 import type { CourseDto } from "../courses";
+import {
+  choosePoster,
+  initialPosterState,
+  posterAfterSaveError,
+  posterFields,
+  posterRemoved,
+  posterUploaded,
+  type PosterChoice,
+} from "../poster-choice";
 import { courseInputSchema, type CourseFormInput, type CourseInput } from "../schemas";
 import { CoursePosterPicker } from "./course-poster-picker";
 
-const FIELDS = ["code", "titleEn", "titleKm", "description", "credits", "imageKey"] as const;
+const FIELDS = ["code", "titleEn", "titleKm", "description", "credits", "imageKey", "posterUploadId"] as const;
 
 interface CourseFormProps {
   /** Present when editing an existing course; absent when creating a new one. */
@@ -33,15 +41,28 @@ export function CourseForm({ course }: CourseFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
   // Stays true once a save succeeded, so the button cannot be pressed again while navigating away.
   const [saved, setSaved] = useState(false);
-  // Has the admin used the poster picker? An edit that never touches it does not send the poster at all, so the
-  // stored value stays exactly as it is (including an older key this version does not recognise, which the form can
-  // only show as "Automatic"). Choosing anything, including Automatic after another poster, is an explicit change.
-  const [posterTouched, setPosterTouched] = useState(false);
+  // The poster choice lives here, not in the picker, and is exactly one of a built-in poster / Automatic (imageKey) or an
+  // uploaded picture (posterUploadId). It starts as the poster the course has now. It survives a failed save, so the admin
+  // never has to choose or upload twice (see poster-choice.ts for the rules).
+  const [poster, setPoster] = useState(() => initialPosterState(course));
+  // Is a picture being sent right now? Save waits, so a save cannot go out with a half-finished choice.
+  const [posterUploading, setPosterUploading] = useState(false);
+  // Uploads already sent to be discarded, so one upload is never discarded twice from this form.
+  const discarded = useRef(new Set<string>());
+
+  // Asks the server to delete an unsaved upload. The server deletes only the admin's own unused upload, so this can
+  // never touch a poster that a course has. If it fails nothing is lost: the 24-hour cleanup removes the leftover.
+  const discardUpload = (uploadId: string) => {
+    if (discarded.current.has(uploadId)) return;
+    discarded.current.add(uploadId);
+    discardPosterUploadAction(uploadId).catch(() => undefined);
+  };
 
   const {
     register,
     handleSubmit,
     setError,
+    clearErrors,
     control,
     formState: { errors, isSubmitting },
   } = useForm<CourseFormInput, unknown, CourseInput>({
@@ -52,29 +73,47 @@ export function CourseForm({ course }: CourseFormProps) {
       titleKm: course?.titleKm ?? "",
       description: course?.description ?? "",
       credits: course?.credits,
-      imageKey: course?.imageKey ?? null,
     },
   });
   // The Automatic option previews the neutral design for the code as it is typed.
   const watchedCode = useWatch({ control, name: "code" });
 
-  // Validation messages are keys under "validation"; one server code is a key under "errors".
+  // Validation messages are keys under "validation"; two server codes are keys under "errors".
   const text = (key?: string) => {
     if (!key) return undefined;
-    return key === "COURSE_CODE_TAKEN" ? te(key) : tv(key);
+    return key === "COURSE_CODE_TAKEN" || key === "POSTER_UPLOAD_NOT_FOUND" ? te(key) : tv(key);
+  };
+
+  const onPosterChoice = (next: PosterChoice) => {
+    setPoster((current) => choosePoster(current, next));
+    clearErrors(["imageKey", "posterUploadId"]);
+  };
+
+  // "Cancel new image": the previous poster comes back at once, and the unsaved upload is discarded. Only the poster
+  // changes; the other fields and the form are left alone.
+  const onCancelUpload = () => {
+    const uploadId = poster.unsaved?.uploadId;
+    if (!uploadId) return;
+    setPoster((current) => posterRemoved(current));
+    clearErrors(["imageKey", "posterUploadId"]);
+    discardUpload(uploadId);
   };
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    // An edit that left the poster alone leaves it out of the request (see posterTouched above).
-    const payload: CourseInput = { ...values };
-    if (course && !posterTouched) delete payload.imageKey;
+    // Exactly one poster field goes out (or none, for an edit that left the poster alone: see poster-choice.ts).
+    const payload: CourseInput = { ...values, ...posterFields(poster, { editing: Boolean(course) }) };
     const response = course ? await updateCourseAction(course.id, payload) : await createCourseAction(payload);
 
     if (!response.ok) {
       const { code, fieldErrors } = response.error;
       if (code === "COURSE_CODE_TAKEN") {
         setError("code", { message: "COURSE_CODE_TAKEN" });
+      } else if (code === "POSTER_UPLOAD_NOT_FOUND") {
+        // The uploaded picture is gone (it expired, or was used already). Nothing was saved, so go back to the poster
+        // the course has now and ask for a new upload. The rest of the form is kept.
+        setPoster((current) => posterAfterSaveError(current, code, course));
+        setError("posterUploadId", { message: "POSTER_UPLOAD_NOT_FOUND" });
       } else if (code === "VALIDATION" && fieldErrors) {
         let placed = false;
         for (const field of FIELDS) {
@@ -159,24 +198,27 @@ export function CourseForm({ course }: CourseFormProps) {
         />
       </Field>
 
-      <Controller
-        control={control}
-        name="imageKey"
-        render={({ field }) => (
-          <CoursePosterPicker
-            value={toPosterKey(field.value)}
-            onChange={(next) => {
-              setPosterTouched(true);
-              field.onChange(next);
-            }}
-            courseCode={watchedCode ?? ""}
-            error={text(errors.imageKey?.message)}
-          />
-        )}
+      <CoursePosterPicker
+        value={poster.choice}
+        onChange={onPosterChoice}
+        uploadId={poster.uploadId}
+        onUploaded={(uploadId) => {
+          // A newer upload replaces an earlier unsaved one, which is then no longer needed.
+          const earlier = poster.unsaved?.uploadId;
+          setPoster((current) => posterUploaded(current, uploadId));
+          clearErrors(["imageKey", "posterUploadId"]);
+          if (earlier) discardUpload(earlier);
+        }}
+        canCancel={poster.unsaved !== null}
+        onCancelUpload={onCancelUpload}
+        onUploadingChange={setPosterUploading}
+        courseCode={watchedCode ?? ""}
+        disabled={isSubmitting || saved}
+        error={text(errors.posterUploadId?.message ?? errors.imageKey?.message)}
       />
 
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={isSubmitting || saved}>
+        <Button type="submit" disabled={isSubmitting || saved || posterUploading}>
           {isSubmitting ? t("actions.saving") : course ? t("actions.save") : t("actions.create")}
         </Button>
         <Button asChild variant="outline">

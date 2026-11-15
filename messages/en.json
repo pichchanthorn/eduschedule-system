@@ -290,9 +290,36 @@
   },
   "coursePoster": {
     "legend": "Course poster",
-    "hint": "Choose the poster students see on this course's card. Automatic uses a neutral design picked from the course code.",
+    "hint": "Choose the poster students see on this course's card: Automatic, one of the built-in posters, or your own picture. Automatic uses a neutral design picked from the course code.",
     "automatic": "Automatic",
     "preview": "Preview: {name}",
+    "custom": "Custom poster",
+    "builtinHeading": "Built-in posters",
+    "upload": {
+      "heading": "Upload custom poster",
+      "hint": "JPEG, PNG or WebP, up to {maxMb} MB, at least {minWidth} × {minHeight} pixels. The picture is cropped to 16:9 from the centre.",
+      "choose": "Choose image",
+      "replace": "Choose a different image",
+      "none": "No custom image selected.",
+      "available": "A custom poster is available. Choose a new image to replace it.",
+      "uploading": "Uploading…",
+      "ready": "Upload complete. Save the course to use this poster.",
+      "previewAlt": "Preview of the uploaded course poster",
+      "cancelNew": "Cancel new image",
+      "cancelled": "The new image was cancelled. The previous poster is selected again.",
+      "errors": {
+        "UNSUPPORTED_TYPE": "This file type is not supported. Choose a JPEG, PNG or WebP image.",
+        "TOO_LARGE": "This file is larger than {maxMb} MB. Choose a smaller image.",
+        "UNREADABLE": "This image could not be read. The file may be empty or damaged. Try a different image.",
+        "TOO_SMALL": "This image is too small. It must be at least {minWidth} × {minHeight} pixels.",
+        "DIMENSIONS_TOO_LARGE": "This image is too large. Choose an image with smaller dimensions.",
+        "BUSY": "The system is busy right now. Please try again in a moment.",
+        "UNAUTHENTICATED": "Please sign in again to continue.",
+        "FORBIDDEN": "You do not have permission to upload posters.",
+        "NETWORK": "The upload could not reach the server. Check your connection and try again.",
+        "UNKNOWN": "The upload did not work. Please try again."
+      }
+    },
     "options": {
       "programming": "Programming",
       "database-systems": "Database Systems",
