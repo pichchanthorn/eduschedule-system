@@ -173,9 +173,51 @@
         "description": "Offer a course in a term, then publish it."
       }
     },
-    "open": "Open",
-    "comingSoon": "Coming soon",
-    "back": "Back to my account"
+    "welcome": "Welcome back, {name}",
+    "subtitle": "A quick overview of students, courses, sections and registrations.",
+    "stats": {
+      "heading": "Overview",
+      "students": "Students",
+      "studentsDetail": "{bbu} BBU · {external} external",
+      "courses": "Courses",
+      "publishedSections": "Published sections",
+      "sectionsDetail": "{draft} draft · {cancelled} cancelled",
+      "activeRegistrations": "Active registrations",
+      "activeRegistrationsDetail": "Registrations that are not cancelled",
+      "seats": "Seats filled",
+      "seatsValue": "{filled} of {capacity}",
+      "seatsDetail": "Published sections only",
+      "terms": "Terms",
+      "termsDetail": "{open} open for registration"
+    },
+    "quickActions": {
+      "heading": "Quick actions",
+      "addStudent": "Add student",
+      "createCourse": "Create course",
+      "createTerm": "Create term",
+      "createSection": "Create section"
+    },
+    "recent": {
+      "heading": "Recent sections",
+      "viewAll": "View all sections"
+    }
+  },
+  "adminNav": {
+    "label": "Administration menu",
+    "area": "Administration",
+    "groups": {
+      "overview": "Overview",
+      "catalog": "Catalog",
+      "people": "People"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "courses": "Courses",
+      "terms": "Terms",
+      "sections": "Sections",
+      "students": "Students"
+    },
+    "account": "My account"
   },
   "catalog": {
     "entities": {

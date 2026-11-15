@@ -106,9 +106,10 @@ Open the app at exactly **<http://localhost:3000>**. That address has to match `
 2. Start the app and open <http://localhost:3000>. It opens in Khmer; use the language buttons in the header (ខ្មែរ / English) or open `/en` for English.
 3. On the **Sign in** tab, enter the administrator's email and the password.
 4. If the password was generated, the app takes you straight to **Set a new password**. Enter the temporary password as the current password,
-   choose a new password of at least 12 characters, confirm it and save. You land on **My account**.
-5. The **Administrator tools** card on My account is shown to administrators only. Choose **Open administration** (or go to `/admin`). The
-   Administration page links to Students (add a BBU student), Courses, Terms and Sections.
+   choose a new password of at least 12 characters, confirm it and save. You land on the **Administration** dashboard (administrators always do after signing in; students land on **My account**).
+5. The dashboard shows counts of students, courses, sections, registrations and seats, quick actions for adding a student, course, term or section,
+   and the most recent sections. The menu on the left leads to Courses, Terms, Sections and Students (add a BBU student); **My account** is at the
+   foot of the menu.
 6. Fill in the catalog in this order: at least one **Course**, then one **Term**, then a **Section**. The section form picks a course and a term,
    so it cannot be used until both exist. A new section is a draft; choose **Publish** when it is ready.
 

@@ -33,3 +33,15 @@ export function isBbuDiscountEligible(account: AccountFacts): boolean {
     !Number.isNaN(account.bbuVerifiedAt.getTime())
   );
 }
+
+/**
+ * Where a signed-in user lands right after signing in, and when they open the site's front door:
+ *  - a user who still has a temporary password must change it first (whoever they are);
+ *  - an administrator goes to the admin dashboard;
+ *  - everyone else (students) keeps their account page.
+ * This only chooses the landing page. /account stays reachable for an administrator as their personal account page.
+ */
+export function homePathFor(user: { role: Role; mustChangePassword: boolean }): "/change-password" | "/admin" | "/account" {
+  if (user.mustChangePassword) return "/change-password";
+  return user.role === "ADMIN" ? "/admin" : "/account";
+}

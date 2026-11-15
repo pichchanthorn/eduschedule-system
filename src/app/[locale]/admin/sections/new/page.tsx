@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { SiteHeader } from "@/components/layout/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { parseIdFilter } from "@/domain/catalog";
@@ -35,39 +34,36 @@ export default async function NewSectionPage({
   const defaultTermId = terms.find((term) => term.id === requestedTerm)?.id;
 
   return (
-    <>
-      <SiteHeader userName={admin.name} />
-      <main id="main" className="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h1>{t("createTitle")}</h1>
-            </CardTitle>
-            <CardDescription>{t("createDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {courses.length === 0 || terms.length === 0 ? (
-              <div className="space-y-4" data-testid="section-prerequisites">
-                <p>{t("needCourseAndTerm")}</p>
-                <div className="flex flex-wrap gap-3">
-                  <Button asChild>
-                    <Link href="/admin/courses">{t("goToCourses")}</Link>
-                  </Button>
-                  <Button asChild variant="outline">
-                    <Link href="/admin/terms">{t("goToTerms")}</Link>
-                  </Button>
-                </div>
+    <div className="mx-auto w-full max-w-xl">
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h1>{t("createTitle")}</h1>
+          </CardTitle>
+          <CardDescription>{t("createDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {courses.length === 0 || terms.length === 0 ? (
+            <div className="space-y-4" data-testid="section-prerequisites">
+              <p>{t("needCourseAndTerm")}</p>
+              <div className="flex flex-wrap gap-3">
+                <Button asChild>
+                  <Link href="/admin/courses">{t("goToCourses")}</Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href="/admin/terms">{t("goToTerms")}</Link>
+                </Button>
               </div>
-            ) : (
-              <SectionForm
-                courses={courseOptions(courses, locale)}
-                terms={termOptions(terms, locale)}
-                {...(defaultTermId ? { defaultTermId } : {})}
-              />
-            )}
-          </CardContent>
-        </Card>
-      </main>
-    </>
+            </div>
+          ) : (
+            <SectionForm
+              courses={courseOptions(courses, locale)}
+              terms={termOptions(terms, locale)}
+              {...(defaultTermId ? { defaultTermId } : {})}
+            />
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

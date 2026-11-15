@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LoginTabs } from "@/features/auth/components/login-tabs";
 import { AuthHeader } from "@/components/layout/auth-header";
+import { homePathFor } from "@/domain/account";
 import { redirect } from "@/i18n/navigation";
 import { getCurrentUser } from "@/server/session";
 
@@ -23,7 +24,7 @@ export default async function LoginPage({
   setRequestLocale(locale);
 
   const user = await getCurrentUser();
-  if (user) redirect({ href: user.mustChangePassword ? "/change-password" : "/account", locale });
+  if (user) redirect({ href: homePathFor(user), locale });
 
   const t = await getTranslations("login");
   const tc = await getTranslations("common");

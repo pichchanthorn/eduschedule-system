@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
-import { SiteHeader } from "@/components/layout/site-header";
+import { AdminShell } from "@/components/layout/admin-shell";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -288,18 +288,11 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   if (user.role === "STUDENT") return <StudentOverview user={user} locale={locale} />;
 
   const t = await getTranslations("account");
-  const tc = await getTranslations("common");
 
+  // The same frame as the other admin pages, so moving to My account does not change the look.
   return (
-    <>
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >
-        {tc("skipToContent")}
-      </a>
-      <SiteHeader userName={user.name} />
-      <main id="main" className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
+    <AdminShell userName={user.name}>
+      <div className="w-full max-w-3xl space-y-6">
         <h1 className="text-2xl font-semibold sm:text-3xl">{t("title")}</h1>
 
         <Card>
@@ -335,7 +328,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             </Button>
           </CardContent>
         </Card>
-      </main>
-    </>
+      </div>
+    </AdminShell>
   );
 }

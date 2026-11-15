@@ -154,3 +154,22 @@
     transform: scale(0.98);
   }
 }
+
+/*
+ * Admin area theme: white and soft blue, flatter than the student area (no decoration, no lift animation, only a
+ * hairline shadow). Scoped to `.admin-theme` (applied only by AdminShell), so the student, login and change-password
+ * pages are unchanged. It uses the student theme's accent pair, whose contrast is already checked (accent-foreground on
+ * accent 5.49:1, white on --primary 5.17:1); the page background and borders are only lighter blues.
+ */
+.admin-theme {
+  --radius: 0.75rem;
+  --background: #f4f7fc;
+  --primary: #2563eb;
+  --ring: #2563eb;
+  --secondary: #eef3fc;
+  --muted: #eef3fc;
+  --accent: #dbeafe;
+  --accent-foreground: #1d4ed8;
+  --border: #dce5f4;
+  --shadow-admin: 0 1px 2px rgb(15 23 42 / 0.05);
+}

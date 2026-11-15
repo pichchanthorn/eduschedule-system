@@ -111,20 +111,24 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   context = await browser.newContext({ locale: "en-US", timezoneId: "America/Los_Angeles" });
   page = await context.newPage();
   await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-  await expect(page).toHaveURL(/\/en\/account$/);
+  // An administrator lands on the dashboard.
+  await expect(page).toHaveURL(/\/en\/admin$/);
 });
 
 test.afterAll(async () => {
   await context.close();
 });
 
-test("the admin landing page links to Courses, Terms and Sections", async () => {
-  await page.getByRole("link", { name: "Open administration" }).click();
+test("the admin landing page shows the overview and links to Courses, Terms and Sections", async () => {
   await expect(page).toHaveURL(/\/en\/admin$/);
   await expect(page.getByRole("heading", { level: 1, name: "Administration" })).toBeVisible();
+  // The overview figures and the quick actions (each one links to an existing admin page).
+  await expect(page.getByTestId("admin-stats")).toBeVisible();
   for (const key of ["students", "courses", "terms", "sections"]) {
-    await expect(page.getByTestId(`admin-tool-${key}`).getByRole("link", { name: "Open" })).toBeVisible();
+    await expect(page.getByTestId(`admin-tool-${key}`).getByRole("link")).toBeVisible();
   }
+  // One menu, with the current page marked.
+  await expect(page.getByTestId("admin-nav-dashboard")).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Coming soon")).toHaveCount(0);
   await shot(page, "20-admin-landing");
 });

@@ -173,9 +173,51 @@
         "description": "បើកមុខវិជ្ជាមួយក្នុងឆមាសមួយ រួចផ្សព្វផ្សាយ។"
       }
     },
-    "open": "បើក",
-    "comingSoon": "ឆាប់ៗនេះ",
-    "back": "ត្រឡប់ទៅគណនីរបស់ខ្ញុំ"
+    "welcome": "សូមស្វាគមន៍មកវិញ {name}",
+    "subtitle": "ទិដ្ឋភាពទូទៅរហ័សអំពីនិស្សិត មុខវិជ្ជា ថ្នាក់ និងការចុះឈ្មោះ។",
+    "stats": {
+      "heading": "ទិដ្ឋភាពទូទៅ",
+      "students": "និស្សិត",
+      "studentsDetail": "{bbu} BBU · {external} ខាងក្រៅ",
+      "courses": "មុខវិជ្ជា",
+      "publishedSections": "ថ្នាក់ដែលបានផ្សព្វផ្សាយ",
+      "sectionsDetail": "{draft} ព្រាង · {cancelled} បានលុបចោល",
+      "activeRegistrations": "ការចុះឈ្មោះសកម្ម",
+      "activeRegistrationsDetail": "ការចុះឈ្មោះដែលមិនទាន់ត្រូវបានលុបចោល",
+      "seats": "កន្លែងដែលបានបំពេញ",
+      "seatsValue": "{filled} ក្នុងចំណោម {capacity}",
+      "seatsDetail": "រាប់តែថ្នាក់ដែលបានផ្សព្វផ្សាយ",
+      "terms": "ឆមាស",
+      "termsDetail": "{open} កំពុងបើកចុះឈ្មោះ"
+    },
+    "quickActions": {
+      "heading": "សកម្មភាពរហ័ស",
+      "addStudent": "បន្ថែមនិស្សិត",
+      "createCourse": "បង្កើតមុខវិជ្ជា",
+      "createTerm": "បង្កើតឆមាស",
+      "createSection": "បង្កើតថ្នាក់"
+    },
+    "recent": {
+      "heading": "ថ្នាក់ថ្មីៗ",
+      "viewAll": "មើលថ្នាក់ទាំងអស់"
+    }
+  },
+  "adminNav": {
+    "label": "ម៉ឺនុយអ្នកគ្រប់គ្រង",
+    "area": "ការគ្រប់គ្រង",
+    "groups": {
+      "overview": "ទិដ្ឋភាពទូទៅ",
+      "catalog": "បញ្ជីមុខវិជ្ជា",
+      "people": "អ្នកប្រើប្រាស់"
+    },
+    "items": {
+      "dashboard": "ទំព័រដើម",
+      "courses": "មុខវិជ្ជា",
+      "terms": "ឆមាស",
+      "sections": "ថ្នាក់",
+      "students": "និស្សិត"
+    },
+    "account": "គណនីរបស់ខ្ញុំ"
   },
   "catalog": {
     "entities": {

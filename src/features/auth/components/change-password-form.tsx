@@ -42,7 +42,8 @@ export function ChangePasswordForm({ temporary }: { temporary: boolean }) {
       setFormError(te(result.error.code));
       return;
     }
-    router.replace("/account");
+    // The front door chooses the landing page by role (an administrator goes to the dashboard).
+    router.replace("/");
     router.refresh();
   });
 
