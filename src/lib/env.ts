@@ -32,6 +32,24 @@ const envSchema = z.object({
         return false;
       }
     }, "BBU_STUDENT_ID_PATTERN must be a valid regular expression"),
+  // Optional. How emails (such as the suspension notice) are sent. "none" (the default) sends nothing and says so
+  // honestly: such emails are recorded as failed, never as sent. "resend" uses the Resend HTTP API.
+  EMAIL_PROVIDER: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim().toLowerCase() : "none"))
+    .pipe(z.enum(["none", "resend"], { error: 'EMAIL_PROVIDER must be "none" or "resend"' })),
+  // The sender address, for example: EduSchedule <no-reply@your-domain.example>. Required by the "resend" provider.
+  EMAIL_FROM: z.string().optional().transform((v) => v?.trim() || undefined),
+  RESEND_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
+  // The contact text printed in the suspension email (an address, a phone number, an office). Optional.
+  SUPPORT_CONTACT: z.string().optional().transform((v) => v?.trim() || undefined),
+  // Optional. A secret of at least 32 characters that lets a scheduler call POST /api/jobs/run. Unset = the endpoint is off.
+  JOBS_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim() || undefined)
+    .refine((v) => v === undefined || v.length >= 32, "JOBS_SECRET must be at least 32 characters"),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -20,6 +20,10 @@ export type RegistrationErrorCode =
   | "SECTION_FULL"
   | "REGISTRATION_NOT_ACTIVE"
   | "CANCELLATION_CLOSED"
+  /** The student's account is suspended: no new registration, no section change. */
+  | "STUDENT_SUSPENDED"
+  /** A section change to the very section the student is already in. */
+  | "SAME_SECTION"
   /** Retryable contention: a lock wait or a transaction start timed out. Nothing was written. */
   | "BUSY"
   | "UNKNOWN";

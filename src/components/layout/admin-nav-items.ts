@@ -1,7 +1,7 @@
-import { BookOpen, CalendarRange, Layers, LayoutDashboard, UserPlus, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarRange, History, Layers, LayoutDashboard, Megaphone, Network, Users, type LucideIcon } from "lucide-react";
 
-export type AdminNavKey = "dashboard" | "courses" | "terms" | "sections" | "students";
-export type AdminNavGroupKey = "overview" | "catalog" | "people";
+export type AdminNavKey = "dashboard" | "courses" | "terms" | "sections" | "students" | "departments" | "announcements" | "activity";
+export type AdminNavGroupKey = "overview" | "catalog" | "people" | "system";
 
 export interface AdminNavItem {
   key: AdminNavKey;
@@ -16,8 +16,8 @@ export interface AdminNavGroup {
 }
 
 /**
- * The admin menu: only pages that exist. (There is no Registrations page yet, so it is not listed.) "Students" goes to
- * the existing "add a student" page, the only students page there is.
+ * The admin menu: only pages that exist. (There is no Registrations page: a student's registrations are managed from the
+ * student's profile.) "Students" is the student directory; adding a student is its button.
  */
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   { key: "overview", items: [{ key: "dashboard", href: "/admin", icon: LayoutDashboard }] },
@@ -29,7 +29,20 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       { key: "sections", href: "/admin/sections", icon: Layers },
     ],
   },
-  { key: "people", items: [{ key: "students", href: "/admin/students/new", icon: UserPlus }] },
+  {
+    key: "people",
+    items: [
+      { key: "students", href: "/admin/students", icon: Users },
+      { key: "departments", href: "/admin/departments", icon: Network },
+    ],
+  },
+  {
+    key: "system",
+    items: [
+      { key: "announcements", href: "/admin/announcements", icon: Megaphone },
+      { key: "activity", href: "/admin/activity", icon: History },
+    ],
+  },
 ];
 
 /** Where each section of the admin area lives. "Students" owns everything under /admin/students. */
@@ -38,6 +51,9 @@ const AREAS: readonly { key: AdminNavKey; prefix: string }[] = [
   { key: "terms", prefix: "/admin/terms" },
   { key: "sections", prefix: "/admin/sections" },
   { key: "students", prefix: "/admin/students" },
+  { key: "departments", prefix: "/admin/departments" },
+  { key: "announcements", prefix: "/admin/announcements" },
+  { key: "activity", prefix: "/admin/activity" },
 ];
 
 /**

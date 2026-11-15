@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { getEnv } from "@/lib/env";
@@ -60,6 +61,21 @@ export const auth = betterAuth({
       proxyTrust.mode === "header"
         ? { ipAddressHeaders: [proxyTrust.header] }
         : { disableIpTracking: true },
+  },
+  // A suspended account can never get a session, whatever way the sign-in is attempted (sign-in, sign-up,
+  // or any other route that creates one). This is the check that runs INSIDE Better Auth, before the session
+  // row is written; getCurrentUser checks again on every request, so a session that somehow exists is useless.
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const account = await prisma.user.findUnique({ where: { id: session.userId }, select: { accountStatus: true } });
+          if (account?.accountStatus === "SUSPENDED") {
+            throw new APIError("FORBIDDEN", { message: "This account is suspended.", code: "ACCOUNT_SUSPENDED" });
+          }
+        },
+      },
+    },
   },
   rateLimit: { enabled: false },
   // nextCookies must be the last plugin: it lets server actions set auth cookies.

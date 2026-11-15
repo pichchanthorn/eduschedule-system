@@ -45,6 +45,48 @@ model User {
   // True for admin-provisioned accounts until the person sets their own password.
   mustChangePassword Boolean @default(false) @map("must_change_password")
 
+  // Student management. Profile information (all optional; only an administrator can change it).
+  phone       String?
+  gender      Gender?
+  dateOfBirth DateTime? @map("date_of_birth") @db.Date
+  address     String?
+  // File name (a UUID plus an extension) of the profile photo in local storage. Never a path from the client.
+  photoFile   String?   @map("photo_file")
+
+  // The student's ID as shown: the BBU ID, or the generated external ID. Maintained by the database
+  // (GENERATED ALWAYS), so it can be searched, sorted and kept unique. Never written by the application.
+  studentCode       String? @unique @map("student_code")
+  // EXT-YYYY-NNNN. Assigned by the database (trigger) when an external student is inserted, whatever path creates them.
+  externalStudentId String? @unique @map("external_student_id")
+
+  departmentId String?     @map("department_id")
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  // Account status is separate from the student type and from email verification.
+  accountStatus    AccountStatus @default(ACTIVE) @map("account_status")
+  suspendedAt      DateTime?     @map("suspended_at")
+  suspendedById    String?       @map("suspended_by_id")
+  suspendedBy      User?         @relation("SuspendedBy", fields: [suspendedById], references: [id], onDelete: Restrict)
+  suspensionReason String?       @map("suspension_reason")
+  suspensionNote   String?       @map("suspension_note")
+  reactivatedAt    DateTime?     @map("reactivated_at")
+  reactivatedById  String?       @map("reactivated_by_id")
+  reactivatedBy    User?         @relation("ReactivatedBy", fields: [reactivatedById], references: [id], onDelete: Restrict)
+  usersSuspended   User[]        @relation("SuspendedBy")
+  usersReactivated User[]        @relation("ReactivatedBy")
+
+  activityAsStudent      StudentActivity[]         @relation("ActivityStudent")
+  activityAsActor        StudentActivity[]         @relation("ActivityActor")
+  departmentChanges      StudentDepartmentChange[] @relation("ChangeStudent")
+  departmentChangesMade  StudentDepartmentChange[] @relation("ChangeActor")
+  notifications          Notification[]
+  emailDeliveries        EmailDelivery[]
+  emailAttemptsMade      EmailAttempt[]
+  announcementsCreated   Announcement[]            @relation("AnnouncementCreator")
+  announcementsPublished Announcement[]            @relation("AnnouncementPublisher")
+  announcementRecipient  AnnouncementRecipient[]
+  announcementRevisions  AnnouncementRevision[]
+
   sessions Session[]
   accounts Account[]
 
@@ -238,24 +280,28 @@ enum RegistrationCancelReason {
 }
 
 model Registration {
-  id             String                    @id @default(uuid())
-  studentId      String                    @map("student_id")
-  sectionId      String                    @map("section_id")
+  id                     String                    @id @default(uuid())
+  studentId              String                    @map("student_id")
+  sectionId              String                    @map("section_id")
   // Copies of the section's course and term. They exist so the database can enforce "one active registration
   // per student per course per term"; the composite foreign key below keeps them equal to the section's.
-  courseId       String                    @map("course_id")
-  termId         String                    @map("term_id")
-  status         RegistrationStatus        @default(ACTIVE)
-  source         RegistrationSource
-  registeredAt   DateTime                  @default(now()) @map("registered_at")
+  courseId               String                    @map("course_id")
+  termId                 String                    @map("term_id")
+  status                 RegistrationStatus        @default(ACTIVE)
+  source                 RegistrationSource
+  registeredAt           DateTime                  @default(now()) @map("registered_at")
   // The student themself, or the administrator who registered them.
-  registeredById String                    @map("registered_by_id")
+  registeredById         String                    @map("registered_by_id")
   // Filled together, and only, when the status is CANCELLED.
-  cancelledAt    DateTime?                 @map("cancelled_at")
-  cancelledById  String?                   @map("cancelled_by_id")
-  cancelReason   RegistrationCancelReason? @map("cancel_reason")
-  createdAt      DateTime                  @default(now()) @map("created_at")
-  updatedAt      DateTime                  @default(now()) @updatedAt @map("updated_at")
+  cancelledAt            DateTime?                 @map("cancelled_at")
+  cancelledById          String?                   @map("cancelled_by_id")
+  cancelReason           RegistrationCancelReason? @map("cancel_reason")
+  // Set on the NEW registration that an administrator's section change created: the registration it replaced.
+  previousRegistrationId String?                   @unique @map("previous_registration_id")
+  previousRegistration   Registration?             @relation("RegistrationReplacement", fields: [previousRegistrationId], references: [id], onDelete: Restrict)
+  replacedBy             Registration?             @relation("RegistrationReplacement")
+  createdAt              DateTime                  @default(now()) @map("created_at")
+  updatedAt              DateTime                  @default(now()) @updatedAt @map("updated_at")
 
   student      User    @relation("RegistrationStudent", fields: [studentId], references: [id], onDelete: Restrict)
   registeredBy User    @relation("RegistrationRegistrar", fields: [registeredById], references: [id], onDelete: Restrict)
@@ -273,4 +319,292 @@ model Registration {
   @@index([sectionId, status])
   @@index([studentId, status])
   @@map("registration")
+}
+
+// --- Student management ---------------------------------------------------------------------------------------
+// Decisions: no student, department, activity or registration record is ever deleted. Activity, department-change
+// history, email attempts and announcement revisions are append-only (database triggers refuse UPDATE and DELETE).
+// The hand-written parts (generated column, ID counter and trigger, CHECKs, case-insensitive department name,
+// append-only triggers) are in migration 20261115090000_student_management.
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+/// A department or major. Never deleted: it is deactivated, and existing students keep it.
+/// The name is unique ignoring letter case (a unique index on lower(name), written in the migration).
+model Department {
+  id        String   @id @default(uuid())
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  students    User[]
+  changesFrom StudentDepartmentChange[] @relation("ChangeFrom")
+  changesTo   StudentDepartmentChange[] @relation("ChangeTo")
+  audiences   AnnouncementAudience[]
+
+  @@map("department")
+}
+
+/// One change of a student's department, kept for good. A student has one current department (user.department_id).
+model StudentDepartmentChange {
+  id               String   @id @default(uuid())
+  studentId        String   @map("student_id")
+  fromDepartmentId String?  @map("from_department_id")
+  toDepartmentId   String?  @map("to_department_id")
+  changedById      String   @map("changed_by_id")
+  reason           String?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  student        User        @relation("ChangeStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  changedBy      User        @relation("ChangeActor", fields: [changedById], references: [id], onDelete: Restrict)
+  fromDepartment Department? @relation("ChangeFrom", fields: [fromDepartmentId], references: [id], onDelete: Restrict)
+  toDepartment   Department? @relation("ChangeTo", fields: [toDepartmentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, createdAt])
+  @@map("student_department_change")
+}
+
+/// The next number for each year's external student IDs (EXT-YYYY-NNNN). Only the database function that
+/// issues IDs touches it; a number is never issued twice.
+model StudentIdCounter {
+  year      Int @id
+  lastValue Int @map("last_value")
+
+  @@map("student_id_counter")
+}
+
+enum ActivityType {
+  STUDENT_CREATED
+  PROFILE_UPDATED
+  DEPARTMENT_CHANGED
+  PASSWORD_RESET
+  SESSION_REVOKED
+  ACCOUNT_SUSPENDED
+  ACCOUNT_REACTIVATED
+  REGISTRATION_ADDED
+  REGISTRATION_CANCELLED
+  SECTION_CHANGED
+}
+
+/// What an administrator did to a student. Append-only. Never holds a password or any credential.
+model StudentActivity {
+  id        String       @id @default(uuid())
+  studentId String       @map("student_id")
+  actorId   String       @map("actor_id")
+  type      ActivityType
+  reason    String?
+  details   Json?
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  student User           @relation("ActivityStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  actor   User           @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
+  email   EmailDelivery?
+
+  @@index([studentId, createdAt])
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@map("student_activity")
+}
+
+enum EmailStatus {
+  PENDING
+  SENDING
+  RETRYING
+  SENT
+  FAILED
+}
+
+/// The suspension email for one suspension. Three automatic attempts, then manual retries.
+model EmailDelivery {
+  id            String      @id @default(uuid())
+  studentId     String      @map("student_id")
+  activityId    String      @unique @map("activity_id")
+  toEmail       String      @map("to_email")
+  /// What the email says (name, student ID, reason, time). Never a password or secret.
+  payload       Json
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime?   @map("next_attempt_at")
+  lastAttemptAt DateTime?   @map("last_attempt_at")
+  lastError     String?     @map("last_error")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  student     User            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  activity    StudentActivity @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  attemptsLog EmailAttempt[]
+
+  @@index([status, nextAttemptAt])
+  @@map("email_delivery")
+}
+
+/// One attempt to send, and how it ended. Append-only.
+model EmailAttempt {
+  id         String   @id @default(uuid())
+  deliveryId String   @map("delivery_id")
+  attemptNo  Int      @map("attempt_no")
+  at         DateTime @default(now())
+  success    Boolean
+  error      String?
+  manual     Boolean  @default(false)
+  actorId    String?  @map("actor_id")
+
+  delivery EmailDelivery @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  actor    User?         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([deliveryId, attemptNo])
+  @@map("email_attempt")
+}
+
+enum NotificationType {
+  ACCOUNT_SUSPENDED
+  ACCOUNT_REACTIVATED
+  PASSWORD_RESET
+  REGISTRATION_SUCCESS
+  REGISTRATION_CANCELLED
+  SECTION_CANCELLED
+  SECTION_CHANGED
+  SYSTEM_NOTICE
+  ANNOUNCEMENT
+  ANNOUNCEMENT_UPDATED
+}
+
+enum NotificationCategory {
+  ACCOUNT
+  REGISTRATION
+  SECTION
+  SYSTEM
+}
+
+/// Declared in this order on purpose: sorting by priority ascending gives High, Medium, Low.
+enum NotificationPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+/// An in-app notice for one student. Kept 90 days, then removed by the retention job (which touches nothing else).
+/// It carries its own text in both languages and a snapshot of what it was about, so it still reads correctly
+/// after the section, registration or announcement changes.
+model Notification {
+  id             String               @id @default(uuid())
+  studentId      String               @map("student_id")
+  type           NotificationType
+  category       NotificationCategory
+  priority       NotificationPriority
+  titleEn        String               @map("title_en")
+  titleKm        String               @map("title_km")
+  messageEn      String               @map("message_en")
+  messageKm      String               @map("message_km")
+  relatedKind    String?              @map("related_kind")
+  relatedId      String?              @map("related_id")
+  snapshot       Json?
+  announcementId String?              @map("announcement_id")
+  /// One notification per student for the same event (for example one announcement publication).
+  dedupeKey      String?              @map("dedupe_key")
+  readAt         DateTime?            @map("read_at")
+  createdAt      DateTime             @default(now()) @map("created_at")
+
+  student      User          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  announcement Announcement? @relation(fields: [announcementId], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, dedupeKey])
+  @@index([studentId, readAt])
+  @@index([studentId, priority, createdAt])
+  @@index([createdAt])
+  @@map("notification")
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AudienceKind {
+  ALL
+  BBU
+  EXTERNAL
+  DEPARTMENT
+}
+
+/// "Expired" is not a status: a published announcement whose expires_at has passed is simply no longer current.
+model Announcement {
+  id            String               @id @default(uuid())
+  title         String
+  content       String
+  priority      NotificationPriority @default(LOW)
+  status        AnnouncementStatus   @default(DRAFT)
+  publishAt     DateTime?            @map("publish_at")
+  publishedAt   DateTime?            @map("published_at")
+  expiresAt     DateTime?            @map("expires_at")
+  archivedAt    DateTime?            @map("archived_at")
+  createdById   String               @map("created_by_id")
+  publishedById String?              @map("published_by_id")
+  revisionCount Int                  @default(0) @map("revision_count")
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @default(now()) @updatedAt @map("updated_at")
+
+  createdBy     User                    @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  publishedBy   User?                   @relation("AnnouncementPublisher", fields: [publishedById], references: [id], onDelete: Restrict)
+  audiences     AnnouncementAudience[]
+  recipients    AnnouncementRecipient[]
+  revisions     AnnouncementRevision[]
+  notifications Notification[]
+
+  @@index([status, publishAt])
+  @@map("announcement")
+}
+
+model AnnouncementAudience {
+  id             String       @id @default(uuid())
+  announcementId String       @map("announcement_id")
+  kind           AudienceKind
+  departmentId   String?      @map("department_id")
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  department   Department?  @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  @@index([announcementId])
+  @@map("announcement_audience")
+}
+
+/// The students an announcement was sent to when it was published (also who gets its update notices).
+model AnnouncementRecipient {
+  announcementId String @map("announcement_id")
+  studentId      String @map("student_id")
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  student      User         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@id([announcementId, studentId])
+  @@map("announcement_recipient")
+}
+
+/// One edit of a published announcement. Append-only.
+model AnnouncementRevision {
+  id             String   @id @default(uuid())
+  announcementId String   @map("announcement_id")
+  revision       Int
+  adminId        String   @map("admin_id")
+  before         Json
+  after          Json
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  admin        User         @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([announcementId, revision])
+  @@map("announcement_revision")
 }

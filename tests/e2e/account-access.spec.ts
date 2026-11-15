@@ -50,7 +50,7 @@ test("login page offers two clear paths and switches language", async ({ page })
 });
 
 test("signed-out visitors are sent to the login page", async ({ page }) => {
-  for (const path of ["/en/account", "/en/change-password", "/en/admin/students/new"]) {
+  for (const path of ["/en/account", "/en/change-password", "/en/notifications", "/en/admin/students", "/en/admin/students/new", "/en/admin/departments", "/en/admin/activity", "/en/admin/announcements"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/en\/login$/);
   }
@@ -119,27 +119,48 @@ test("an admin provisions a BBU student and sees the temporary password once", a
   await expect(page).toHaveURL(/\/en\/account$/);
   await expect(page.getByTestId("account-kind")).toHaveText("Administrator");
 
+  // A BBU student needs a department, so one is created first (the e2e database starts without any).
+  await page.goto("/en/admin/departments");
+  await page.getByTestId("add-department").click();
+  await page.getByLabel("Department name").fill("Computer Science");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("cell", { name: "Computer Science", exact: true })).toBeVisible();
+
+  await page.goto("/en/account");
   await page.getByRole("link", { name: "Add a BBU student" }).click();
   await expect(page).toHaveURL(/\/en\/admin\/students\/new$/);
   await page.getByLabel("Full name").fill("Chan Sophea");
   await page.getByLabel("Email").fill("sophea@example.com");
   await page.getByLabel("BBU student ID").fill("BBU-2026-0042");
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Department", { exact: true }).selectOption({ label: "Computer Science" });
+  await page.getByRole("button", { name: "Create student" }).click();
 
+  // The success dialog shows the new student and the one-time temporary password.
   const output = page.getByTestId("temporary-password");
   await expect(output).toBeVisible();
   temporaryPassword = (await output.textContent())?.trim() ?? "";
   expect(temporaryPassword.length).toBeGreaterThanOrEqual(16);
-  await expect(page.getByText("It will not be shown again")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Chan Sophea");
+  await expect(dialog).toContainText("BBU-2026-0042");
+  await expect(dialog).toContainText("sophea@example.com");
+  await expect(dialog.getByText("shown only once")).toBeVisible();
   await shot(page, "06-admin-provisioned");
 
+  // The student's profile opens, and the password is no longer anywhere on it.
+  await page.getByTestId("created-done").click();
+  await expect(page).toHaveURL(/\/en\/admin\/students\/[^/]+$/);
+  await expect(page.getByTestId("profile-student-code")).toHaveText("BBU-2026-0042");
+  await expect(page.getByTestId("temporary-password")).toHaveCount(0);
+
   // Duplicate email is reported on the field.
-  await page.getByRole("button", { name: "Add another student" }).click();
+  await page.goto("/en/admin/students/new");
   await expect(page.getByTestId("temporary-password")).toHaveCount(0);
   await page.getByLabel("Full name").fill("Someone Else");
   await page.getByLabel("Email").fill("SOPHEA@example.com");
   await page.getByLabel("BBU student ID").fill("BBU-2026-0099");
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Department", { exact: true }).selectOption({ label: "Computer Science" });
+  await page.getByRole("button", { name: "Create student" }).click();
   await expect(page.getByText("An account with this email already exists.")).toBeVisible();
 
   await page.goto("/en/account");

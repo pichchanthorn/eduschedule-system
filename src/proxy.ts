@@ -7,7 +7,7 @@ const handleI18n = createIntlMiddleware(routing);
 
 // Pages that need a signed-in user. This is only an optimistic redirect:
 // every protected page and action re-checks the session on the server.
-const PROTECTED_PREFIXES = ["/account", "/change-password", "/admin", "/sections", "/registrations"];
+const PROTECTED_PREFIXES = ["/account", "/change-password", "/admin", "/sections", "/registrations", "/notifications"];
 
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

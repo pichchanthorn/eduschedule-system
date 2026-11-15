@@ -67,7 +67,20 @@
     "SAME_COURSE_REGISTERED": "Already registered for another section of this course in this term.",
     "SECTION_FULL": "This section is full.",
     "REGISTRATION_NOT_ACTIVE": "This registration has already been cancelled.",
-    "CANCELLATION_CLOSED": "The cancellation period has ended. Please contact an administrator."
+    "CANCELLATION_CLOSED": "The cancellation period has ended. Please contact an administrator.",
+    "STUDENT_SUSPENDED": "This student's account is suspended.",
+    "SAME_SECTION": "The student is already in this section. Choose a different section.",
+    "ACCOUNT_SUSPENDED": "This account is suspended. Please contact the administration.",
+    "INVALID_STUDENT_ID": "This student ID does not match the required format.",
+    "DEPARTMENT_REQUIRED": "A BBU student must have a department.",
+    "DEPARTMENT_INACTIVE": "This department is inactive and cannot be chosen.",
+    "DEPARTMENT_NAME_TAKEN": "A department with this name already exists.",
+    "ALREADY_SUSPENDED": "This account is already suspended.",
+    "NOT_SUSPENDED": "This account is not suspended.",
+    "EMAIL_NOT_RETRYABLE": "This email cannot be sent again right now.",
+    "EMAIL_COOLDOWN": "Please wait a minute before sending this email again.",
+    "ANNOUNCEMENT_LOCKED": "This announcement can no longer be changed.",
+    "ANNOUNCEMENT_NOT_READY": "This announcement is missing information needed to publish it."
   },
   "validation": {
     "required": "This field is required.",
@@ -85,7 +98,11 @@
     "invalidDate": "Enter a valid date.",
     "invalidDateTime": "Enter a valid date and time.",
     "numberTooLarge": "This number is too large.",
-    "invalidChoice": "Choose an item from the list."
+    "invalidChoice": "Choose an item from the list.",
+    "invalidPhone": "Use digits, spaces and + - ( ) only.",
+    "mustBeFuture": "Choose a time in the future.",
+    "mustBeAfterPublish": "This must be after the time it is published.",
+    "locked": "This cannot be changed any more."
   },
   "account": {
     "title": "My account",
@@ -208,14 +225,18 @@
     "groups": {
       "overview": "Overview",
       "catalog": "Catalog",
-      "people": "People"
+      "people": "People",
+      "system": "System"
     },
     "items": {
       "dashboard": "Dashboard",
       "courses": "Courses",
       "terms": "Terms",
       "sections": "Sections",
-      "students": "Students"
+      "students": "Students",
+      "departments": "Departments",
+      "announcements": "Announcements",
+      "activity": "Activity"
     },
     "account": "My account"
   },
@@ -468,5 +489,669 @@
       "busy": "Cancelling…",
       "success": "Your registration has been cancelled."
     }
+  },
+  "students": {
+    "title": "Students",
+    "description": "Search, filter and manage every student account.",
+    "add": "Add student",
+    "searchLabel": "Search students",
+    "searchPlaceholder": "Name, student ID or email",
+    "listLabel": "List of students",
+    "total": "Students found: {count}",
+    "empty": "There are no students yet. Add the first one.",
+    "emptyFiltered": "No student matches these filters.",
+    "noDepartment": "No department",
+    "columns": {
+      "photo": "Photo",
+      "name": "Name",
+      "studentId": "Student ID",
+      "email": "Email",
+      "type": "Type",
+      "department": "Department",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "filters": {
+      "type": "Type",
+      "status": "Status",
+      "department": "Department",
+      "sort": "Sort by",
+      "direction": "Order",
+      "pageSize": "Rows per page",
+      "all": "All",
+      "apply": "Apply",
+      "clear": "Clear filters"
+    },
+    "sort": {
+      "name": "Name",
+      "studentId": "Student ID",
+      "created": "Date created"
+    },
+    "direction": {
+      "asc": "Ascending",
+      "desc": "Descending"
+    },
+    "type": {
+      "BBU": "BBU student",
+      "EXTERNAL": "External learner"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "gender": {
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "OTHER": "Other"
+    },
+    "actions": {
+      "view": "View",
+      "edit": "Edit",
+      "resetPassword": "Reset password",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate"
+    },
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {page} of {count}"
+    },
+    "dialog": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "done": "Done",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "note": "Note (optional)",
+      "noteHint": "Up to {max} characters. Only administrators can see it."
+    },
+    "resetDialog": {
+      "title": "Reset the password of {name}?",
+      "description": "A new temporary password is created. The old password stops working, the student is signed out everywhere, and must choose a new password at the next sign-in.",
+      "confirm": "Reset password",
+      "working": "Resetting…",
+      "doneTitle": "The password was reset",
+      "doneDescription": "Give this temporary password to the student."
+    },
+    "suspendDialog": {
+      "title": "Suspend {name}?",
+      "description": "The student can no longer sign in or use the system, and is signed out everywhere. Their registrations and seats are kept. The student is told by email.",
+      "confirm": "Suspend account",
+      "working": "Suspending…"
+    },
+    "reactivateDialog": {
+      "title": "Reactivate {name}?",
+      "description": "The student can sign in and use the system again. They are told in the app.",
+      "confirm": "Reactivate account",
+      "working": "Reactivating…"
+    },
+    "reasons": {
+      "suspend": {
+        "STUDENT_REQUEST": "Student request",
+        "POLICY_VIOLATION": "Policy violation",
+        "DISCIPLINARY_ACTION": "Disciplinary action",
+        "ADMINISTRATIVE_ISSUE": "Administrative issue",
+        "OTHER": "Other"
+      },
+      "reactivate": {
+        "ISSUE_RESOLVED": "Issue resolved",
+        "DISCIPLINARY_PERIOD_COMPLETED": "Disciplinary period completed",
+        "STUDENT_REQUEST_APPROVED": "Student request approved",
+        "ADMINISTRATIVE_CORRECTION": "Administrative correction",
+        "OTHER": "Other"
+      },
+      "sectionChange": {
+        "STUDENT_REQUEST": "Student request",
+        "SCHEDULE_CONFLICT": "Schedule conflict",
+        "ADMINISTRATIVE_CORRECTION": "Administrative correction",
+        "OTHER": "Other"
+      }
+    },
+    "temporaryPassword": {
+      "label": "Temporary password",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "It could not be copied automatically. Select the password and copy it by hand.",
+      "once": "This password is shown only once and is not saved anywhere, so copy it now. The student must change it at the first sign-in."
+    },
+    "form": {
+      "createTitle": "Add a student",
+      "createDescription": "Create a student account. A temporary password is generated and shown once.",
+      "editTitle": "Edit student",
+      "sections": {
+        "type": "Student type",
+        "typeHint": "Choose the kind of student. It cannot be changed later.",
+        "personal": "Personal information",
+        "academic": "Academic information",
+        "account": "Account"
+      },
+      "typeOptions": {
+        "BBU": "BBU student",
+        "BBUHint": "A student of BBU. You enter the official student ID, and a department is required.",
+        "EXTERNAL": "External learner",
+        "EXTERNALHint": "The student ID is created automatically (EXT-year-number). A department is optional."
+      },
+      "name": "Full name",
+      "email": "Email",
+      "emailChangeHint": "Changing the email marks it as not verified.",
+      "phone": "Phone",
+      "gender": "Gender",
+      "notSpecified": "Not specified",
+      "dateOfBirth": "Date of birth",
+      "address": "Address",
+      "studentId": "Student ID",
+      "studentIdLocked": "The student ID cannot be changed.",
+      "bbuStudentId": "BBU student ID",
+      "bbuStudentIdHint": "The official ID from BBU. It must be unique.",
+      "externalIdAuto": "Created automatically when you save.",
+      "department": "Department",
+      "departmentOptional": "Department (optional)",
+      "chooseDepartment": "Choose a department",
+      "noDepartment": "No department",
+      "inactive": "inactive",
+      "departmentReason": "Reason for the department change",
+      "departmentReasonHint": "Optional. It is kept in the department history.",
+      "accountHint": "A secure temporary password is generated when you save. It is shown once, and the student must change it at the first sign-in.",
+      "create": "Create student",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createdTitle": "Student created",
+      "createdDescription": "Copy the temporary password now and give it to the student.",
+      "viewStudent": "View student"
+    },
+    "photo": {
+      "choose": "Choose a photo",
+      "change": "Change photo",
+      "upload": "Save photo",
+      "uploading": "Saving…",
+      "cancel": "Cancel",
+      "remove": "Remove photo",
+      "previewAlt": "Preview of the chosen photo",
+      "rules": "JPG, PNG or WebP, up to 5 MB.",
+      "unsupported": "Only JPG, PNG or WebP pictures can be used.",
+      "tooLarge": "The picture is larger than 5 MB.",
+      "unreadable": "This picture could not be read. Please choose another one."
+    },
+    "profile": {
+      "title": "Student profile",
+      "tabsLabel": "Profile sections",
+      "tabs": {
+        "overview": "Overview",
+        "personal": "Personal information",
+        "academic": "Academic information",
+        "registrations": "Registrations",
+        "security": "Security",
+        "activity": "Activity"
+      },
+      "pagination": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next",
+        "position": "Page {page} of {count}"
+      },
+      "suspendedTitle": "This account is suspended",
+      "suspendedSince": "Suspended on {date}. The student cannot sign in.",
+      "emailVerification": "Email verification",
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "updated": "Last updated",
+      "name": "Full name",
+      "phone": "Phone",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "address": "Address",
+      "photo": "Photo",
+      "bbuVerified": "BBU ID verified",
+      "departmentInactive": "inactive",
+      "departmentHistory": "Department history",
+      "noDepartmentHistory": "No department has been recorded.",
+      "history": {
+        "when": "When",
+        "from": "From",
+        "to": "To",
+        "by": "Changed by",
+        "reason": "Reason",
+        "initial": "When the account was created"
+      },
+      "passwordChange": "Password",
+      "passwordChangePending": "Must be changed at the next sign-in",
+      "passwordChangeNone": "No change is required",
+      "activeSessions": "Devices signed in",
+      "lastSuspension": "Last suspension",
+      "suspensionReason": "Suspension reason",
+      "suspensionNote": "Suspension note",
+      "lastReactivation": "Last reactivation",
+      "noActivity": "No activity has been recorded for this student."
+    },
+    "email": {
+      "title": "Emails to this student",
+      "explain": "When an account is suspended, an email tells the student. It is tried up to three times by itself; after that an administrator can retry it.",
+      "none": "No email has been sent to this student.",
+      "kinds": {
+        "ACCOUNT_SUSPENDED": "Suspension notice",
+        "UNKNOWN": "Email"
+      },
+      "status": {
+        "PENDING": "Waiting to be sent",
+        "SENDING": "Sending",
+        "RETRYING": "Will be retried",
+        "SENT": "Sent",
+        "FAILED": "Failed"
+      },
+      "attempts": "Attempts: {count}",
+      "to": "To",
+      "nextAttempt": "Next automatic attempt: {date}",
+      "retryFrom": "A manual retry is possible from {date}.",
+      "lastError": "Last problem",
+      "attemptOk": "sent",
+      "attemptFailed": "failed",
+      "manual": "started by {name}",
+      "retry": "Retry sending",
+      "retrying": "Sending…",
+      "errors": {
+        "EMAIL_NOT_CONFIGURED": "Email sending is not set up on the server",
+        "ERROR": "The email could not be sent",
+        "NETWORK": "The email service could not be reached",
+        "TIMEOUT": "The email service did not answer in time",
+        "INTERRUPTED": "The attempt was interrupted"
+      }
+    },
+    "registrations": {
+      "intro": "Every registration this student has had, newest first. Cancelled ones stay as history.",
+      "add": "Add registration",
+      "suspendedNote": "This account is suspended: registrations can be cancelled, but no new registration or section change can be made.",
+      "empty": "This student has no registrations.",
+      "columns": {
+        "course": "Course",
+        "term": "Term",
+        "section": "Section",
+        "status": "Status",
+        "registered": "Registered",
+        "actions": "Actions"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "CANCELLED": "Cancelled"
+      },
+      "cancelReason": {
+        "STUDENT": "Cancelled by the student",
+        "ADMIN": "Cancelled by an administrator",
+        "SECTION_CANCELLED": "The section was cancelled"
+      },
+      "source": {
+        "STUDENT": "By the student",
+        "ADMIN": "By an administrator"
+      },
+      "replaced": "Replaced by a section change",
+      "moved": "Moved from another section",
+      "change": "Change section",
+      "cancel": "Cancel registration",
+      "addDialog": {
+        "title": "Add a registration",
+        "description": "Only published sections with a free seat are listed. The registration period is not checked, but capacity and duplicates still are.",
+        "section": "Section",
+        "choose": "Choose a section",
+        "none": "There is no section this student can be added to.",
+        "seats": "{remaining} of {capacity} seats free",
+        "confirm": "Add registration",
+        "working": "Adding…"
+      },
+      "cancelDialog": {
+        "title": "Cancel this registration?",
+        "description": "The seat is freed. The registration stays in the history, and the student is told in the app.",
+        "confirm": "Cancel registration",
+        "working": "Cancelling…"
+      },
+      "changeDialog": {
+        "title": "Change section",
+        "description": "Move the student to another section of the same course and term. This happens in one step: if it cannot be completed, nothing changes.",
+        "from": "Now in",
+        "newSection": "New section",
+        "choose": "Choose a section",
+        "none": "There is no other section with a free seat.",
+        "seats": "{remaining} of {capacity} seats free",
+        "confirm": "Change section",
+        "working": "Changing…"
+      }
+    },
+    "createdOn": "Created {date}"
+  },
+  "departments": {
+    "title": "Departments",
+    "description": "The departments students belong to. A department is never deleted: it is deactivated.",
+    "searchLabel": "Search departments",
+    "searchPlaceholder": "Department name",
+    "filterStatus": "Status",
+    "all": "All",
+    "active": "Active",
+    "inactive": "Inactive",
+    "apply": "Apply",
+    "clear": "Clear filters",
+    "empty": "No department found.",
+    "add": "Add department",
+    "addTitle": "Add a department",
+    "renameTitle": "Rename the department",
+    "name": "Department name",
+    "rename": "Rename",
+    "save": "Save",
+    "saving": "Saving…",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activateTitle": "Activate this department?",
+    "activateDescription": "It can be chosen for new students again.",
+    "deactivateTitle": "Deactivate this department?",
+    "deactivateDescription": "It can no longer be chosen for new students. The students who already have it keep it.",
+    "columns": {
+      "name": "Name",
+      "students": "Students",
+      "status": "Status",
+      "actions": "Actions"
+    }
+  },
+  "activityLog": {
+    "title": "Activity log",
+    "description": "Everything administrators did to student accounts. Records are never changed or deleted.",
+    "export": "Export CSV",
+    "searchLabel": "Search the log",
+    "searchPlaceholder": "Student, student ID, email, administrator or reason",
+    "tableLabel": "Activity log",
+    "total": "Records found: {count}",
+    "empty": "No activity has been recorded yet.",
+    "emptyFiltered": "No record matches these filters.",
+    "columns": {
+      "when": "Date and time",
+      "admin": "Administrator",
+      "student": "Student",
+      "activity": "Activity",
+      "reason": "Reason",
+      "details": "Details"
+    },
+    "filters": {
+      "type": "Activity type",
+      "admin": "Administrator",
+      "from": "From date",
+      "to": "To date",
+      "pageSize": "Rows per page",
+      "all": "All",
+      "apply": "Apply",
+      "clear": "Clear filters"
+    },
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {page} of {count}"
+    },
+    "types": {
+      "STUDENT_CREATED": "Student created",
+      "PROFILE_UPDATED": "Profile updated",
+      "DEPARTMENT_CHANGED": "Department changed",
+      "PASSWORD_RESET": "Password reset",
+      "SESSION_REVOKED": "Sessions revoked",
+      "ACCOUNT_SUSPENDED": "Account suspended",
+      "ACCOUNT_REACTIVATED": "Account reactivated",
+      "REGISTRATION_ADDED": "Registration added",
+      "REGISTRATION_CANCELLED": "Registration cancelled",
+      "SECTION_CHANGED": "Section changed"
+    },
+    "reasons": {
+      "STUDENT_REQUEST": "Student request",
+      "POLICY_VIOLATION": "Policy violation",
+      "DISCIPLINARY_ACTION": "Disciplinary action",
+      "ADMINISTRATIVE_ISSUE": "Administrative issue",
+      "OTHER": "Other",
+      "ISSUE_RESOLVED": "Issue resolved",
+      "DISCIPLINARY_PERIOD_COMPLETED": "Disciplinary period completed",
+      "STUDENT_REQUEST_APPROVED": "Student request approved",
+      "ADMINISTRATIVE_CORRECTION": "Administrative correction",
+      "SCHEDULE_CONFLICT": "Schedule conflict",
+      "ADMIN": "Cancelled by an administrator",
+      "STUDENT": "Cancelled by the student",
+      "SECTION_CANCELLED": "The section was cancelled",
+      "PASSWORD_RESET": "Password reset",
+      "ACCOUNT_SUSPENDED": "Account suspended",
+      "INITIAL": "When the account was created"
+    },
+    "noValue": "none",
+    "changedTo": "changed to",
+    "fields": {
+      "department": "Department",
+      "studentId": "Student ID",
+      "studentType": "Type",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "address": "Address",
+      "bbuStudentId": "BBU student ID",
+      "course": "Course",
+      "section": "Section",
+      "term": "Term",
+      "source": "Made by",
+      "cancelledBy": "Cancelled by",
+      "note": "Note",
+      "sessions": "Sessions revoked"
+    },
+    "actors": {
+      "STUDENT": "The student",
+      "ADMIN": "An administrator"
+    }
+  },
+  "announcements": {
+    "title": "Announcements",
+    "description": "Write a message for students and choose who receives it. Students see it in their notifications.",
+    "detailDescription": "Review, edit, publish or schedule this announcement.",
+    "add": "New announcement",
+    "searchLabel": "Search announcements",
+    "searchPlaceholder": "Title or text",
+    "filterStatus": "Status",
+    "all": "All",
+    "apply": "Apply",
+    "clear": "Clear filters",
+    "empty": "There are no announcements yet.",
+    "emptyFiltered": "No announcement matches these filters.",
+    "listLabel": "List of announcements",
+    "open": "Open",
+    "back": "Back to announcements",
+    "archivedContent": "Content",
+    "columns": {
+      "title": "Title",
+      "status": "Status",
+      "priority": "Priority",
+      "audience": "Audience",
+      "when": "Date",
+      "actions": "Actions"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "SCHEDULED": "Scheduled",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived"
+    },
+    "priority": {
+      "HIGH": "High",
+      "MEDIUM": "Medium",
+      "LOW": "Low"
+    },
+    "audience": {
+      "ALL": "All students",
+      "BBU": "BBU students",
+      "EXTERNAL": "External learners",
+      "DEPARTMENT": "Department"
+    },
+    "info": {
+      "audience": "Audience",
+      "recipients": "Students notified",
+      "createdBy": "Created by",
+      "scheduledFor": "Scheduled for",
+      "publishedAt": "Published",
+      "expiresAt": "Expires",
+      "archivedAt": "Archived",
+      "revisions": "Revisions"
+    },
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {page} of {count}"
+    },
+    "form": {
+      "createTitle": "New announcement",
+      "createDescription": "Write the announcement and choose its audience. It is not sent until you publish it.",
+      "editTitle": "Edit announcement",
+      "title": "Title",
+      "content": "Text",
+      "contentHint": "Up to {max} characters.",
+      "priority": "Priority",
+      "expiresAt": "Expires (optional)",
+      "expiresHint": "Cambodia time. After this moment the announcement is archived.",
+      "audience": "Audience",
+      "audienceHint": "Choose any mix. A student who matches more than one choice is told once.",
+      "audienceLocked": "The audience cannot be changed after publishing.",
+      "audienceRequired": "Choose at least one audience.",
+      "departments": "Departments",
+      "noDepartments": "There are no departments yet.",
+      "publishedNote": "This announcement is published. Saving a change keeps a revision and tells the students it was sent to. No email is sent.",
+      "create": "Create draft",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "actions": {
+      "publishNow": "Publish now",
+      "schedule": "Schedule",
+      "reschedule": "Change schedule",
+      "unschedule": "Back to draft",
+      "archive": "Archive"
+    },
+    "publishDialog": {
+      "title": "Publish this announcement?",
+      "description": "Check everything. Once published, the students are notified at once and the audience cannot be changed.",
+      "announcementTitle": "Title",
+      "content": "Text",
+      "audience": "Audience",
+      "recipients": "Students who will be notified",
+      "priority": "Priority",
+      "publishTime": "When",
+      "scheduledFor": "Scheduled for",
+      "now": "Now",
+      "inAppOnly": "Students are notified in the app only. No email is sent.",
+      "notReady": "This announcement is not ready: it needs a title, text and at least one audience.",
+      "confirm": "Publish",
+      "working": "Publishing…"
+    },
+    "scheduleDialog": {
+      "title": "Schedule publishing",
+      "description": "The announcement is published automatically at this time.",
+      "when": "Publish on",
+      "hint": "Cambodia time. It must be in the future.",
+      "confirm": "Schedule",
+      "working": "Scheduling…"
+    },
+    "unscheduleDialog": {
+      "title": "Return to draft?",
+      "description": "The announcement will not be published at the scheduled time.",
+      "confirm": "Return to draft",
+      "working": "Saving…"
+    },
+    "archiveDialog": {
+      "title": "Archive this announcement?",
+      "description": "It is closed and cannot be changed again. Students who already received it keep their notification.",
+      "confirm": "Archive",
+      "working": "Archiving…"
+    },
+    "revisions": {
+      "title": "Revision history",
+      "none": "This announcement has not been changed since it was published.",
+      "number": "Revision",
+      "when": "When",
+      "admin": "Changed by",
+      "changes": "Changes",
+      "fields": {
+        "title": "Title",
+        "content": "Text",
+        "priority": "Priority",
+        "expiresAt": "Expires"
+      }
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Messages about your account, registrations and sections, and announcements. They are kept for {days} days.",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "searchLabel": "Search notifications",
+    "searchPlaceholder": "Words in the title or message",
+    "filters": {
+      "category": "Category",
+      "priority": "Priority",
+      "all": "All",
+      "apply": "Apply",
+      "clear": "Clear filters"
+    },
+    "category": {
+      "ACCOUNT": "Account",
+      "REGISTRATION": "Registration",
+      "SECTION": "Section",
+      "SYSTEM": "System"
+    },
+    "priority": {
+      "HIGH": "High",
+      "MEDIUM": "Medium",
+      "LOW": "Low"
+    },
+    "summary": "Notifications: {total} · Unread: {unread}",
+    "unread": "Unread",
+    "empty": "You have no notifications.",
+    "emptyFiltered": "No notification matches these filters.",
+    "open": "Open",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "back": "Back to notifications",
+    "status": "Status",
+    "stateUnread": "This notification is unread. Opening it does not mark it as read.",
+    "stateRead": "Marked as read on {date}.",
+    "go": {
+      "registrations": "Open my registrations",
+      "section": "Open the section",
+      "account": "Open my account"
+    },
+    "snapshot": {
+      "title": "What this was about",
+      "section": "Course and section",
+      "from": "From",
+      "to": "To",
+      "gone": "This is how it was when the notification was sent. It may have changed since."
+    },
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {page} of {count}"
+    }
+  },
+  "studentProfile": {
+    "title": "My profile",
+    "readOnly": "Only an administrator can change this information.",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "gender": "Gender",
+    "dateOfBirth": "Date of birth",
+    "address": "Address",
+    "studentId": "Student ID",
+    "type": "Type",
+    "department": "Department",
+    "status": "Account status",
+    "emailVerification": "Email verification",
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "created": "Account created",
+    "updated": "Last updated"
   }
 }

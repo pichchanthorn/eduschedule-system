@@ -27,3 +27,6 @@ AGENTS.md
 .DS_Store
 *.log
 *.tsbuildinfo
+
+# uploaded student profile photos (local storage; see docs/student-management.md)
+/storage/

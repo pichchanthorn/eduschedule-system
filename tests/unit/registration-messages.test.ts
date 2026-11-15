@@ -20,6 +20,8 @@ const REGISTRATION_CODES: Record<RegistrationErrorCode, true> = {
   SECTION_FULL: true,
   REGISTRATION_NOT_ACTIVE: true,
   CANCELLATION_CLOSED: true,
+  STUDENT_SUSPENDED: true,
+  SAME_SECTION: true,
   BUSY: true,
   UNKNOWN: true,
 };

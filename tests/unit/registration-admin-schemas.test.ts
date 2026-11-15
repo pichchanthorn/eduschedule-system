@@ -122,6 +122,8 @@ describe("catalogCodeFor: how the section lock's own errors read in the catalog"
     SECTION_FULL: "UNKNOWN",
     REGISTRATION_NOT_ACTIVE: "UNKNOWN",
     CANCELLATION_CLOSED: "UNKNOWN",
+    STUDENT_SUSPENDED: "UNKNOWN",
+    SAME_SECTION: "UNKNOWN",
     BUSY: "BUSY",
     UNKNOWN: "UNKNOWN",
   };

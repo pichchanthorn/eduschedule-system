@@ -16,12 +16,22 @@ describe("the admin menu", () => {
     expect(ADMIN_NAV_GROUPS.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
       ["overview", ["dashboard"]],
       ["catalog", ["courses", "terms", "sections"]],
-      ["people", ["students"]],
+      ["people", ["students", "departments"]],
+      ["system", ["announcements", "activity"]],
     ]);
   });
 
   it("links only to existing admin pages, and has no Registrations item (there is no such page)", () => {
-    expect(items.map((i) => i.href)).toEqual(["/admin", "/admin/courses", "/admin/terms", "/admin/sections", "/admin/students/new"]);
+    expect(items.map((i) => i.href)).toEqual([
+      "/admin",
+      "/admin/courses",
+      "/admin/terms",
+      "/admin/sections",
+      "/admin/students",
+      "/admin/departments",
+      "/admin/announcements",
+      "/admin/activity",
+    ]);
     expect(items.some((i) => /registration/i.test(i.key) || /registration/i.test(i.href))).toBe(false);
   });
 
@@ -53,7 +63,14 @@ describe("which menu item is current", () => {
     ["/admin/terms/new", "terms"],
     ["/admin/sections", "sections"],
     ["/admin/sections/abc", "sections"],
+    ["/admin/students", "students"],
     ["/admin/students/new", "students"],
+    ["/admin/students/abc", "students"],
+    ["/admin/students/abc/edit", "students"],
+    ["/admin/departments", "departments"],
+    ["/admin/announcements", "announcements"],
+    ["/admin/announcements/new", "announcements"],
+    ["/admin/activity", "activity"],
   ])("%s is %s", (path, key) => {
     expect(activeAdminNavKey(path)).toBe(key);
   });

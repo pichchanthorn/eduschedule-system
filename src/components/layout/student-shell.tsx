@@ -1,6 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { countMyUnread } from "@/features/notifications/center";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { StudentNav, type StudentNavItem } from "@/features/registration/components/student-nav";
+import { getCurrentUser } from "@/server/session";
 import { BrandLockup } from "./brand-lockup";
 import { LanguageSwitcher } from "./language-switcher";
 import { SignOutButton } from "./sign-out-button";
@@ -16,8 +19,8 @@ function initialsOf(name: string): string {
 }
 
 interface StudentShellProps {
-  /** Which menu item is the current page. */
-  current: StudentNavItem;
+  /** Which menu item is the current page ("notifications" is the bell, which is not a menu item). */
+  current: StudentNavItem | "notifications";
   /** The signed-in student's name. Omitted by loading screens, which do not know it yet (the avatar and Sign out are then left out). */
   userName?: string | undefined;
   children: ReactNode;
@@ -31,6 +34,17 @@ interface StudentShellProps {
  */
 export async function StudentShell({ current, userName, children }: StudentShellProps) {
   const t = await getTranslations("common");
+
+  // The bell's number. A failure here must never break the page, so it reads as zero.
+  let unread = 0;
+  if (userName) {
+    try {
+      const me = await getCurrentUser();
+      if (me && me.role === "STUDENT") unread = await countMyUnread(me.id);
+    } catch {
+      unread = 0;
+    }
+  }
 
   return (
     <div className="student-theme student-bg relative isolate min-h-dvh overflow-x-clip">
@@ -49,7 +63,7 @@ export async function StudentShell({ current, userName, children }: StudentShell
 
       <div className="mx-auto flex min-h-dvh w-full max-w-[1440px]">
         {/* The brand sits in the sidebar from 1024px up; below that it moves to the top bar (see the header). */}
-        <StudentNav current={current} brand={<BrandLockup variant="sidebar" />} />
+        <StudentNav current={current === "notifications" ? undefined : current} brand={<BrandLockup variant="sidebar" />} />
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Phone (under 768px): two rows, not sticky (the tab bar already keeps the menu in reach).
@@ -69,6 +83,7 @@ export async function StudentShell({ current, userName, children }: StudentShell
 
             {userName ? (
               <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3 md:ms-0 [&_button]:h-11 [&_button]:min-w-11 md:[&_button]:h-10">
+                <NotificationBell unread={unread} current={current === "notifications"} />
                 <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground ring-2 ring-white">
                   {initialsOf(userName)}
                 </span>

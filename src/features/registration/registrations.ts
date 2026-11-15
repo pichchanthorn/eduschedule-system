@@ -18,6 +18,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { assertStudent } from "./authorization";
 import { RegistrationError } from "./errors";
+import { recordRegistrationAdded, recordRegistrationCancelled, type RegistrationFacts } from "./events";
 import { withSectionLock, type LockOptions } from "./locking";
 import { parseRegisterInput, parseRegistrationId } from "./schemas";
 
@@ -212,6 +213,7 @@ export type RegisterLockedArgs =
       studentId: string;
       sectionId: string;
       clock: Clock;
+      previousRegistrationId?: string;
     }
   | {
       by: "ADMIN";
@@ -219,7 +221,22 @@ export type RegisterLockedArgs =
       registeredById: string;
       sectionId: string;
       clock: Clock;
+      /** Set when this registration replaces another one (a section change); the old row stays as history. */
+      previousRegistrationId?: string;
     };
+
+/** The few facts about a registration that its activity record and its notification keep. */
+export function factsOf(dto: RegistrationDto): RegistrationFacts {
+  return {
+    registrationId: dto.id,
+    sectionId: dto.section.id,
+    courseCode: dto.section.course.code,
+    courseTitleEn: dto.section.course.titleEn,
+    courseTitleKm: dto.section.course.titleKm,
+    sectionCode: dto.section.sectionCode,
+    termCode: dto.section.term.code,
+  };
+}
 
 /**
  * Applies the registration rules and writes the registration. MUST run inside {@link withSectionLock}
@@ -239,6 +256,12 @@ export async function registerLocked(tx: Prisma.TransactionClient, args: Registe
   if (args.by === "ADMIN" && args.registeredById === args.studentId) throw new RegistrationError("FORBIDDEN");
 
   const now = args.clock();
+
+  // A suspended student gets no new registration (a section change is one). The user row is locked FOR SHARE, so a
+  // suspension that is being saved at this very moment either finishes first (and is seen here) or waits for this
+  // registration to finish.
+  const account = await tx.$queryRaw<{ status: string }[]>`SELECT "account_status"::text AS status FROM "user" WHERE "id" = ${args.studentId} FOR SHARE`;
+  if (account[0]?.status === "SUSPENDED") throw new RegistrationError("STUDENT_SUSPENDED");
 
   const section = await tx.section.findUnique({
     where: { id: args.sectionId },
@@ -286,6 +309,7 @@ export async function registerLocked(tx: Prisma.TransactionClient, args: Registe
       source: args.by,
       registeredById,
       registeredAt: now,
+      ...(args.previousRegistrationId ? { previousRegistrationId: args.previousRegistrationId } : {}),
     },
     select: registrationSelect,
   });
@@ -304,9 +328,11 @@ export async function registerForSection(
   await assertStudent(actorId);
   const { sectionId } = parseRegisterInput(rawInput);
   const clock = options.clock ?? systemClock;
-  return withSectionLock(sectionId, options, (tx) =>
-    registerLocked(tx, { by: "STUDENT", studentId: actorId, sectionId, clock }),
-  );
+  return withSectionLock(sectionId, options, async (tx) => {
+    const dto = await registerLocked(tx, { by: "STUDENT", studentId: actorId, sectionId, clock });
+    await recordRegistrationAdded(tx, { actorId, studentId: actorId, facts: factsOf(dto), by: "STUDENT", at: new Date(dto.registeredAt) });
+    return dto;
+  });
 }
 
 // --- Cancelling -----------------------------------------------------------------------------------------
@@ -356,7 +382,9 @@ export async function cancelMyRegistration(
     if (result.count !== 1) throw new RegistrationError("REGISTRATION_NOT_ACTIVE");
 
     const row = await tx.registration.findUniqueOrThrow({ where: { id }, select: registrationSelect });
-    return toRegistrationDto(row, now);
+    const dto = toRegistrationDto(row, now);
+    await recordRegistrationCancelled(tx, { actorId, studentId: actorId, facts: factsOf(dto), by: "STUDENT", at: now });
+    return dto;
   });
 }
 
