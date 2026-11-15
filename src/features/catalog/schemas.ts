@@ -50,14 +50,32 @@ const posterKey = z
   .union([z.enum(COURSE_POSTER_KEYS), z.null(), z.literal("").transform(() => null)], { error: "invalidChoice" })
   .optional();
 
-export const courseInputSchema = z.object({
+/**
+ * An uploaded poster, by its id: a uuid, or null (or an empty string from a form) for "no uploaded poster". If the field
+ * is left out altogether it stays out of the parsed data. What each combination with imageKey means is decided in
+ * courses.ts: neither given leaves the poster alone, and a built-in key and an upload together are refused below.
+ * The id is only ever compared with the uploads table by the data layer, which also checks who it belongs to.
+ */
+const posterUploadId = z
+  // The uuid has its own message: otherwise a malformed id would report zod's English default, not a translatable key.
+  .union([z.uuid({ error: "invalidChoice" }), z.null(), z.literal("").transform(() => null)], { error: "invalidChoice" })
+  .optional();
+
+const courseInputObject = z.object({
   code,
   titleEn: z.string({ error: "required" }).trim().min(1, "required").max(COURSE_TITLE_MAX_LENGTH, "tooLong"),
   titleKm: optionalText(COURSE_TITLE_MAX_LENGTH),
   description: optionalText(COURSE_DESCRIPTION_MAX_LENGTH),
   credits: wholeNumberFromOne,
   imageKey: posterKey,
+  posterUploadId,
 });
+
+// A built-in poster and an uploaded poster are alternatives. Choosing both at once is a mistake, not a preference.
+export const courseInputSchema = courseInputObject.refine(
+  (value) => !(typeof value.imageKey === "string" && typeof value.posterUploadId === "string"),
+  { error: "invalidChoice", path: ["posterUploadId"] },
+);
 
 /** What a form holds before validation. */
 export type CourseFormInput = z.input<typeof courseInputSchema>;

@@ -46,7 +46,7 @@ describe("createCourse", () => {
       credits: 3,
     });
     expect(created.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(Object.keys(created).sort()).toEqual(["code", "credits", "description", "id", "imageKey", "titleEn", "titleKm"]);
+    expect(Object.keys(created).sort()).toEqual(["code", "credits", "description", "id", "imageKey", "posterUploadId", "titleEn", "titleKm"]);
     expect(await courseCount()).toBe(1);
   });
 
@@ -162,6 +162,7 @@ describe("updateCourse", () => {
       description: "New description",
       credits: 4,
       imageKey: null,
+      posterUploadId: null,
     });
     expect(await findCourse(admin.id, id)).toEqual(updated);
     expect(await courseCount()).toBe(1);
@@ -235,7 +236,7 @@ describe("listCourses and findCourse", () => {
     const admin = await createAdminUser();
     await createCourse(admin.id, validCourse);
     const [course] = await listCourses(admin.id);
-    expect(Object.keys(course!).sort()).toEqual(["code", "credits", "description", "id", "imageKey", "titleEn", "titleKm"]);
+    expect(Object.keys(course!).sort()).toEqual(["code", "credits", "description", "id", "imageKey", "posterUploadId", "titleEn", "titleKm"]);
   });
 
   it("finds a course by id, and returns null for an unknown id", async () => {

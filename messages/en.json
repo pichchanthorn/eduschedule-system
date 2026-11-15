@@ -54,6 +54,7 @@
     "TERM_CODE_TAKEN": "A term with this code already exists.",
     "SECTION_CODE_TAKEN": "This course already has a section with this code in this term.",
     "NOT_FOUND": "This item no longer exists.",
+    "POSTER_UPLOAD_NOT_FOUND": "The uploaded poster is no longer available, or it has expired. Please upload the image again.",
     "INVALID_TRANSITION": "This section cannot move to that status.",
     "PUBLISHED_LOCKED": "A published section cannot change its course, term or section code. You can still change its capacity.",
     "SECTION_CANCELLED": "A cancelled section cannot be changed.",

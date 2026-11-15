@@ -17,7 +17,7 @@ export async function createExternalStudent(id = "student-1") {
 
 export async function resetCatalogTables() {
   // Child tables first is not needed with CASCADE, but name all three so the intent is explicit.
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "section", "term", "course" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "course_poster_upload", "section", "term", "course" RESTART IDENTITY CASCADE');
 }
 
 export const validCourse = {

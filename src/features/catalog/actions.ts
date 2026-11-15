@@ -3,6 +3,7 @@
 import { getCurrentUser } from "@/server/session";
 import { createCourse, updateCourse, type CourseDto } from "./courses";
 import { CatalogError, type CatalogActionResult } from "./errors";
+import { deletePosterUpload } from "./poster-upload/posters";
 import { cancelSection, createSection, publishSection, updateSection, type SectionDto } from "./sections";
 import { createTerm, updateTerm, type TermDto } from "./terms";
 
@@ -46,6 +47,16 @@ export async function updateCourseAction(id: unknown, input: unknown): Promise<C
     if (typeof id !== "string" || id === "") throw new CatalogError("NOT_FOUND");
     return updateCourse(actorId, id, input);
   });
+}
+
+/**
+ * Admin-only: discard an upload made in a course form that was never saved ("Cancel new image"). The owner is always
+ * the signed-in admin, never something the client sends. The reply says only whether a row was deleted: anything
+ * that is not the admin's own unused upload (unknown, already gone, someone else's, saved to a course) is simply
+ * { deleted: false }, so a repeated call is harmless and nothing about other uploads is revealed.
+ */
+export async function discardPosterUploadAction(uploadId: unknown): Promise<CatalogActionResult<{ deleted: boolean }>> {
+  return runAsAdmin("discardPosterUploadAction", (actorId) => deletePosterUpload(actorId, typeof uploadId === "string" ? uploadId : ""));
 }
 
 /** Admin-only: create a term. */

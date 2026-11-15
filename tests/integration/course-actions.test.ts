@@ -1,4 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPosterUpload } from "@/features/catalog/poster-upload/posters";
+import type { ProcessedPoster } from "@/features/catalog/poster-upload/process-image";
 import { prisma } from "@/server/db";
 import { createAdminUser, createExternalStudent, resetCatalogTables, validCourse } from "../support/catalog-fixtures";
 import { assertConnectedToTestDatabase } from "../support/db-name";
@@ -8,7 +10,7 @@ import { assertConnectedToTestDatabase } from "../support/db-name";
 const session = vi.hoisted(() => ({ current: null as { id: string; mustChangePassword: boolean } | null }));
 vi.mock("@/server/session", () => ({ getCurrentUser: async () => session.current }));
 
-const { createCourseAction, updateCourseAction } = await import("@/features/catalog/actions");
+const { createCourseAction, discardPosterUploadAction, updateCourseAction } = await import("@/features/catalog/actions");
 
 beforeAll(async () => {
   await assertConnectedToTestDatabase(prisma);
@@ -195,5 +197,87 @@ describe("course poster through the actions", () => {
       error: { code: "VALIDATION", fieldErrors: { imageKey: "invalidChoice" } },
     });
     expect(await courseCount()).toBe(0);
+  });
+});
+
+describe("discardPosterUploadAction", () => {
+  /** A converted poster with tiny bytes that satisfy the table's CHECK constraints. */
+  const fakePoster = (): ProcessedPoster => ({
+    large: { bytes: Buffer.alloc(64, 1), width: 1280, height: 720 },
+    small: { bytes: Buffer.alloc(32, 1), width: 640, height: 360 },
+    source: { format: "png", width: 1600, height: 900 },
+  });
+  const uploadCount = () => prisma.coursePosterUpload.count();
+
+  it("returns UNAUTHENTICATED when nobody is signed in, and deletes nothing", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createPosterUpload(admin.id, fakePoster());
+    session.current = null;
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: false, error: { code: "UNAUTHENTICATED" } });
+    expect(await uploadCount()).toBe(1);
+  });
+
+  it("returns FORBIDDEN for a signed-in student, and deletes nothing", async () => {
+    const admin = await createAdminUser();
+    const student = await createExternalStudent();
+    const { id } = await createPosterUpload(admin.id, fakePoster());
+    session.current = { id: student.id, mustChangePassword: false };
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: false, error: { code: "FORBIDDEN" } });
+    expect(await uploadCount()).toBe(1);
+  });
+
+  it("returns FORBIDDEN for an admin who must still change a temporary password", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createPosterUpload(admin.id, fakePoster());
+    session.current = { id: admin.id, mustChangePassword: true };
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: false, error: { code: "FORBIDDEN" } });
+    expect(await uploadCount()).toBe(1);
+  });
+
+  it("does not trust the session alone: a stale session for a user who is no longer an admin is refused", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createPosterUpload(admin.id, fakePoster());
+    const demoted = await createExternalStudent("was-admin");
+    session.current = { id: demoted.id, mustChangePassword: false };
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: false, error: { code: "FORBIDDEN" } });
+    expect(await uploadCount()).toBe(1);
+  });
+
+  it("deletes the admin's own unsaved upload, and a repeat is a harmless no-op", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createPosterUpload(admin.id, fakePoster());
+    session.current = { id: admin.id, mustChangePassword: false };
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: true, data: { deleted: true } });
+    expect(await uploadCount()).toBe(0);
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: true, data: { deleted: false } });
+  });
+
+  it("does not delete another admin's upload, and says the same as for an unknown one", async () => {
+    const owner = await createAdminUser("admin-1");
+    const other = await createAdminUser("admin-2");
+    const { id } = await createPosterUpload(owner.id, fakePoster());
+    session.current = { id: other.id, mustChangePassword: false };
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: true, data: { deleted: false } });
+    expect(await uploadCount()).toBe(1);
+  });
+
+  it("does not delete an upload that a course uses", async () => {
+    const admin = await createAdminUser();
+    const { id } = await createPosterUpload(admin.id, fakePoster());
+    session.current = { id: admin.id, mustChangePassword: false };
+    const created = await createCourseAction({ ...validCourse, posterUploadId: id });
+    expect(created.ok && created.data.posterUploadId).toBe(id);
+    expect(await discardPosterUploadAction(id)).toEqual({ ok: true, data: { deleted: false } });
+    expect(await uploadCount()).toBe(1);
+  });
+
+  it("an id that is not a string, or not a uuid, is a harmless no-op", async () => {
+    const admin = await createAdminUser();
+    await createPosterUpload(admin.id, fakePoster());
+    session.current = { id: admin.id, mustChangePassword: false };
+    for (const bad of [null, undefined, 5, {}, [], "", "not-a-uuid"]) {
+      expect(await discardPosterUploadAction(bad), String(bad)).toEqual({ ok: true, data: { deleted: false } });
+    }
+    expect(await uploadCount()).toBe(1);
   });
 });
