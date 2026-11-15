@@ -37,6 +37,7 @@ const CATALOG_CODES: Record<CatalogErrorCode, true> = {
   CAPACITY_BELOW_ENROLLMENT: true,
   BUSY: true,
   NOT_FOUND: true,
+  POSTER_UPLOAD_NOT_FOUND: true,
   UNKNOWN: true,
 };
 

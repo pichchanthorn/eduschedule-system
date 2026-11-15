@@ -53,7 +53,12 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
       {/* The poster is full-width at the top, always 16:9, so every card in a row starts the same way. It is
           decoration (the title is right below it). It is the course's chosen poster, or the neutral design picked
           from the course code when none is chosen. */}
-      <CoursePoster posterKey={section.course.imageKey} courseCode={section.course.code} />
+      <CoursePoster
+        posterUploadId={section.course.posterUploadId}
+        posterKey={section.course.imageKey}
+        courseCode={section.course.code}
+        alt={localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
+      />
 
       <div className="flex flex-1 flex-col gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">

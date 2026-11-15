@@ -14,15 +14,15 @@ const VARIANTS = {
  * The two identities side by side: the Build Bright University logo (the university) and the EduSchedule icon and
  * wordmark (the system). The logo never replaces the wordmark. It is sized by height with an automatic width, so
  * its proportions cannot change; width and height here only describe the file's shape. It links to the student's
- * overview, which is where the existing brand link already went.
+ * overview by default, which is where the existing brand link already went; the admin shell passes /admin.
  */
-export async function BrandLockup({ variant }: { variant: keyof typeof VARIANTS }) {
+export async function BrandLockup({ variant, href = "/account" }: { variant: keyof typeof VARIANTS; href?: string }) {
   const t = await getTranslations("common");
   const v = VARIANTS[variant];
 
   return (
     <Link
-      href="/account"
+      href={href}
       className={`flex min-w-0 items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring ${v.link}`}
     >
       <Image src="/brand/bbu-logo.png" alt={t("bbuLogoAlt")} width={148} height={200} className={`w-auto shrink-0 ${v.logo}`} />

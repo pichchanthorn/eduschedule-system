@@ -41,7 +41,9 @@ export function SignInForm() {
       setFormError(code === "INVALID_CREDENTIALS" ? t("invalidCredentials") : te(code));
       return;
     }
-    router.replace("/account");
+    // The front door sends an administrator to the dashboard, a student to their account, and anyone with a
+    // temporary password to change it first.
+    router.replace("/");
     router.refresh();
   });
 

@@ -1,5 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
+import { createPosterUpload } from "@/features/catalog/poster-upload/posters";
+import type { ProcessedPoster } from "@/features/catalog/poster-upload/process-image";
 import { classifyPersistenceError, RegistrationError } from "@/features/registration/errors";
 import {
   cancelMyRegistration,
@@ -388,7 +390,7 @@ describe("browsing published sections", () => {
       const sections = await listBrowsableSections(w.s1, { termId: w.t1 }, ctx);
       const section = sections.find((s) => s.id === w.secB)!;
 
-      expect(Object.keys(section.course).sort()).toEqual(["code", "credits", "description", "imageKey", "titleEn", "titleKm"]);
+      expect(Object.keys(section.course).sort()).toEqual(["code", "credits", "description", "imageKey", "posterUploadId", "titleEn", "titleKm"]);
       expect(Object.keys(section.term).sort()).toEqual(["code", "endDate", "id", "nameEn", "nameKm", "startDate"]);
       expect(section.course).toMatchObject({ code: "C-1", credits: 3, description: null });
       expect(section.term).toMatchObject({ code: "T-1", startDate: "2027-01-10", endDate: "2027-04-20" });
@@ -590,5 +592,62 @@ describe("course poster key in student data", () => {
 
     const cancelled = await cancelMyRegistration(w.s1, registered.id, ctx);
     expect(cancelled.section.course.imageKey).toBeNull();
+  });
+});
+
+// --- Uploaded course poster on the student screens ---------------------------------------------------------------
+// The data carries only the upload's id (never its bytes or any other detail); the picture is fetched from the
+// signed-in image route. A course shows either an upload or a built-in key (the table forbids both at once).
+
+describe("uploaded course poster in student data", () => {
+  const fakePoster = (): ProcessedPoster => ({
+    large: { bytes: Buffer.alloc(64, 1), width: 1280, height: 720 },
+    small: { bytes: Buffer.alloc(32, 1), width: 640, height: 360 },
+    source: { format: "png", width: 1600, height: 900 },
+  });
+
+  /** Creates an upload and attaches it to the course of section B (raw SQL: the course form is not part of this phase). */
+  const attachUpload = async () => {
+    const { id } = await createPosterUpload(w.admin, fakePoster(), { clock: fixedClock(NOW) });
+    const section = await prisma.section.findUniqueOrThrow({ where: { id: w.secB }, select: { courseId: true } });
+    await prisma.$executeRawUnsafe(`UPDATE course SET poster_upload_id = $1::uuid WHERE id = $2`, id, section.courseId);
+    return id;
+  };
+
+  beforeEach(async () => {
+    // The courses were just reset (so nothing points at an upload); this removes uploads left by an earlier test.
+    await prisma.$executeRawUnsafe('DELETE FROM "course_poster_upload"');
+  });
+
+  it("is null when the course has no uploaded poster", async () => {
+    expect((await findBrowsableSection(w.s1, w.secB, ctx))?.course.posterUploadId).toBeNull();
+    const listed = (await listBrowsableSections(w.s1, { termId: w.t1 }, ctx)).find((s) => s.id === w.secB);
+    expect(listed?.course.posterUploadId).toBeNull();
+  });
+
+  it("browse and the detail page carry the upload id, and nothing else about the upload", async () => {
+    const id = await attachUpload();
+    const listed = (await listBrowsableSections(w.s1, { termId: w.t1 }, ctx)).find((s) => s.id === w.secB);
+    expect(listed?.course.posterUploadId).toBe(id);
+    const detail = await findBrowsableSection(w.s1, w.secB, ctx);
+    expect(detail?.course.posterUploadId).toBe(id);
+    // Only the id: no bytes, sizes, owner or time leak into the student's data.
+    expect(JSON.stringify(detail?.course)).not.toMatch(/bytes|width|height|uploadedBy|createdAt/i);
+  });
+
+  it("registering, listing and cancelling carry the upload id too", async () => {
+    const id = await attachUpload();
+    const registered = await registerForSection(w.s1, { sectionId: w.secB }, ctx);
+    expect(registered.section.course.posterUploadId).toBe(id);
+    expect((await listMyRegistrations(w.s1, ctx))[0]?.section.course.posterUploadId).toBe(id);
+    expect((await cancelMyRegistration(w.s1, registered.id, ctx)).section.course.posterUploadId).toBe(id);
+  });
+
+  it("a course with a built-in poster has a null upload id, and its key is still returned", async () => {
+    const section = await prisma.section.findUniqueOrThrow({ where: { id: w.secB }, select: { courseId: true } });
+    await prisma.$executeRawUnsafe(`UPDATE course SET image_key = 'networking' WHERE id = $1`, section.courseId);
+    const course = (await findBrowsableSection(w.s1, w.secB, ctx))?.course;
+    expect(course?.imageKey).toBe("networking");
+    expect(course?.posterUploadId).toBeNull();
   });
 });

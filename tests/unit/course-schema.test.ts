@@ -200,3 +200,61 @@ describe("courseInputSchema: poster (imageKey)", () => {
     expect(accepted).toEqual(["programming", "web-development"]);
   });
 });
+
+describe("courseInputSchema: uploaded poster (posterUploadId)", () => {
+  const id = "3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11";
+
+  it("accepts a uuid and keeps it as it is", () => {
+    expect(courseInputSchema.parse({ ...good, posterUploadId: id }).posterUploadId).toBe(id);
+  });
+
+  it("null means no uploaded poster, and so does an empty string from a form", () => {
+    expect(courseInputSchema.parse({ ...good, posterUploadId: null }).posterUploadId).toBeNull();
+    expect(courseInputSchema.parse({ ...good, posterUploadId: "" }).posterUploadId).toBeNull();
+  });
+
+  it("left out stays out (undefined, not null), which means 'leave the poster alone' on an update", () => {
+    const result = courseInputSchema.parse(good);
+    expect(result.posterUploadId).toBeUndefined();
+    expect(result.posterUploadId).not.toBeNull();
+    expect(courseInputSchema.parse(good)).toEqual(good); // nothing extra appears in the parsed data
+  });
+
+  it.each([
+    ["text", "not-a-uuid"],
+    ["a number as text", "123"],
+    ["a uuid with spaces around it", ` ${id} `],
+    ["a file path", "../../etc/passwd"],
+    ["a number", 5],
+    ["a boolean", true],
+    ["an object", { id }],
+    ["an array", [id]],
+  ])("rejects %s with the 'invalidChoice' message, on the posterUploadId field", (_label, posterUploadId) => {
+    expect(messageFor({ ...good, posterUploadId }, "posterUploadId")).toBe("invalidChoice");
+  });
+
+  it("a built-in key and an uploaded poster together are refused, with the message on posterUploadId", () => {
+    expect(messageFor({ ...good, imageKey: "networking", posterUploadId: id }, "posterUploadId")).toBe("invalidChoice");
+    expect(messageFor({ ...good, imageKey: "networking", posterUploadId: id }, "imageKey")).toBeUndefined();
+  });
+
+  it.each([
+    ["a built-in key with no upload", { imageKey: "networking" }],
+    ["a built-in key with a null upload", { imageKey: "networking", posterUploadId: null }],
+    ["a built-in key with an empty upload from a form", { imageKey: "networking", posterUploadId: "" }],
+    ["an upload with no key", { posterUploadId: id }],
+    ["an upload with a null key (Automatic)", { imageKey: null, posterUploadId: id }],
+    ["an upload with an empty key from a form", { imageKey: "", posterUploadId: id }],
+    ["Automatic and no upload", { imageKey: null, posterUploadId: null }],
+  ])("accepts %s", (_label, poster) => {
+    expect(courseInputSchema.safeParse({ ...good, ...poster }).success).toBe(true);
+  });
+
+  it("an invalid upload id does not hide, or add to, the other field messages", () => {
+    const result = courseInputSchema.safeParse({ code: "", titleEn: "", credits: 0, posterUploadId: "nope" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(new Set(result.error.issues.map((issue) => issue.path[0]))).toEqual(new Set(["code", "titleEn", "credits", "posterUploadId"]));
+    }
+  });
+});

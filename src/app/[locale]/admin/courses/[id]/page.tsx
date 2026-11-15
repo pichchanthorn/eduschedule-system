@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { SiteHeader } from "@/components/layout/site-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CourseForm } from "@/features/catalog/components/course-form";
 import { findCourse } from "@/features/catalog/courses";
@@ -24,21 +23,18 @@ export default async function EditCoursePage({ params }: { params: Promise<{ loc
   if (!course) notFound();
 
   return (
-    <>
-      <SiteHeader userName={admin.name} />
-      <main id="main" className="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h1>{t("editTitle")}</h1>
-            </CardTitle>
-            <CardDescription>{t("editDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CourseForm course={course} />
-          </CardContent>
-        </Card>
-      </main>
-    </>
+    <div className="mx-auto w-full max-w-xl">
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h1>{t("editTitle")}</h1>
+          </CardTitle>
+          <CardDescription>{t("editDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CourseForm course={course} />
+        </CardContent>
+      </Card>
+    </div>
   );
 }

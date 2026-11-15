@@ -48,7 +48,7 @@ export interface RegistrationDto {
     id: string;
     sectionCode: string;
     status: SectionStatus;
-    course: { code: string; titleEn: string; titleKm: string | null; imageKey: CoursePosterKey | null };
+    course: { code: string; titleEn: string; titleKm: string | null; imageKey: CoursePosterKey | null; posterUploadId: string | null };
     term: { code: string; nameEn: string; nameKm: string | null };
     /** ISO text of the instants the term's registration window opens and closes. */
     registrationOpensAt: string;
@@ -68,7 +68,7 @@ const registrationSelect = {
       id: true,
       sectionCode: true,
       status: true,
-      course: { select: { code: true, titleEn: true, titleKm: true, imageKey: true } },
+      course: { select: { code: true, titleEn: true, titleKm: true, imageKey: true, posterUploadId: true } },
       term: { select: { code: true, nameEn: true, nameKm: true, registrationOpensAt: true, registrationClosesAt: true } },
     },
   },
@@ -122,6 +122,8 @@ export interface BrowsableSectionDto {
     credits: number;
     description: string | null;
     imageKey: CoursePosterKey | null;
+    /** The id of the course's uploaded poster, or null. The picture itself is fetched from the signed-in image route. */
+    posterUploadId: string | null;
   };
   /** `startDate` and `endDate` are date-only text ("YYYY-MM-DD"): a day, with no time and no time zone. */
   term: { id: string; code: string; nameEn: string; nameKm: string | null; startDate: string; endDate: string };
@@ -140,7 +142,7 @@ const browsableSelect = {
   capacity: true,
   courseId: true,
   termId: true,
-  course: { select: { code: true, titleEn: true, titleKm: true, credits: true, description: true, imageKey: true } },
+  course: { select: { code: true, titleEn: true, titleKm: true, credits: true, description: true, imageKey: true, posterUploadId: true } },
   term: {
     select: {
       id: true,

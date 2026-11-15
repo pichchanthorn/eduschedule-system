@@ -20,6 +20,11 @@ export type CatalogErrorCode =
   /** Retryable contention: waiting for the section lock timed out. Nothing was written. */
   | "BUSY"
   | "NOT_FOUND"
+  /**
+   * An uploaded poster cannot be attached: it does not exist, belongs to another admin, is already used by another
+   * course, or has expired (unclaimed for more than 24 hours). One code for every reason, so nothing is revealed.
+   */
+  | "POSTER_UPLOAD_NOT_FOUND"
   | "UNKNOWN";
 
 /**

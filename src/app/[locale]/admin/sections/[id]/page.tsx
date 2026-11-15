@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Lock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
-import { SiteHeader } from "@/components/layout/site-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,58 +50,55 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
   const readOnly = section.status === "CANCELLED";
 
   return (
-    <>
-      <SiteHeader userName={admin.name} />
-      <main id="main" className="mx-auto w-full max-w-xl space-y-6 px-4 py-8 sm:py-12">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-              <h1>{readOnly ? t("viewTitle") : t("editTitle")}</h1>
-              <Badge data-testid="section-status" variant={SECTION_STATUS_VARIANT[section.status]}>
-                {tcat(`status.${section.status}`)}
-              </Badge>
-            </CardTitle>
-            <CardDescription>{readOnly ? t("viewDescription") : t("editDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {readOnly ? (
-              // Cancelled is final: a read-only summary, no form and no buttons.
-              <div className="space-y-4">
-                <Alert variant="info" role="status">
-                  <Lock aria-hidden="true" />
-                  <AlertDescription>{t("cancelledNotice")}</AlertDescription>
-                </Alert>
-                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]" data-testid="section-summary">
-                  <dt className="text-sm text-muted-foreground">{tcat("fields.course")}</dt>
-                  <dd className="font-medium">{courseLabel}</dd>
-                  <dt className="text-sm text-muted-foreground">{tcat("fields.term")}</dt>
-                  <dd className="font-medium">{termLabel}</dd>
-                  <dt className="text-sm text-muted-foreground">{tcat("fields.sectionCode")}</dt>
-                  <dd className="font-medium">{section.sectionCode}</dd>
-                  <dt className="text-sm text-muted-foreground">{tcat("fields.capacity")}</dt>
-                  <dd className="font-medium">{section.capacity}</dd>
-                  {published ? (
-                    <>
-                      <dt className="text-sm text-muted-foreground">{tcat("fields.publishedAt")}</dt>
-                      <dd className="font-medium">{published}</dd>
-                    </>
-                  ) : null}
-                </dl>
-                <Button asChild variant="outline">
-                  <Link href="/admin/sections">{t("backToList")}</Link>
-                </Button>
-              </div>
-            ) : (
-              <>
-                {/* Keyed by status: when a section is published, the form restarts from the saved record. Without
-                    this it would keep any unsaved text from the draft stage and send it with the next save. */}
-                <SectionForm key={section.status} section={section} courses={courseChoices} terms={termChoices} />
-                <SectionStatusActions section={section} />
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </main>
-    </>
+    <div className="mx-auto w-full max-w-xl space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+            <h1>{readOnly ? t("viewTitle") : t("editTitle")}</h1>
+            <Badge data-testid="section-status" variant={SECTION_STATUS_VARIANT[section.status]}>
+              {tcat(`status.${section.status}`)}
+            </Badge>
+          </CardTitle>
+          <CardDescription>{readOnly ? t("viewDescription") : t("editDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {readOnly ? (
+            // Cancelled is final: a read-only summary, no form and no buttons.
+            <div className="space-y-4">
+              <Alert variant="info" role="status">
+                <Lock aria-hidden="true" />
+                <AlertDescription>{t("cancelledNotice")}</AlertDescription>
+              </Alert>
+              <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]" data-testid="section-summary">
+                <dt className="text-sm text-muted-foreground">{tcat("fields.course")}</dt>
+                <dd className="font-medium">{courseLabel}</dd>
+                <dt className="text-sm text-muted-foreground">{tcat("fields.term")}</dt>
+                <dd className="font-medium">{termLabel}</dd>
+                <dt className="text-sm text-muted-foreground">{tcat("fields.sectionCode")}</dt>
+                <dd className="font-medium">{section.sectionCode}</dd>
+                <dt className="text-sm text-muted-foreground">{tcat("fields.capacity")}</dt>
+                <dd className="font-medium">{section.capacity}</dd>
+                {published ? (
+                  <>
+                    <dt className="text-sm text-muted-foreground">{tcat("fields.publishedAt")}</dt>
+                    <dd className="font-medium">{published}</dd>
+                  </>
+                ) : null}
+              </dl>
+              <Button asChild variant="outline">
+                <Link href="/admin/sections">{t("backToList")}</Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              {/* Keyed by status: when a section is published, the form restarts from the saved record. Without
+                  this it would keep any unsaved text from the draft stage and send it with the next save. */}
+              <SectionForm key={section.status} section={section} courses={courseChoices} terms={termChoices} />
+              <SectionStatusActions section={section} />
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

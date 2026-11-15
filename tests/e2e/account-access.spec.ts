@@ -113,6 +113,9 @@ test("sign-in shows a generic error for wrong credentials, and sign-up validates
 
 test("an admin provisions a BBU student and sees the temporary password once", async ({ page }) => {
   await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+  // An administrator lands on the dashboard; the personal account page stays reachable.
+  await expect(page).toHaveURL(/\/en\/admin$/);
+  await page.goto("/en/account");
   await expect(page).toHaveURL(/\/en\/account$/);
   await expect(page.getByTestId("account-kind")).toHaveText("Administrator");
 

@@ -1,25 +1,27 @@
 import type { Metadata } from "next";
-import { BookOpen, CalendarRange, Layers, UserPlus, type LucideIcon } from "lucide-react";
+import { Armchair, BookOpen, CalendarRange, Layers, ListChecks, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { SiteHeader } from "@/components/layout/site-header";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
+import { AdminStatCard } from "@/components/layout/admin-stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { localizedTitle } from "@/domain/catalog";
+import { getAdminOverview } from "@/features/catalog/overview";
+import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/session";
 
-// One entry per admin tool. A tool is only linked once its pages exist; until then its card says
-// "Coming soon" rather than pointing at a route that would 404. Each slice flips one `available`.
-const ADMIN_TOOLS: readonly {
+// The four quick actions. Each one goes to a page that already exists; the description is the tool's own.
+const QUICK_ACTIONS: readonly {
   key: "students" | "courses" | "terms" | "sections";
+  action: "addStudent" | "createCourse" | "createTerm" | "createSection";
   href: string;
   icon: LucideIcon;
-  available: boolean;
 }[] = [
-  { key: "students", href: "/admin/students/new", icon: UserPlus, available: true },
-  { key: "courses", href: "/admin/courses", icon: BookOpen, available: true },
-  { key: "terms", href: "/admin/terms", icon: CalendarRange, available: true },
-  { key: "sections", href: "/admin/sections", icon: Layers, available: true },
+  { key: "students", action: "addStudent", href: "/admin/students/new", icon: UserPlus },
+  { key: "courses", action: "createCourse", href: "/admin/courses/new", icon: BookOpen },
+  { key: "terms", action: "createTerm", href: "/admin/terms/new", icon: CalendarRange },
+  { key: "sections", action: "createSection", href: "/admin/sections/new", icon: Layers },
 ];
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -34,52 +36,130 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
   const admin = await requireAdmin();
 
   const t = await getTranslations("admin");
-  const tc = await getTranslations("common");
+  const tcat = await getTranslations("catalog");
+  // Every figure below is counted from the database (see getAdminOverview for what each one means).
+  const overview = await getAdminOverview(admin.id);
+
+  const stats = [
+    {
+      key: "students",
+      icon: Users,
+      label: t("stats.students"),
+      value: String(overview.students.total),
+      detail: t("stats.studentsDetail", { bbu: overview.students.bbu, external: overview.students.external }),
+    },
+    { key: "courses", icon: BookOpen, label: t("stats.courses"), value: String(overview.courses), detail: undefined },
+    {
+      key: "published-sections",
+      icon: Layers,
+      label: t("stats.publishedSections"),
+      value: String(overview.sections.published),
+      detail: t("stats.sectionsDetail", { draft: overview.sections.draft, cancelled: overview.sections.cancelled }),
+    },
+    {
+      key: "active-registrations",
+      icon: ListChecks,
+      label: t("stats.activeRegistrations"),
+      value: String(overview.activeRegistrations),
+      detail: t("stats.activeRegistrationsDetail"),
+    },
+    {
+      key: "seats",
+      icon: Armchair,
+      label: t("stats.seats"),
+      value: t("stats.seatsValue", { filled: overview.seats.filled, capacity: overview.seats.capacity }),
+      detail: t("stats.seatsDetail"),
+    },
+    {
+      key: "terms",
+      icon: CalendarRange,
+      label: t("stats.terms"),
+      value: String(overview.terms.total),
+      detail: t("stats.termsDetail", { open: overview.terms.registrationOpen }),
+    },
+  ];
 
   return (
-    <>
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >
-        {tc("skipToContent")}
-      </a>
-      <SiteHeader userName={admin.name} />
-      <main id="main" className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold sm:text-3xl">{t("title")}</h1>
-          <p className="text-muted-foreground">{t("description")}</p>
-        </div>
+    <div className="space-y-8">
+      <AdminPageHeader eyebrow={t("welcome", { name: admin.name })} title={t("title")} description={t("subtitle")} />
 
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {ADMIN_TOOLS.map(({ key, href, icon: Icon, available }) => (
+      <section aria-labelledby="admin-stats-heading" className="space-y-3">
+        <h2 id="admin-stats-heading" className="text-lg font-semibold">
+          {t("stats.heading")}
+        </h2>
+        <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="admin-stats">
+          {stats.map(({ key, icon, label, value, detail }) => (
+            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`admin-stat-${key}`} />
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="admin-actions-heading" className="space-y-3">
+        <h2 id="admin-actions-heading" className="text-lg font-semibold">
+          {t("quickActions.heading")}
+        </h2>
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {QUICK_ACTIONS.map(({ key, action, href, icon: Icon }) => (
             <li key={key} data-testid={`admin-tool-${key}`}>
-              <Card className="h-full">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Icon aria-hidden="true" className="size-5 text-primary" />
-                    <h2>{t(`tools.${key}.title`)}</h2>
-                  </CardTitle>
-                  <CardDescription>{t(`tools.${key}.description`)}</CardDescription>
-                </CardHeader>
-                <CardContent className="mt-auto">
-                  {available ? (
-                    <Button asChild>
-                      <Link href={href}>{t("open")}</Link>
-                    </Button>
-                  ) : (
-                    <Badge variant="secondary">{t("comingSoon")}</Badge>
-                  )}
-                </CardContent>
-              </Card>
+              <Link
+                href={href}
+                className="flex h-full min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] outline-none transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+                  <Icon className="size-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-medium [overflow-wrap:anywhere]">{t(`quickActions.${action}`)}</span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground [overflow-wrap:anywhere]">{t(`tools.${key}.description`)}</span>
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
+      </section>
 
-        <Button asChild variant="outline">
-          <Link href="/account">{t("back")}</Link>
-        </Button>
-      </main>
-    </>
+      {/* Only when there are sections to show: nothing is invented to fill the space. */}
+      {overview.recentSections.length > 0 ? (
+        <section aria-labelledby="admin-recent-heading" className="space-y-3" data-testid="admin-recent-sections">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="admin-recent-heading" className="text-lg font-semibold">
+              {t("recent.heading")}
+            </h2>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/sections">{t("recent.viewAll")}</Link>
+            </Button>
+          </div>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card shadow-[var(--shadow-admin)]">
+            {overview.recentSections.map((section) => (
+              <li key={section.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4" data-testid="admin-recent-section">
+                <div className="min-w-0">
+                  <p className="font-medium [overflow-wrap:anywhere]">
+                    {section.course.code}{" "}
+                    <span className="font-normal text-muted-foreground">
+                      {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
+                    </span>
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {section.term.code} · {section.sectionCode}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <Badge variant={SECTION_STATUS_VARIANT[section.status]}>{tcat(`status.${section.status}`)}</Badge>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/admin/sections/${section.id}`}>
+                      {tcat("actions.edit")}
+                      <span className="sr-only">
+                        {" "}
+                        {section.course.code} {section.sectionCode} {section.term.code}
+                      </span>
+                    </Link>
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }

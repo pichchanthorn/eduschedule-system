@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
-import { SiteHeader } from "@/components/layout/site-header";
+import { AdminShell } from "@/components/layout/admin-shell";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -180,7 +180,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                     <li key={r.id} className={rowClass}>
                       <div className="flex min-w-0 items-center gap-3">
                         {/* A small 16:9 poster from 640px up; hidden on phones, where the row has no room for it. */}
-                        <CoursePoster posterKey={r.section.course.imageKey} courseCode={r.section.course.code} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
+                        <CoursePoster posterUploadId={r.section.course.posterUploadId} posterKey={r.section.course.imageKey} courseCode={r.section.course.code} alt={localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
                         <span className="min-w-0 [overflow-wrap:anywhere]">
                           <span className="font-semibold text-primary">{r.section.course.code}</span>{" "}
                           {localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)}
@@ -215,7 +215,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                     <li key={s.id}>
                       <Link href={`/sections/${encodeURIComponent(s.id)}`} className={`${rowClass} hover:bg-secondary`}>
                         <div className="flex min-w-0 items-center gap-3">
-                          <CoursePoster posterKey={s.course.imageKey} courseCode={s.course.code} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
+                          <CoursePoster posterUploadId={s.course.posterUploadId} posterKey={s.course.imageKey} courseCode={s.course.code} alt={localizedTitle(s.course.titleEn, s.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
                           <span className="min-w-0 [overflow-wrap:anywhere]">
                             <span className="font-semibold text-primary">{s.course.code}</span>{" "}
                             {localizedTitle(s.course.titleEn, s.course.titleKm, locale)}
@@ -288,18 +288,11 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   if (user.role === "STUDENT") return <StudentOverview user={user} locale={locale} />;
 
   const t = await getTranslations("account");
-  const tc = await getTranslations("common");
 
+  // The same frame as the other admin pages, so moving to My account does not change the look.
   return (
-    <>
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >
-        {tc("skipToContent")}
-      </a>
-      <SiteHeader userName={user.name} />
-      <main id="main" className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
+    <AdminShell userName={user.name}>
+      <div className="w-full max-w-3xl space-y-6">
         <h1 className="text-2xl font-semibold sm:text-3xl">{t("title")}</h1>
 
         <Card>
@@ -335,7 +328,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             </Button>
           </CardContent>
         </Card>
-      </main>
-    </>
+      </div>
+    </AdminShell>
   );
 }
