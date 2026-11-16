@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end tests run a real Next.js server against a dedicated, disposable database.
@@ -12,6 +14,8 @@ process.env.E2E_ADMIN_PASSWORD ??= randomBytes(18).toString("base64url");
 process.env.E2E_AUTH_SECRET ??= randomBytes(32).toString("base64");
 process.env.E2E_EXTERNAL_PASSWORD ??= `Ex-${randomBytes(12).toString("base64url")}`;
 process.env.E2E_BBU_NEW_PASSWORD ??= `Bn-${randomBytes(12).toString("base64url")}`;
+// Profile photos uploaded by the specs go to a throw-away folder, never into the repository's ./storage.
+process.env.E2E_PHOTO_DIR ??= path.join(os.tmpdir(), "eduschedule-e2e-photos");
 process.env.E2E_WRONG_PASSWORD ??= `Wr-${randomBytes(12).toString("base64url")}`;
 
 export default defineConfig({
@@ -26,7 +30,9 @@ export default defineConfig({
   use: {
     baseURL,
     locale: "en-US",
-    trace: "off",
+    // A failed test keeps a screenshot and a trace (see test-results/); passing tests keep nothing.
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
@@ -40,6 +46,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: process.env.E2E_AUTH_SECRET,
       BETTER_AUTH_URL: baseURL,
       NEXT_TELEMETRY_DISABLED: "1",
+      STUDENT_PHOTO_DIR: process.env.E2E_PHOTO_DIR,
     },
   },
 });

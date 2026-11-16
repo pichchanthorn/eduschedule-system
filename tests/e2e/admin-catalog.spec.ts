@@ -560,7 +560,8 @@ test("Khmer: the section pages and confirmation are translated", async () => {
   await expect(page.getByRole("heading", { level: 1, name: "មុខវិជ្ជា" })).toBeVisible();
   await page.goto("/km/admin/terms");
   await expect(page.getByRole("heading", { level: 1, name: "ឆមាស" })).toBeVisible();
-  await expect(page.getByText(TERM_1.nameKm)).toBeVisible();
+  // The terms page renders a table (wide screens) and a card list (narrow); scope to the table so the name matches once.
+  await expect(page.getByTestId("terms-table").getByText(TERM_1.nameKm)).toBeVisible();
   // Registration times are on a 24-hour clock in Khmer: 08:00 and 17:00, with no AM/PM.
   const khmerTerms = page.getByTestId("terms-table");
   await expect(khmerTerms).toContainText("08:00");
