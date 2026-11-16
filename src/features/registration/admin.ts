@@ -16,11 +16,14 @@ import {
 import type { Prisma } from "@/generated/prisma/client";
 import { assertAdmin } from "@/features/catalog/authorization";
 import { CatalogError } from "@/features/catalog/errors";
+import { fieldErrorsOf } from "@/lib/action-errors";
+import { sectionChangeSchema } from "@/features/students/schemas";
 import { prisma } from "@/server/db";
 import { parseAdminRegisterInput, parseEntityId, parseStudentQuery } from "./admin-schemas";
 import { RegistrationError } from "./errors";
-import { withSectionLock, type LockOptions } from "./locking";
-import { registerLocked } from "./registrations";
+import { recordRegistrationAdded, recordRegistrationCancelled, recordSectionChanged, type RegistrationFacts } from "./events";
+import { withSectionLock, withSectionsLock, type LockOptions } from "./locking";
+import { factsOf, registerLocked } from "./registrations";
 
 // Everything here is ADMIN only. Each function re-checks the actor in the database before doing anything
 // else, so a server action reached by a direct request, or a future caller that forgets to check, cannot
@@ -173,6 +176,7 @@ export async function adminRegisterStudent(
   const clock = options.clock ?? systemClock;
   return withSectionLock(sectionId, options, async (tx) => {
     const created = await registerLocked(tx, { by: "ADMIN", studentId, registeredById: actorId, sectionId, clock });
+    await recordRegistrationAdded(tx, { actorId, studentId, facts: factsOf(created), by: "ADMIN", at: new Date(created.registeredAt) });
     const row = await tx.registration.findUniqueOrThrow({ where: { id: created.id }, select: adminRegistrationSelect });
     return toAdminRegistrationDto(row);
   });
@@ -220,6 +224,93 @@ export async function adminCancelRegistration(
     if (result.count !== 1) throw new RegistrationError("REGISTRATION_NOT_ACTIVE");
 
     const row = await tx.registration.findUniqueOrThrow({ where: { id }, select: adminRegistrationSelect });
+    await recordRegistrationCancelled(tx, { actorId, studentId: row.student.id, facts: factsOfAdminRow(row), by: "ADMIN", at: now });
+    return toAdminRegistrationDto(row);
+  });
+}
+
+function factsOfAdminRow(row: AdminRegistrationRow): RegistrationFacts {
+  return {
+    registrationId: row.id,
+    sectionId: row.section.id,
+    courseCode: row.section.course.code,
+    courseTitleEn: row.section.course.titleEn,
+    courseTitleKm: row.section.course.titleKm,
+    sectionCode: row.section.sectionCode,
+    termCode: row.section.term.code,
+  };
+}
+
+/**
+ * An administrator moves a student from the section of one of their ACTIVE registrations to another section of the
+ * SAME course and term, in ONE transaction that holds both section locks:
+ *  - the old registration is cancelled (kept as history, reason ADMIN) and a new ACTIVE one is created in the target
+ *    and linked to it (previous_registration_id), so the history shows the move;
+ *  - the new registration goes through the same rules as any registration: the target must be PUBLISHED, must have a
+ *    free seat, the student must not already be in it, and the student must not be suspended. The registration
+ *    window is not checked (an administrator may change a section after it closed), nothing else is relaxed;
+ *  - if any rule fails, nothing is written: the student keeps the original registration and its seat;
+ *  - the reason and an optional note are recorded in the activity log, and the student gets an in-app notification.
+ */
+export async function adminChangeSection(
+  actorId: string,
+  registrationId: unknown,
+  rawInput: unknown,
+  options: AdminOptions = {},
+): Promise<AdminRegistrationDto> {
+  await requireAdmin(actorId);
+  const oldId = parseEntityId(registrationId);
+  const parsed = sectionChangeSchema.safeParse(rawInput);
+  if (!parsed.success) throw new RegistrationError("VALIDATION", { fieldErrors: fieldErrorsOf(parsed.error.issues) });
+  const { newSectionId, reason, note } = parsed.data;
+
+  // Only to learn which sections to lock. Everything is decided again under the locks.
+  const found = await prisma.registration.findUnique({ where: { id: oldId }, select: { sectionId: true, studentId: true } });
+  if (!found) throw new RegistrationError("NOT_FOUND");
+  if (found.sectionId === newSectionId) throw new RegistrationError("SAME_SECTION");
+
+  const clock = options.clock ?? systemClock;
+  return withSectionsLock([found.sectionId, newSectionId], options, async (tx) => {
+    const now = clock();
+    const current = await tx.registration.findUnique({
+      where: { id: oldId },
+      select: { ...adminRegistrationSelect, courseId: true, termId: true },
+    });
+    if (!current) throw new RegistrationError("NOT_FOUND");
+    if (current.status !== "ACTIVE") throw new RegistrationError("REGISTRATION_NOT_ACTIVE");
+    if (current.section.id === newSectionId) throw new RegistrationError("SAME_SECTION");
+
+    const target = await tx.section.findUnique({ where: { id: newSectionId }, select: { courseId: true, termId: true } });
+    if (!target) throw new RegistrationError("NOT_FOUND");
+    // A section change stays inside the same course and term; anything else is a different registration.
+    if (target.courseId !== current.courseId || target.termId !== current.termId) {
+      throw new RegistrationError("VALIDATION", { fieldErrors: { newSectionId: "invalidChoice" } });
+    }
+
+    const cancelled = await tx.registration.updateMany({
+      where: { id: oldId, status: "ACTIVE" },
+      data: { status: "CANCELLED", cancelledAt: now, cancelledById: actorId, cancelReason: cancelReasonFor("ADMIN") },
+    });
+    if (cancelled.count !== 1) throw new RegistrationError("REGISTRATION_NOT_ACTIVE");
+
+    const created = await registerLocked(tx, {
+      by: "ADMIN",
+      studentId: current.student.id,
+      registeredById: actorId,
+      sectionId: newSectionId,
+      clock,
+      previousRegistrationId: oldId,
+    });
+    await recordSectionChanged(tx, {
+      actorId,
+      studentId: current.student.id,
+      from: factsOfAdminRow(current),
+      to: factsOf(created),
+      reason,
+      note: note ?? null,
+      at: now,
+    });
+    const row = await tx.registration.findUniqueOrThrow({ where: { id: created.id }, select: adminRegistrationSelect });
     return toAdminRegistrationDto(row);
   });
 }
@@ -345,4 +436,96 @@ export async function findStudents(actorId: string, rawQuery: unknown): Promise<
     orderBy: [{ name: "asc" }, { id: "asc" }],
     take: STUDENT_SEARCH_LIMIT,
   });
+}
+
+// --- One student's registrations -----------------------------------------------------------------------
+
+export interface StudentRegistrationDto extends AdminRegistrationDto {
+  /** The registration this one replaced in a section change, or null. */
+  replacesRegistrationId: string | null;
+  /** The registration that replaced this one in a section change, or null. */
+  replacedByRegistrationId: string | null;
+}
+
+const studentRegistrationSelect = {
+  ...adminRegistrationSelect,
+  previousRegistrationId: true,
+  replacedBy: { select: { id: true } },
+} as const;
+
+/** Every registration a student has ever had: active ones first, then the history, each newest first. */
+export async function listStudentRegistrations(actorId: string, studentId: unknown): Promise<StudentRegistrationDto[]> {
+  await requireAdmin(actorId);
+  const id = parseEntityId(studentId);
+  const rows = await prisma.registration.findMany({
+    where: { studentId: id },
+    select: studentRegistrationSelect,
+    orderBy: [{ registeredAt: "desc" }, { id: "asc" }],
+  });
+  const ordered = [...rows.filter((r) => r.status === "ACTIVE"), ...rows.filter((r) => r.status !== "ACTIVE")];
+  return ordered.map((row) => ({
+    ...toAdminRegistrationDto(row),
+    replacesRegistrationId: row.previousRegistrationId,
+    replacedByRegistrationId: row.replacedBy?.id ?? null,
+  }));
+}
+
+export interface SectionChoiceDto {
+  id: string;
+  sectionCode: string;
+  capacity: number;
+  seatsRemaining: number;
+  course: { id: string; code: string; titleEn: string; titleKm: string | null };
+  term: { id: string; code: string; nameEn: string; nameKm: string | null };
+  windowState: RegistrationWindowState;
+  /** The student already has an ACTIVE registration in this very section. */
+  studentInSection: boolean;
+  /** The student has an ACTIVE registration for this course and term (in this or another section). */
+  studentInCourseTerm: boolean;
+}
+
+/**
+ * The PUBLISHED sections an administrator can choose from for a student, with what already blocks each one. Only
+ * published sections are returned (draft and cancelled ones can never be chosen). Display information: the real
+ * decision is made again, under the lock, when the change is saved.
+ */
+export async function listSectionChoices(
+  actorId: string,
+  studentId: unknown,
+  options: { clock?: Clock } = {},
+): Promise<SectionChoiceDto[]> {
+  await requireAdmin(actorId);
+  const id = parseEntityId(studentId);
+  const now = (options.clock ?? systemClock)();
+  const [sections, mine] = await Promise.all([
+    prisma.section.findMany({
+      where: { status: "PUBLISHED" },
+      select: {
+        id: true,
+        sectionCode: true,
+        capacity: true,
+        courseId: true,
+        termId: true,
+        course: { select: { id: true, code: true, titleEn: true, titleKm: true } },
+        term: { select: { id: true, code: true, nameEn: true, nameKm: true, registrationOpensAt: true, registrationClosesAt: true } },
+        _count: { select: { registrations: { where: { status: "ACTIVE" } } } },
+      },
+      orderBy: [{ term: { startDate: "desc" } }, { course: { code: "asc" } }, { sectionCode: "asc" }],
+    }),
+    prisma.registration.findMany({ where: { studentId: id, status: "ACTIVE" }, select: { sectionId: true, courseId: true, termId: true } }),
+  ]);
+  return sections.map((section) => ({
+    id: section.id,
+    sectionCode: section.sectionCode,
+    capacity: section.capacity,
+    seatsRemaining: seatsRemaining(section.capacity, section._count.registrations),
+    course: section.course,
+    term: { id: section.term.id, code: section.term.code, nameEn: section.term.nameEn, nameKm: section.term.nameKm },
+    windowState: registrationWindowState(
+      { opensAt: section.term.registrationOpensAt, closesAt: section.term.registrationClosesAt },
+      now,
+    ),
+    studentInSection: mine.some((r) => r.sectionId === section.id),
+    studentInCourseTerm: mine.some((r) => r.courseId === section.courseId && r.termId === section.termId),
+  }));
 }

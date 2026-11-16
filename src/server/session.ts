@@ -37,9 +37,21 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       bbuStudentId: true,
       bbuVerifiedAt: true,
       mustChangePassword: true,
+      accountStatus: true,
     },
   });
-  return user;
+  // A suspended account is treated as signed out on every request, even if a session cookie somehow still exists.
+  if (!user || user.accountStatus === "SUSPENDED") return null;
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    studentType: user.studentType,
+    bbuStudentId: user.bbuStudentId,
+    bbuVerifiedAt: user.bbuVerifiedAt,
+    mustChangePassword: user.mustChangePassword,
+  };
 });
 
 interface RequireOptions {

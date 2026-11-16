@@ -1,0 +1,491 @@
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDepartment, listDepartments, listSelectableDepartments, renameDepartment, setDepartmentActive } from "@/features/students/departments";
+import { StudentError } from "@/features/students/errors";
+import { isSafePhotoName, photoPath, processPhoto, readStudentPhoto, removeStudentPhoto, setStudentPhoto } from "@/features/students/photos";
+import { parseStudentListQuery } from "@/features/students/schemas";
+import { createStudent, getMyProfile, getStudentProfile, listDepartmentHistory, listStudents, updateStudent } from "@/features/students/students";
+import { auth } from "@/server/auth";
+import { prisma } from "@/server/db";
+import { createAdminUser, createExternalStudent } from "../support/catalog-fixtures";
+import { assertConnectedToTestDatabase } from "../support/db-name";
+import { makeAnimatedWebp, makeGif, makeJpeg, makePng, makeTiff, makeWebp, SVG_FILE } from "../support/poster-fixtures";
+
+// Student management against the real eduschedule_test database (Better Auth hashing, Prisma, PostgreSQL).
+
+let photoRoot = "";
+beforeAll(async () => {
+  await assertConnectedToTestDatabase(prisma);
+  photoRoot = await mkdtemp(path.join(os.tmpdir(), "eduschedule-photos-"));
+  process.env.STUDENT_PHOTO_DIR = photoRoot;
+});
+afterAll(async () => {
+  delete process.env.STUDENT_PHOTO_DIR;
+  await rm(photoRoot, { recursive: true, force: true });
+});
+beforeEach(async () => {
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "department" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "student_id_counter"');
+  await createAdminUser("admin-1");
+  await createAdminUser("admin-2");
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+async function codeOf(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+    return "OK";
+  } catch (error) {
+    return error instanceof StudentError ? error.code : `THROWN:${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+const dept = (name: string) => createDepartment("admin-1", { name });
+const bbuInput = (over: Record<string, unknown> = {}) => ({ type: "BBU", name: "Sok Dara", email: "dara@example.com", bbuStudentId: "BBU-001", ...over });
+const extInput = (over: Record<string, unknown> = {}) => ({ type: "EXTERNAL", name: "Vann Ratha", email: "ratha@example.com", ...over });
+
+describe("creating a student", () => {
+  it("BBU: keeps the official ID, verified by the administrator, with a department and a one-time temporary password", async () => {
+    const d = await dept("Computer Science");
+    const created = await createStudent("admin-1", bbuInput({ departmentId: d.id, phone: "+855 12 345 678", gender: "FEMALE", dateOfBirth: "2003-05-17", address: "Phnom Penh" }));
+    expect(created.studentCode).toBe("BBU-001");
+    expect(created.temporaryPassword.length).toBeGreaterThanOrEqual(12);
+
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: created.id }, include: { accounts: true } });
+    expect(row).toMatchObject({
+      role: "STUDENT",
+      studentType: "BBU",
+      bbuStudentId: "BBU-001",
+      bbuVerifiedById: "admin-1",
+      mustChangePassword: true,
+      emailVerified: false,
+      accountStatus: "ACTIVE",
+      departmentId: d.id,
+      phone: "+855 12 345 678",
+      gender: "FEMALE",
+    });
+    expect(row.bbuVerifiedAt).toBeInstanceOf(Date);
+    expect(row.dateOfBirth?.toISOString().slice(0, 10)).toBe("2003-05-17");
+
+    // The password is stored only as a hash, and that hash verifies the temporary password.
+    const hash = row.accounts[0]!.password!;
+    expect(hash).not.toContain(created.temporaryPassword);
+    expect(await (await auth.$context).password.verify({ hash, password: created.temporaryPassword })).toBe(true);
+  });
+
+  it("External: the ID is generated (EXT-YYYY-NNNN) and a department is optional", async () => {
+    const a = await createStudent("admin-1", extInput());
+    const b = await createStudent("admin-1", extInput({ email: "b@example.com" }));
+    expect(a.studentCode).toMatch(/^EXT-\d{4}-0001$/);
+    expect(b.studentCode).toMatch(/^EXT-\d{4}-0002$/);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: a.id } })).departmentId).toBeNull();
+  });
+
+  it("records who created the student, without any password, and keeps the initial department in its history", async () => {
+    const d = await dept("Accounting");
+    const created = await createStudent("admin-1", bbuInput({ departmentId: d.id }));
+    const activity = await prisma.studentActivity.findMany({ where: { studentId: created.id } });
+    expect(activity).toHaveLength(1);
+    expect(activity[0]).toMatchObject({ type: "STUDENT_CREATED", actorId: "admin-1" });
+    expect(JSON.stringify(activity)).not.toContain(created.temporaryPassword);
+    expect(JSON.stringify(activity)).not.toMatch(/password/i);
+    const history = await listDepartmentHistory("admin-1", created.id);
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({ from: null, to: "Accounting", changedBy: "Test Admin" });
+  });
+
+  it("BBU needs the official ID and a department; an inactive department cannot be chosen for a new student", async () => {
+    const d = await dept("Marketing");
+    expect(await codeOf(createStudent("admin-1", bbuInput({ departmentId: null })))).toBe("VALIDATION");
+    expect(await codeOf(createStudent("admin-1", bbuInput({ departmentId: d.id, bbuStudentId: "" })))).toBe("VALIDATION");
+    await setDepartmentActive("admin-1", d.id, false);
+    expect(await codeOf(createStudent("admin-1", bbuInput({ departmentId: d.id })))).toBe("DEPARTMENT_INACTIVE");
+    expect(await codeOf(createStudent("admin-1", extInput({ departmentId: d.id })))).toBe("DEPARTMENT_INACTIVE");
+    expect(await prisma.user.count({ where: { role: "STUDENT" } })).toBe(0);
+  });
+
+  it("rejects a duplicate email (any letter case, including an existing external learner) and creates nothing", async () => {
+    await createExternalStudent("existing"); // existing@example.com, as a public sign-up would be
+    const d = await dept("Law");
+    expect(await codeOf(createStudent("admin-1", extInput({ email: "Existing@Example.com" })))).toBe("EMAIL_TAKEN");
+    await createStudent("admin-1", bbuInput({ departmentId: d.id }));
+    expect(await codeOf(createStudent("admin-1", extInput({ email: "DARA@example.com" })))).toBe("EMAIL_TAKEN");
+    expect(await prisma.user.count({ where: { role: "STUDENT" } })).toBe(2);
+  });
+
+  it("rejects a duplicate BBU student ID, and a BBU ID that equals an external student's ID", async () => {
+    const d = await dept("Design");
+    await createStudent("admin-1", bbuInput({ departmentId: d.id }));
+    expect(await codeOf(createStudent("admin-1", bbuInput({ departmentId: d.id, email: "other@example.com" })))).toBe("STUDENT_ID_TAKEN");
+    const ext = await createStudent("admin-1", extInput());
+    expect(await codeOf(createStudent("admin-1", bbuInput({ departmentId: d.id, email: "x@example.com", bbuStudentId: ext.studentCode })))).toBe("STUDENT_ID_TAKEN");
+  });
+
+  it("external IDs are unique when many students are created at the same moment", async () => {
+    const made = await Promise.all(Array.from({ length: 12 }, (_, i) => createStudent("admin-1", extInput({ email: `s${i}@example.com`, name: `S${i}` }))));
+    expect(new Set(made.map((m) => m.studentCode)).size).toBe(12);
+  });
+
+  it("only an administrator can create: a student, an admin with a temporary password and an unknown user are refused", async () => {
+    await createExternalStudent("stu-1");
+    await createAdminUser("admin-temp", { mustChangePassword: true });
+    for (const actor of ["stu-1", "admin-temp", "ghost"]) expect(await codeOf(createStudent(actor, extInput({ email: `${actor}@new.example.com` })))).toBe("FORBIDDEN");
+    expect(await prisma.user.count({ where: { email: { endsWith: "@new.example.com" } } })).toBe(0);
+  });
+
+  it("validates input on the server (name, email, phone, date of birth)", async () => {
+    expect(await codeOf(createStudent("admin-1", extInput({ name: "  " })))).toBe("VALIDATION");
+    expect(await codeOf(createStudent("admin-1", extInput({ email: "not-an-email" })))).toBe("VALIDATION");
+    expect(await codeOf(createStudent("admin-1", extInput({ phone: "call me" })))).toBe("VALIDATION");
+    expect(await codeOf(createStudent("admin-1", extInput({ dateOfBirth: "2999-01-01" })))).toBe("VALIDATION");
+    expect(await codeOf(createStudent("admin-1", extInput({ type: "ADMIN" })))).toBe("VALIDATION");
+  });
+});
+
+describe("editing a student", () => {
+  async function bbuStudent() {
+    const d = await dept("Computer Science");
+    const created = await createStudent("admin-1", bbuInput({ departmentId: d.id, phone: "012 111 222" }));
+    return { d, id: created.id };
+  }
+  const full = (departmentId: string, over: Record<string, unknown> = {}) => ({ name: "Sok Dara", email: "dara@example.com", bbuStudentId: "BBU-001", phone: "012 111 222", departmentId, ...over });
+
+  it("changes only what changed, records before and after, and leaves unrelated data alone", async () => {
+    const { d, id } = await bbuStudent();
+    const updated = await updateStudent("admin-2", id, full(d.id, { name: "Sok Dara Chan", phone: "099 999 999", gender: "MALE" }));
+    expect(updated).toMatchObject({ name: "Sok Dara Chan", phone: "099 999 999", gender: "MALE", email: "dara@example.com", bbuStudentId: "BBU-001" });
+    const log = await prisma.studentActivity.findFirstOrThrow({ where: { studentId: id, type: "PROFILE_UPDATED" } });
+    expect(log.actorId).toBe("admin-2");
+    expect(log.details).toEqual({ changes: { name: { from: "Sok Dara", to: "Sok Dara Chan" }, phone: { from: "012 111 222", to: "099 999 999" }, gender: { from: null, to: "MALE" } } });
+    // The BBU verification and the account are untouched.
+    const row = await prisma.user.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({ bbuVerifiedById: "admin-1", mustChangePassword: true, accountStatus: "ACTIVE", studentType: "BBU" });
+  });
+
+  it("an edit that changes nothing writes nothing", async () => {
+    const { d, id } = await bbuStudent();
+    const before = await prisma.studentActivity.count({ where: { studentId: id } });
+    await updateStudent("admin-1", id, full(d.id));
+    expect(await prisma.studentActivity.count({ where: { studentId: id } })).toBe(before);
+  });
+
+  it("an email change marks the email unverified and is checked for uniqueness; a BBU ID change too", async () => {
+    const { d, id } = await bbuStudent();
+    await prisma.user.update({ where: { id }, data: { emailVerified: true } });
+    await updateStudent("admin-1", id, full(d.id, { email: "NEW@Example.com" }));
+    expect(await prisma.user.findUniqueOrThrow({ where: { id } })).toMatchObject({ email: "new@example.com", emailVerified: false });
+    await createExternalStudent("other"); // other@example.com
+    expect(await codeOf(updateStudent("admin-1", id, full(d.id, { email: "other@example.com" })))).toBe("EMAIL_TAKEN");
+    await createStudent("admin-1", bbuInput({ departmentId: d.id, email: "second@example.com", bbuStudentId: "BBU-002" }));
+    expect(await codeOf(updateStudent("admin-1", id, full(d.id, { email: "new@example.com", bbuStudentId: "BBU-002" })))).toBe("STUDENT_ID_TAKEN");
+  });
+
+  it("department change keeps its history (previous, new, admin, time, reason) and appears in the activity", async () => {
+    const { d, id } = await bbuStudent();
+    const d2 = await dept("Accounting");
+    await updateStudent("admin-2", id, full(d2.id, { departmentReason: "Transferred programme" }));
+    await updateStudent("admin-1", id, full(d.id, { departmentReason: "Moved back" }));
+    const history = await listDepartmentHistory("admin-1", id);
+    expect(history.map((h) => [h.from, h.to, h.reason])).toEqual([
+      ["Accounting", "Computer Science", "Moved back"],
+      ["Computer Science", "Accounting", "Transferred programme"],
+      [null, "Computer Science", "INITIAL"],
+    ]);
+    expect(history[1]!.changedBy).toBe("Test Admin");
+    const acts = await prisma.studentActivity.findMany({ where: { studentId: id, type: "DEPARTMENT_CHANGED" } });
+    expect(acts).toHaveLength(2);
+    expect((await getStudentProfile("admin-1", id))?.department?.name).toBe("Computer Science");
+  });
+
+  it("a BBU student must keep a department; an external student may have none (and the removal is recorded)", async () => {
+    const { id } = await bbuStudent();
+    expect(await codeOf(updateStudent("admin-1", id, full("")))).toBe("DEPARTMENT_REQUIRED");
+    const d = await dept("Law");
+    const ext = await createStudent("admin-1", extInput({ departmentId: d.id }));
+    const e = { name: "Vann Ratha", email: "ratha@example.com", departmentId: null };
+    const updated = await updateStudent("admin-1", ext.id, e);
+    expect(updated.department).toBeNull();
+    expect((await listDepartmentHistory("admin-1", ext.id))[0]).toMatchObject({ from: "Law", to: null });
+  });
+
+  it("an inactive department cannot be newly chosen, but a student who already has it can keep it", async () => {
+    const { d, id } = await bbuStudent();
+    const d2 = await dept("Tourism");
+    await setDepartmentActive("admin-1", d2.id, false);
+    expect(await codeOf(updateStudent("admin-1", id, full(d2.id)))).toBe("DEPARTMENT_INACTIVE");
+    await setDepartmentActive("admin-1", d.id, false);
+    await expect(updateStudent("admin-1", id, full(d.id, { name: "Renamed" }))).resolves.toMatchObject({ name: "Renamed" });
+    expect((await getStudentProfile("admin-1", id))?.department).toMatchObject({ name: "Computer Science", active: false });
+    expect((await listSelectableDepartments("admin-1", d.id)).map((x) => x.name)).toEqual(["Computer Science"]);
+  });
+
+  it("only an administrator can edit, and an administrator's own id is not a student", async () => {
+    const { d, id } = await bbuStudent();
+    await createExternalStudent("stu-1");
+    expect(await codeOf(updateStudent("stu-1", id, full(d.id, { name: "Hacked" })))).toBe("FORBIDDEN");
+    expect(await codeOf(updateStudent("admin-1", "admin-2", { name: "X", email: "x@example.com" }))).toBe("NOT_FOUND");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).name).toBe("Sok Dara");
+    expect(await getStudentProfile("admin-1", "admin-2")).toBeNull();
+  });
+
+  it("a student can read only their own profile (and has no way to change it)", async () => {
+    await createExternalStudent("stu-1");
+    await createExternalStudent("stu-2");
+    expect((await getMyProfile("stu-1"))?.id).toBe("stu-1");
+    expect(await getMyProfile("admin-1")).toBeNull();
+    expect(await codeOf(getStudentProfile("stu-1", "stu-2"))).toBe("FORBIDDEN");
+    expect(await codeOf(updateStudent("stu-1", "stu-1", { name: "Me", email: "stu-1@example.com" }))).toBe("FORBIDDEN");
+  });
+});
+
+describe("the student directory (database-backed)", () => {
+  async function seed() {
+    const cs = await dept("Computer Science");
+    const biz = await dept("Business");
+    const make = (over: Record<string, unknown>) => createStudent("admin-1", over);
+    const a = await make(bbuInput({ name: "Alice Chan", email: "alice@example.com", bbuStudentId: "BBU-010", departmentId: cs.id }));
+    const b = await make(bbuInput({ name: "Bob Sok", email: "bob@example.com", bbuStudentId: "BBU-002", departmentId: biz.id }));
+    const c = await make(extInput({ name: "Carol Vann", email: "carol@example.com" }));
+    const d = await make(extInput({ name: "dave lim", email: "dave@example.com", departmentId: cs.id }));
+    // Suspend Bob directly (the account feature has its own tests).
+    await prisma.user.update({ where: { id: b.id }, data: { accountStatus: "SUSPENDED", suspendedAt: new Date(), suspensionReason: "OTHER" } });
+    return { cs, biz, ids: { a: a.id, b: b.id, c: c.id, d: d.id } };
+  }
+  const q = (raw: Record<string, string>) => parseStudentListQuery(raw);
+  const names = async (raw: Record<string, string>) => (await listStudents("admin-1", q(raw))).rows.map((r) => r.name);
+
+  it("lists students only (never administrators), with the total count", async () => {
+    await seed();
+    const res = await listStudents("admin-1", q({}));
+    expect(res.total).toBe(4);
+    expect(res.rows.map((r) => r.name)).toEqual(["Alice Chan", "Bob Sok", "Carol Vann", "dave lim"]);
+    expect(res.rows[0]).toMatchObject({ studentCode: "BBU-010", studentType: "BBU", departmentName: "Computer Science", accountStatus: "ACTIVE" });
+    expect(JSON.stringify(res)).not.toMatch(/password|hash/i);
+  });
+
+  it("searches by name, student ID and email, ignoring letter case", async () => {
+    await seed();
+    expect(await names({ q: "ALICE" })).toEqual(["Alice Chan"]);
+    expect(await names({ q: "bbu-002" })).toEqual(["Bob Sok"]);
+    expect(await names({ q: "carol@EXAMPLE" })).toEqual(["Carol Vann"]);
+    expect(await names({ q: "ext-" })).toEqual(["Carol Vann", "dave lim"]);
+    expect(await names({ q: "zzz-nothing" })).toEqual([]);
+    expect(await names({ q: "100%_" })).toEqual([]); // wildcard characters are plain text
+  });
+
+  it("filters by type, status and department, and combines them with the search", async () => {
+    const { cs } = await seed();
+    expect(await names({ type: "BBU" })).toEqual(["Alice Chan", "Bob Sok"]);
+    expect(await names({ type: "EXTERNAL" })).toEqual(["Carol Vann", "dave lim"]);
+    expect(await names({ status: "SUSPENDED" })).toEqual(["Bob Sok"]);
+    expect(await names({ department: cs.id })).toEqual(["Alice Chan", "dave lim"]);
+    expect(await names({ department: "none" })).toEqual(["Carol Vann"]);
+    expect(await names({ type: "EXTERNAL", department: cs.id })).toEqual(["dave lim"]);
+    expect(await names({ type: "BBU", status: "ACTIVE", q: "a" })).toEqual(["Alice Chan"]);
+  });
+
+  it("sorts by name, student ID and created date, ascending or descending", async () => {
+    await seed();
+    expect(await names({ sort: "name", dir: "desc" })).toEqual(["dave lim", "Carol Vann", "Bob Sok", "Alice Chan"]);
+    expect(await names({ sort: "studentId" })).toEqual(["Bob Sok", "Alice Chan", "Carol Vann", "dave lim"]); // BBU-002, BBU-010, EXT-...
+    expect(await names({ sort: "created", dir: "desc" })).toEqual(["dave lim", "Carol Vann", "Bob Sok", "Alice Chan"]);
+  });
+
+  it("pages in the database: page size, page count, total, and a page past the end shows the last page", async () => {
+    await seed();
+    const p1 = await listStudents("admin-1", q({ pageSize: "10" }));
+    expect([p1.total, p1.pageCount, p1.page]).toEqual([4, 1, 1]);
+    // Many students: 25 more.
+    for (let i = 0; i < 25; i++) await createStudent("admin-1", extInput({ email: `m${i}@example.com`, name: `Many ${String(i).padStart(2, "0")}` }));
+    const first = await listStudents("admin-1", q({ q: "Many", pageSize: "10" }));
+    expect([first.total, first.pageCount, first.rows.length]).toEqual([25, 3, 10]);
+    const last = await listStudents("admin-1", q({ q: "Many", pageSize: "10", page: "3" }));
+    expect(last.rows.map((r) => r.name)).toEqual(["Many 20", "Many 21", "Many 22", "Many 23", "Many 24"]);
+    const beyond = await listStudents("admin-1", q({ q: "Many", pageSize: "10", page: "99" }));
+    expect(beyond.page).toBe(3);
+    expect(beyond.rows).toHaveLength(5);
+  });
+
+  it("only an administrator can list", async () => {
+    await createExternalStudent("stu-1");
+    expect(await codeOf(listStudents("stu-1", q({})))).toBe("FORBIDDEN");
+  });
+});
+
+describe("the directory's address-bar values", () => {
+  it("fall back to safe defaults for anything unknown", () => {
+    expect(parseStudentListQuery({})).toEqual({ q: "", type: null, status: null, department: null, sort: "name", dir: "asc", page: 1, pageSize: 10 });
+    expect(parseStudentListQuery({ type: "ADMIN", status: "x", sort: "password", dir: "sideways", page: "-4", pageSize: "9999", department: "'; DROP TABLE user;--" })).toEqual({
+      q: "",
+      type: null,
+      status: null,
+      department: null,
+      sort: "name",
+      dir: "asc",
+      page: 1,
+      pageSize: 10,
+    });
+  });
+  it("accept the real values", () => {
+    const id = randomUUID();
+    expect(parseStudentListQuery({ q: " Dara ", type: "BBU", status: "SUSPENDED", department: id, sort: "created", dir: "desc", page: "3", pageSize: "25" })).toEqual({
+      q: "Dara", type: "BBU", status: "SUSPENDED", department: id, sort: "created", dir: "desc", page: 3, pageSize: 25,
+    });
+    expect(parseStudentListQuery({ department: "none" }).department).toBe("none");
+  });
+});
+
+describe("departments", () => {
+  it("are added, renamed, activated and deactivated, never deleted; names are unique ignoring case", async () => {
+    const d = await dept("Computer Science");
+    expect(await codeOf(createDepartment("admin-1", { name: "computer science" }))).toBe("DEPARTMENT_NAME_TAKEN");
+    expect(await codeOf(createDepartment("admin-1", { name: "  " }))).toBe("VALIDATION");
+    const renamed = await renameDepartment("admin-2", d.id, { name: "Information Technology" });
+    expect(renamed.name).toBe("Information Technology");
+    const other = await dept("Business");
+    expect(await codeOf(renameDepartment("admin-1", other.id, { name: "information technology" }))).toBe("DEPARTMENT_NAME_TAKEN");
+    expect((await setDepartmentActive("admin-1", d.id, false)).active).toBe(false);
+    expect((await setDepartmentActive("admin-1", d.id, true)).active).toBe(true);
+    expect(await codeOf(setDepartmentActive("admin-1", randomUUID(), false))).toBe("NOT_FOUND");
+  });
+
+  it("list with student counts and a search; any administrator may manage, a student may not", async () => {
+    const d = await dept("Computer Science");
+    await dept("Business");
+    await createStudent("admin-2", extInput({ departmentId: d.id }));
+    const all = await listDepartments("admin-1");
+    expect(all.map((x) => [x.name, x.studentCount])).toEqual([["Business", 0], ["Computer Science", 1]]);
+    expect((await listDepartments("admin-1", { q: "comp" })).map((x) => x.name)).toEqual(["Computer Science"]);
+    await setDepartmentActive("admin-1", d.id, false);
+    expect((await listDepartments("admin-1", { status: "inactive" })).map((x) => x.name)).toEqual(["Computer Science"]);
+    await createExternalStudent("stu-1");
+    expect(await codeOf(createDepartment("stu-1", { name: "Hack" }))).toBe("FORBIDDEN");
+    expect(await codeOf(listDepartments("stu-1"))).toBe("FORBIDDEN");
+  });
+});
+
+describe("profile photos", () => {
+  // A student who has already replaced the temporary password (a student who has not cannot use the app yet).
+  async function student() {
+    const created = await createStudent("admin-1", extInput({ email: `p${randomUUID().slice(0, 8)}@example.com` }));
+    await prisma.user.update({ where: { id: created.id }, data: { mustChangePassword: false } });
+    return created.id;
+  }
+  const files = () => readdir(photoRoot);
+
+  it("accept JPEG, PNG and WebP up to 5 MB, convert to a 512 x 512 WebP and drop all metadata", async () => {
+    for (const make of [makeJpeg, makePng, makeWebp]) {
+      const out = await processPhoto(await make(900, 600));
+      const meta = await sharp(out).metadata();
+      expect([meta.format, meta.width, meta.height]).toEqual(["webp", 512, 512]);
+      expect(meta.exif).toBeUndefined();
+    }
+  });
+
+  it("refuse other types, animated images, empty files, damaged files and anything over 5 MB", async () => {
+    const code = async (bytes: Uint8Array) => {
+      try {
+        await processPhoto(bytes);
+        return "OK";
+      } catch (e) {
+        return e instanceof StudentError ? (e.fieldErrors?.photo ?? e.code) : "THROWN";
+      }
+    };
+    expect(await code(await makeGif(800, 600))).toBe("photoUnsupported");
+    expect(await code(await makeTiff(800, 600))).toBe("photoUnsupported");
+    expect(await code(SVG_FILE)).toBe("photoUnsupported");
+    expect(await code(await makeAnimatedWebp())).toBe("photoUnsupported");
+    expect(await code(new Uint8Array())).toBe("photoUnreadable");
+    expect(await code(Buffer.from("not an image at all"))).toBe("photoUnreadable");
+    expect(await code(Buffer.alloc(5 * 1024 * 1024 + 1))).toBe("photoTooLarge");
+  });
+
+  it("are stored under a UUID file name, shown only to an administrator or the student themself", async () => {
+    const id = await student();
+    const { photoFile } = await setStudentPhoto("admin-1", id, await makePng(800, 800));
+    expect(isSafePhotoName(photoFile)).toBe(true);
+    expect(existsSync(photoPath(photoFile)!)).toBe(true);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBe(photoFile);
+    expect(await readStudentPhoto("admin-2", id)).not.toBeNull();
+    expect(await readStudentPhoto(id, id)).not.toBeNull();
+    const other = await student();
+    expect(await readStudentPhoto(other, id)).toBeNull(); // another student: nothing
+    expect(await readStudentPhoto("ghost", id)).toBeNull();
+    // A suspended student sees nothing at all.
+    await prisma.user.update({ where: { id }, data: { accountStatus: "SUSPENDED", suspendedAt: new Date(), suspensionReason: "OTHER" } });
+    expect(await readStudentPhoto(id, id)).toBeNull();
+  });
+
+  it("replacing: the new file is saved, the database updated, and only then the old file deleted", async () => {
+    const id = await student();
+    const first = (await setStudentPhoto("admin-1", id, await makePng(600, 600))).photoFile;
+    const second = (await setStudentPhoto("admin-1", id, await makeJpeg(700, 500))).photoFile;
+    expect(second).not.toBe(first);
+    expect(existsSync(photoPath(first)!)).toBe(false);
+    expect(existsSync(photoPath(second)!)).toBe(true);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBe(second);
+  });
+
+  it("if the database update fails the old photo is kept and the new file is not left behind", async () => {
+    const id = await student();
+    const old = (await setStudentPhoto("admin-1", id, await makePng(600, 600))).photoFile;
+    const before = (await files()).sort();
+    vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("database down"));
+    await expect(setStudentPhoto("admin-1", id, await makeJpeg(700, 500))).rejects.toThrow("database down");
+    expect((await files()).sort()).toEqual(before);
+    expect(existsSync(photoPath(old)!)).toBe(true);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBe(old);
+  });
+
+  it("removing deletes the file and the initials avatar shows again; removing twice is harmless", async () => {
+    const id = await student();
+    const { photoFile } = await setStudentPhoto("admin-1", id, await makePng(600, 600));
+    await removeStudentPhoto("admin-1", id);
+    expect(existsSync(photoPath(photoFile)!)).toBe(false);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBeNull();
+    await expect(removeStudentPhoto("admin-1", id)).resolves.toBeUndefined();
+  });
+
+  it("only an administrator can change a photo, and an administrator's id is not a student", async () => {
+    const id = await student();
+    await createExternalStudent("stu-1");
+    expect(await codeOf(setStudentPhoto("stu-1", id, await makePng(600, 600)))).toBe("FORBIDDEN");
+    expect(await codeOf(setStudentPhoto("admin-1", "admin-2", await makePng(600, 600)))).toBe("NOT_FOUND");
+    expect(await codeOf(removeStudentPhoto("stu-1", id))).toBe("FORBIDDEN");
+  });
+
+  it("file names that could escape the photo folder are never used", () => {
+    for (const bad of ["../secret.webp", "..\\secret.webp", "/etc/passwd", "a.webp", "3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11.png", "3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11.webp/../x", "", "3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11.webp\n"]) {
+      expect(isSafePhotoName(bad), bad).toBe(false);
+      expect(photoPath(bad), bad).toBeNull();
+    }
+  });
+});
+
+describe("searching treats % and _ as ordinary characters", () => {
+  it("in the student directory", async () => {
+    await createStudent("admin-1", extInput({ name: "100% Real", email: "real@example.com" }));
+    await createStudent("admin-1", extInput({ name: "Plain Name", email: "plain@example.com" }));
+    const names = async (text: string) => (await listStudents("admin-1", parseStudentListQuery({ q: text }))).rows.map((r) => r.name);
+    expect(await names("100%")).toEqual(["100% Real"]);
+    expect(await names("%")).toEqual(["100% Real"]);
+    expect(await names("_")).toEqual([]);
+    expect(await names("pl_in")).toEqual([]);
+    expect(await names("plain")).toEqual(["Plain Name"]);
+  });
+
+  it("in the department list", async () => {
+    await dept("Arts_and_Design");
+    await dept("Law");
+    expect((await listDepartments("admin-1", { q: "%" })).map((d) => d.name)).toEqual([]);
+    expect((await listDepartments("admin-1", { q: "_" })).map((d) => d.name)).toEqual(["Arts_and_Design"]);
+    expect((await listDepartments("admin-1", { q: "arts_and" })).map((d) => d.name)).toEqual(["Arts_and_Design"]);
+    expect((await listDepartments("admin-1", { q: "Law" })).map((d) => d.name)).toEqual(["Law"]);
+  });
+});

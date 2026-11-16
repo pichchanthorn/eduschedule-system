@@ -163,6 +163,8 @@ describe("every registration error code travels unchanged to the caller", () => 
     SECTION_FULL: true,
     REGISTRATION_NOT_ACTIVE: true,
     CANCELLATION_CLOSED: true,
+    STUDENT_SUSPENDED: true,
+    SAME_SECTION: true,
     BUSY: true,
     UNKNOWN: true,
   };

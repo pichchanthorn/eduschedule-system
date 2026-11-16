@@ -15,10 +15,12 @@ import { RegistrationError } from "./errors";
 export async function assertStudent(actorId: string): Promise<void> {
   const actor = await prisma.user.findUnique({
     where: { id: actorId },
-    select: { role: true, mustChangePassword: true },
+    select: { role: true, mustChangePassword: true, accountStatus: true },
   });
   // A missing user, an administrator, or a student who has not yet replaced a temporary password.
   if (!actor || !selfRegistrationEligibility(actor).eligible) {
     throw new RegistrationError("FORBIDDEN");
   }
+  // A suspended student can do nothing here (their sessions are revoked too; this is the check behind that one).
+  if (actor.accountStatus === "SUSPENDED") throw new RegistrationError("STUDENT_SUSPENDED");
 }

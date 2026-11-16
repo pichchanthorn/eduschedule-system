@@ -53,6 +53,22 @@ export async function withSectionLock<T>(
   options: LockOptions,
   work: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
+  return withSectionsLock([sectionId], options, work);
+}
+
+/**
+ * Like {@link withSectionLock}, for a change that involves more than one section (moving a student from one section
+ * to another). The section rows are locked ONE AT A TIME in a fixed order (sorted by id), so two moves in opposite
+ * directions (A to B and B to A) take the locks in the same order and cannot deadlock. Every other path locks a
+ * single section, so it can never be part of a cycle with this one. Duplicate ids are locked once.
+ */
+export async function withSectionsLock<T>(
+  sectionIds: readonly string[],
+  options: LockOptions,
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  const ordered = [...new Set(sectionIds)].sort();
+  if (ordered.length === 0) throw new RangeError("at least one section is required");
   const lockMs = integerInRange(options.lockTimeoutMs ?? DEFAULT_LOCK_TIMEOUT_MS, 1, 60_000, "lockTimeoutMs");
   const maxWait = integerInRange(options.transactionMaxWaitMs ?? DEFAULT_TX_MAX_WAIT_MS, 1, 120_000, "transactionMaxWaitMs");
   const timeout = integerInRange(options.transactionTimeoutMs ?? DEFAULT_TX_TIMEOUT_MS, 1, 120_000, "transactionTimeoutMs");
@@ -61,8 +77,10 @@ export async function withSectionLock<T>(
     return await prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT set_config('lock_timeout', ${`${lockMs}ms`}, true)`;
-        const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "section" WHERE "id" = ${sectionId} FOR UPDATE`;
-        if (locked.length === 0) throw new RegistrationError("NOT_FOUND");
+        for (const sectionId of ordered) {
+          const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "section" WHERE "id" = ${sectionId} FOR UPDATE`;
+          if (locked.length === 0) throw new RegistrationError("NOT_FOUND");
+        }
         return await work(tx);
       },
       { maxWait, timeout },

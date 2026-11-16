@@ -3,6 +3,7 @@ import { canTransition, editableSectionFields, sourcesFor, type SectionField, ty
 import { isCapacityChangeAllowed, systemClock, type Clock } from "@/domain/registration";
 import { Prisma } from "@/generated/prisma/client";
 import { RegistrationError } from "@/features/registration/errors";
+import { recordSectionCancelled } from "@/features/registration/events";
 import { withSectionLock, type LockOptions } from "@/features/registration/locking";
 import { fieldErrorsOf } from "@/lib/action-errors";
 import { prisma } from "@/server/db";
@@ -272,10 +273,29 @@ export async function cancelSection(
     if (!canTransition(current.status, "CANCELLED")) throw new CatalogError("INVALID_TRANSITION");
 
     const section = await tx.section.update({ where: { id }, data: { status: "CANCELLED" }, select: sectionSelect });
+    // The students who are about to lose their seat, so each can be told (read under the lock: nobody can join now).
+    const affected = await tx.registration.findMany({ where: { sectionId: id, status: "ACTIVE" }, select: { id: true, studentId: true } });
     // One statement: every row gets the same reason, canceller and time.
     await tx.registration.updateMany({
       where: { sectionId: id, status: "ACTIVE" },
       data: { status: "CANCELLED", cancelledAt: now, cancelledById: actorId, cancelReason: "SECTION_CANCELLED" },
+    });
+    // The student record and notification are saved in the same transaction as the cancellation itself.
+    await recordSectionCancelled(tx, {
+      actorId,
+      at: now,
+      entries: affected.map((row) => ({
+        studentId: row.studentId,
+        facts: {
+          registrationId: row.id,
+          sectionId: id,
+          courseCode: section.course.code,
+          courseTitleEn: section.course.titleEn,
+          courseTitleKm: section.course.titleKm,
+          sectionCode: section.sectionCode,
+          termCode: section.term.code,
+        },
+      })),
     });
     return toDto(section);
   });

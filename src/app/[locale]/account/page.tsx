@@ -24,6 +24,8 @@ import { cambodiaMomentFormat } from "@/domain/timezone";
 import { groupSectionsByTerm, sectionAvailability, termWindowState } from "@/features/registration/browse";
 import { OverviewStat } from "@/features/registration/components/overview-stat";
 import { listBrowsableSections, listMyRegistrations } from "@/features/registration/registrations";
+import { MyProfileCard } from "@/features/students/components/my-profile-card";
+import { getMyProfile } from "@/features/students/students";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { requireUser, type CurrentUser } from "@/server/session";
@@ -121,7 +123,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
   const format = await getFormatter();
 
   const now = systemClock();
-  const [registrations, sections] = await Promise.all([listMyRegistrations(user.id), listBrowsableSections(user.id)]);
+  const [registrations, sections, profile] = await Promise.all([listMyRegistrations(user.id), listBrowsableSections(user.id), getMyProfile(user.id)]);
 
   const active = registrations.filter((r) => r.status === "ACTIVE");
   // "Available" is the browse page's own answer: the window is open, there is a seat, and the student is not already in.
@@ -237,6 +239,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
         </div>
 
         <div className="min-w-0 space-y-6">
+          {profile ? <MyProfileCard profile={profile} locale={locale} /> : null}
           <Card className="student-card student-rise rounded-2xl border-border/60" style={{ "--i": 3 } as CSSProperties}>
             <CardHeader>
               <CardTitle>

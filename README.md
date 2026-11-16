@@ -20,6 +20,11 @@ sections yet, and there are no rooms, instructors, timetables, conflict checks o
     **draft** and can be **published** or **cancelled**; a published section can still be **cancelled**. Cancelled is final, and there is no unpublish.
     A draft can change every field; a published section can change its **capacity only** (course, term and section code are locked);
     a cancelled section is read-only. Publishing and cancelling each ask for a second, explicit confirmation. The list can be filtered by term.
+- **Student management** (administrators only): a student directory with search, filters and paging, student profiles, department management,
+  registration management (add, cancel, change section), password reset, suspend and reactivate (with a bilingual email that retries and
+  is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center.
+  See [docs/student-management.md](docs/student-management.md) for how it works, the settings it needs (email, scheduler, photo
+  storage), backups and deployment notes.
 - Khmer and English. Khmer is the default language for every visitor (the Project Owner's decision); the Khmer wording is a draft
   awaiting native-speaker review.
 - Rate limiting on sign-in, sign-up and change-password (see [Rate limiting](#rate-limiting)).
@@ -182,6 +187,9 @@ administrator terminal).
 | `TRUSTED_PROXY_HEADER` | A header your platform **sets and overwrites** with the real client IP (single value). Used only for per-IP rate limits. **Unset by default.** See [Rate limiting](#rate-limiting). |
 | `TRUSTED_PROXY_HOPS` | How many of **your own** proxies append to `x-forwarded-for`; the Nth entry from the right is used. **Unset by default.** Set at most one of the two settings; setting both stops the app at startup. |
 | `BBU_STUDENT_ID_PATTERN` | Regular expression a BBU student ID must match **in full** (do not write `^` or `$`). **Unset by default: no BBU ID format is assumed** until the Project Owner confirms the real format. An invalid expression stops the app at startup. |
+| `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`, `SUPPORT_CONTACT` | Sending the suspension email. **Unset by default: nothing is sent and each attempt is recorded as failed**, never as sent. See [docs/student-management.md](docs/student-management.md). |
+| `JOBS_SECRET` | At least 32 characters. Turns on `POST /api/jobs/run` for a scheduler (retry emails, publish and expire announcements, remove notifications older than 90 days). **Unset by default: the endpoint is off.** |
+| `STUDENT_PHOTO_DIR` | Where student profile photos are stored. Default `./storage/student-photos`. **Must be persistent storage in production** and part of the backups. |
 
 Khmer is the default language for **all** visitors, regardless of browser language. English is always one click away
 (language switcher, or `/en/...` URLs). Configured in `src/i18n/routing.ts`.

@@ -8,9 +8,6 @@ import { cn } from "@/lib/utils";
 import { ADMIN_NAV_GROUPS, activeAdminNavKey } from "./admin-nav-items";
 import { SignOutButton } from "./sign-out-button";
 
-// Literal class names (so Tailwind finds them): on a phone each group takes as much of the tab bar as it has items.
-const GROW: Record<number, string> = { 1: "grow-[1]", 3: "grow-[3]" };
-
 const ITEM_CLASS =
   "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-11 md:flex-row md:gap-3 md:px-2 md:py-2 md:text-sm lg:justify-start lg:px-3 lg:text-start";
 
@@ -33,15 +30,15 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
     <nav
       aria-label={t("label")}
       data-testid="admin-nav"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-10px_rgb(15_23_42/0.25)] md:sticky md:inset-auto md:top-0 md:h-dvh md:w-[4.75rem] md:shrink-0 md:flex-col md:self-start md:border-e md:border-t-0 md:px-3 md:py-5 md:shadow-none lg:w-64 lg:px-4"
+      className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-border bg-card px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-10px_rgb(15_23_42/0.25)] md:sticky md:inset-auto md:top-0 md:h-dvh md:w-[4.75rem] md:shrink-0 md:flex-col md:self-start md:border-e md:border-t-0 md:px-3 md:py-5 md:shadow-none lg:w-64 lg:px-4"
     >
       {brand ? <div className="hidden min-w-0 lg:mb-6 lg:flex">{brand}</div> : null}
 
-      <div className="flex w-full min-w-0 md:flex-1 md:flex-col md:gap-4">
+      <div className="flex min-w-full md:w-full md:min-w-0 md:flex-1 md:flex-col md:gap-4">
         {ADMIN_NAV_GROUPS.map((group) => {
           const headingId = `${idPrefix}-${group.key}`;
           return (
-            <div key={group.key} className={cn("min-w-0 basis-0 md:grow-0 md:basis-auto", GROW[group.items.length])}>
+            <div key={group.key} className="shrink-0 grow md:min-w-0 md:shrink md:grow-0 md:basis-auto">
               {/* The group's name shows on desktop only, but it always names the list for screen readers. */}
               <p id={headingId} className="hidden px-3 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase lg:block">
                 {t(`groups.${group.key}`)}
@@ -50,7 +47,7 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
                 {group.items.map(({ key, href, icon: Icon }) => {
                   const isCurrent = key === current;
                   return (
-                    <li key={key} className="min-w-0 flex-1 md:flex-none">
+                    <li key={key} className="min-w-[4.5rem] flex-1 md:min-w-0 md:flex-none">
                       <Link
                         href={href}
                         title={t(`items.${key}`)}

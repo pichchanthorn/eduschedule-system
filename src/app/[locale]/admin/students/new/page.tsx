@@ -1,34 +1,27 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ProvisionStudentForm } from "@/features/auth/components/provision-student-form";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
+import { listSelectableDepartments } from "@/features/students/departments";
+import { StudentForm } from "@/features/students/components/student-form";
 import { requireAdmin } from "@/server/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "provision" });
-  return { title: t("title") };
+  const t = await getTranslations({ locale, namespace: "students.form" });
+  return { title: t("createTitle") };
 }
 
-export default async function ProvisionStudentPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function NewStudentPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireAdmin();
-  const t = await getTranslations("provision");
+  const admin = await requireAdmin();
+  const t = await getTranslations("students.form");
+  const departments = await listSelectableDepartments(admin.id);
 
   return (
-    <div className="mx-auto w-full max-w-xl">
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1>{t("title")}</h1>
-          </CardTitle>
-          <CardDescription>{t("description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ProvisionStudentForm />
-        </CardContent>
-      </Card>
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <AdminPageHeader title={t("createTitle")} description={t("createDescription")} />
+      <StudentForm departments={departments} />
     </div>
   );
 }
