@@ -9,7 +9,7 @@ import { retryEmailAction } from "../actions";
 import { useErrorText } from "./use-error-text";
 
 /**
- * Retries a suspension email whose automatic attempts are used up. Any administrator may use it. The server refuses a
+ * Retries an email (a suspension or a password-reset notice) whose automatic attempts are used up. Any administrator may use it. The server refuses a
  * retry that comes within a minute of the last attempt, and never sends the same attempt twice, so a double click is safe.
  */
 export function EmailRetryButton({ deliveryId }: { deliveryId: string }) {

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { compileStudentIdPattern } from "@/domain/student-id";
+import { EMAIL_PROVIDERS, validateEmailConfig } from "@/server/email/config";
 import { parseProxyTrust } from "@/server/rate-limit/client-ip";
 
 const envSchema = z.object({
@@ -32,17 +33,18 @@ const envSchema = z.object({
         return false;
       }
     }, "BBU_STUDENT_ID_PATTERN must be a valid regular expression"),
-  // Optional. How emails (such as the suspension notice) are sent. "none" (the default) sends nothing and says so
-  // honestly: such emails are recorded as failed, never as sent. "resend" uses the Resend HTTP API.
+  // How security emails (the suspension notice, the password-reset notice) are sent. "resend" uses the Resend HTTP API.
+  // "none" sends nothing, and says so: such emails are recorded as failed, never as sent. Left unset it behaves as "none"
+  // in development, but production must choose on purpose (see validateEmailConfig). Undefined means "not set".
   EMAIL_PROVIDER: z
     .string()
     .optional()
-    .transform((v) => (v && v.trim() !== "" ? v.trim().toLowerCase() : "none"))
-    .pipe(z.enum(["none", "resend"], { error: 'EMAIL_PROVIDER must be "none" or "resend"' })),
+    .transform((v) => (v && v.trim() !== "" ? v.trim().toLowerCase() : undefined))
+    .pipe(z.enum(EMAIL_PROVIDERS, { error: 'EMAIL_PROVIDER must be "none" or "resend"' }).optional()),
   // The sender address, for example: EduSchedule <no-reply@your-domain.example>. Required by the "resend" provider.
   EMAIL_FROM: z.string().optional().transform((v) => v?.trim() || undefined),
   RESEND_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
-  // The contact text printed in the suspension email (an address, a phone number, an office). Optional.
+  // The contact text printed in the emails (an address, a phone number, an office). Required by the "resend" provider.
   SUPPORT_CONTACT: z.string().optional().transform((v) => v?.trim() || undefined),
   // Optional. A secret of at least 32 characters that lets a scheduler call POST /api/jobs/run. Unset = the endpoint is off.
   JOBS_SECRET: z
@@ -56,19 +58,39 @@ export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | undefined;
 
+/**
+ * Reads and validates a set of settings (the process environment in production, any object in a test). Throws one readable
+ * error naming every problem. The error never contains a value, only the name of a setting and what is wrong with it.
+ */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const parsed = envSchema.safeParse(source);
+  const problems: string[] = parsed.success ? [] : parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  if (parsed.success) {
+    // The email settings depend on each other and on where the server runs, so they are checked together.
+    for (const problem of validateEmailConfig({
+      provider: parsed.data.EMAIL_PROVIDER,
+      from: parsed.data.EMAIL_FROM,
+      apiKey: parsed.data.RESEND_API_KEY,
+      supportContact: parsed.data.SUPPORT_CONTACT,
+      production: source.NODE_ENV === "production",
+      building: source.NEXT_PHASE === "phase-production-build",
+    })) {
+      problems.push(`${problem.setting}: ${problem.message}`);
+    }
+  }
+  if (!parsed.success || problems.length > 0) throw new Error(`Invalid environment configuration: ${problems.join("; ")}`);
+  return parsed.data;
+}
+
 /** Validated server environment. Throws a readable error if anything is missing. */
 export function getEnv(): Env {
   if (cached) return cached;
-  const parsed = envSchema.safeParse(process.env);
-  if (!parsed.success) {
-    const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-    throw new Error(`Invalid environment configuration: ${problems}`);
-  }
+  const env = parseEnv(process.env);
   try {
-    parseProxyTrust({ header: parsed.data.TRUSTED_PROXY_HEADER, hops: parsed.data.TRUSTED_PROXY_HOPS });
+    parseProxyTrust({ header: env.TRUSTED_PROXY_HEADER, hops: env.TRUSTED_PROXY_HOPS });
   } catch (error) {
     throw new Error(`Invalid environment configuration: ${error instanceof Error ? error.message : "proxy trust"}`);
   }
-  cached = parsed.data;
+  cached = env;
   return cached;
 }

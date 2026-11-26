@@ -27,6 +27,7 @@ const COLUMN = { reason: "hidden lg:table-cell", admin: "hidden xl:table-cell" }
 export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; showStudent: boolean }) {
   const t = useTranslations("activityLog");
   const ts = useTranslations("students");
+  const te = useTranslations("students.email");
   const locale = useLocale();
   const format = useFormatter();
 
@@ -95,7 +96,9 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
               {t(`types.${row.type}`)}
               <span className="mt-0.5 block text-xs font-normal text-muted-foreground max-md:hidden lg:hidden">{row.reason ? reasonText(row.reason) : null}</span>
               {row.email ? (
-                <span className="mt-1 flex flex-wrap items-center gap-2 font-normal">
+                // Which email this record sent (a suspension notice or a password-reset notice), and how it is doing.
+                <span className="mt-1 flex flex-wrap items-center gap-2 font-normal" data-testid="activity-email">
+                  <span className="text-xs text-muted-foreground">{te("inActivity", { kind: te(`kinds.${row.type === "ACCOUNT_SUSPENDED" || row.type === "PASSWORD_RESET" ? row.type : "UNKNOWN"}`) })}</span>
                   <EmailStatusBadge status={row.email.status} />
                 </span>
               ) : null}

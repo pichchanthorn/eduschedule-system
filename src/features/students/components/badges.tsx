@@ -14,7 +14,7 @@ export function StudentTypeBadge({ type }: { type: "BBU" | "EXTERNAL" | null }) 
 
 const EMAIL_VARIANT = { PENDING: "secondary", SENDING: "info", RETRYING: "warning", SENT: "success", FAILED: "destructive" } as const;
 
-/** How a suspension email is doing. Never "sent" unless it really was. */
+/** How an email (a suspension or a password-reset notice) is doing. Never "sent" unless it really was. */
 export function EmailStatusBadge({ status }: { status: keyof typeof EMAIL_VARIANT }) {
   const t = useTranslations("students.email.status");
   return <Badge variant={EMAIL_VARIANT[status]}>{t(status)}</Badge>;

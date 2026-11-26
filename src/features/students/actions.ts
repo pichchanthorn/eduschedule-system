@@ -12,6 +12,17 @@ import { createStudent, updateStudent, type CreatedStudent, type StudentProfileD
 // The server actions of student management. Each one is a thin shell: the session check and the typed reply come from
 // runAsAdmin, and everything that matters (authorization in the database, validation, the rules) is in the data functions.
 
+/** The first attempt at a queued email, made after the reply has been sent. Logs only the error's type, never a message. */
+function sendFirstAttemptAfterReply(deliveryId: string, failureLabel: string): void {
+  after(async () => {
+    try {
+      await attemptDelivery(deliveryId);
+    } catch (error) {
+      console.error(failureLabel, error instanceof Error ? error.name : "unknown");
+    }
+  });
+}
+
 /** Creates a student. The temporary password in the reply is shown once and is not kept anywhere on the server. */
 export async function createStudentAction(input: unknown): Promise<ActionResult<CreatedStudent>> {
   return runAsAdmin("createStudentAction", (actorId) => createStudent(actorId, input));
@@ -21,8 +32,17 @@ export async function updateStudentAction(studentId: unknown, input: unknown): P
   return runAsAdmin("updateStudentAction", (actorId) => updateStudent(actorId, entityId(studentId), input));
 }
 
+/**
+ * Resets a student's password. The notice email is queued with the reset and sent AFTER the reply (the first attempt), like the
+ * suspension email: a slow or failing email service can never delay or undo the reset. Only the temporary password and the
+ * session count go back to the browser; the email's id stays on the server, and the email holds no password.
+ */
 export async function resetPasswordAction(studentId: unknown): Promise<ActionResult<PasswordResetResult>> {
-  return runAsAdmin("resetPasswordAction", (actorId) => resetStudentPassword(actorId, entityId(studentId)));
+  const result = await runAsAdmin("resetPasswordAction", (actorId) => resetStudentPassword(actorId, entityId(studentId)));
+  if (!result.ok) return result;
+  const { emailDeliveryId, temporaryPassword, sessionsRevoked } = result.data;
+  sendFirstAttemptAfterReply(emailDeliveryId, "first password-reset email attempt failed");
+  return { ok: true, data: { temporaryPassword, sessionsRevoked } };
 }
 
 /**
@@ -33,13 +53,7 @@ export async function suspendStudentAction(studentId: unknown, input: unknown): 
   const result = await runAsAdmin("suspendStudentAction", (actorId) => suspendStudent(actorId, entityId(studentId), input));
   if (!result.ok) return result;
   const { emailDeliveryId, suspendedAt } = result.data;
-  after(async () => {
-    try {
-      await attemptDelivery(emailDeliveryId);
-    } catch (error) {
-      console.error("first suspension email attempt failed", error instanceof Error ? error.name : "unknown");
-    }
-  });
+  sendFirstAttemptAfterReply(emailDeliveryId, "first suspension email attempt failed");
   return { ok: true, data: { suspendedAt } };
 }
 

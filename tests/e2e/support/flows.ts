@@ -58,6 +58,27 @@ export async function db<T>(work: (client: pg.Client) => Promise<T>): Promise<T>
   }
 }
 
+/**
+ * Changes data in the E2E database, for a test that needs a state it cannot reach in real time (an email whose automatic
+ * attempts are used up, a last attempt a minute ago). Same guards as `db`: the name must end in "_e2e" and the SERVER must
+ * report it; this is never used on another database, and only by tests that say why.
+ */
+export async function dbWrite(sql: string, params: unknown[] = []): Promise<void> {
+  const url = process.env.E2E_DATABASE_URL;
+  if (!url) throw new Error("E2E_DATABASE_URL is not set.");
+  const name = new URL(url).pathname.replace(/^\//, "");
+  if (!name.endsWith("_e2e")) throw new Error(`Refusing to write to "${name}": the name must end in "_e2e".`);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ n: string }>("SELECT current_database() AS n");
+    if (rows[0]?.n !== name) throw new Error(`Refusing to continue: the server reports "${rows[0]?.n}", not "${name}".`);
+    await client.query(sql, params);
+  } finally {
+    await client.end();
+  }
+}
+
 export async function userByEmail(email: string) {
   return db(async (c) => {
     const { rows } = await c.query(
