@@ -27,20 +27,13 @@ A suspended account:
 - cannot register, cancel for itself, or have a section change (an administrator may still cancel a registration);
 - keeps its registrations and seat counts untouched.
 
-### The suspension email
+### Emails
 
-The email is bilingual (Khmer and English) and carries the student's name, student ID, status, reason, date and time (Cambodia time) and the contact text. It never contains a password or the administrator's private note.
+A suspension and a password reset each queue a bilingual (Khmer and English) email to the student, in the same transaction, and send it after the reply, so a failure to send never blocks or undoes either. The suspension email carries the student's name, ID, status, reason, date and time (Cambodia time) and the contact; the password-reset email says the password was reset and the devices were signed out. **Neither contains a password, a token or the administrator's private note.** Attempts: now, one minute after the first failure, five minutes after the second; then **Failed**, and any administrator can press **Retry sending** (at least a minute apart). Every attempt is recorded and shown on the student's Security and Activity tabs.
 
-It is queued in the same transaction as the suspension, then sent after the reply, so a failure to send never blocks or undoes a suspension. Attempts: now, one minute after the first failure, five minutes after the second. After the third failure the status is **Failed** and any administrator can press **Retry sending** (unlimited, at least a minute apart; an atomic claim means two clicks never send twice). Every attempt is recorded and shown (Pending, Sending, Retrying, Sent, Failed) on the student's Security tab and in the Activity tab. The system never reports an email as sent unless the provider accepted it.
+With `EMAIL_PROVIDER=none` (or unset in development) nothing is sent: every email is recorded as **Failed**, the Security tab shows a warning, and the server logs one at start-up. Production must choose `resend` or `none` explicitly.
 
-**There is no email service built in.** With `EMAIL_PROVIDER` unset (or `none`) every attempt honestly fails with "Email sending is not set up on the server". To send real email, set:
-
-| Variable | Meaning |
-| --- | --- |
-| `EMAIL_PROVIDER` | `none` (default) or `resend` |
-| `EMAIL_FROM` | Sender, for example `EduSchedule <no-reply@your-domain.example>` |
-| `RESEND_API_KEY` | API key of the Resend account |
-| `SUPPORT_CONTACT` | Contact text printed in the email (an address, a phone, an office) |
+**Setting up Resend, the settings, the scheduler and troubleshooting are in [email.md](email.md).**
 
 ## The scheduler (required for retries, scheduled announcements and clean-up)
 
@@ -51,7 +44,7 @@ POST /api/jobs/run
 Authorization: Bearer <JOBS_SECRET>
 ```
 
-It publishes announcements that are due, archives announcements that expired, retries emails that are due and removes notifications older than 90 days (only the notification table is touched: never registrations, the activity log, emails or announcements). Every step takes a lock or an atomic claim first, so calling it more often, or twice at once, is safe. With `JOBS_SECRET` unset the endpoint answers 404. Without a scheduler: scheduled announcements are not published, email retries after the first attempt do not happen, and old notifications are not removed (they are still hidden after 90 days).
+It publishes announcements that are due, archives announcements that expired, retries emails that are due (see [email.md](email.md)) and removes notifications older than 90 days (only the notification table is touched: never registrations, the activity log, emails or announcements). Every step takes a lock or an atomic claim first, so calling it more often, or twice at once, is safe. With `JOBS_SECRET` unset the endpoint answers 404. Without a scheduler: scheduled announcements are not published, email retries after the first attempt do not happen, and old notifications are not removed (they are still hidden after 90 days).
 
 ## Profile photos
 

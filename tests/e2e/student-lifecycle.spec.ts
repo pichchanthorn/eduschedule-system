@@ -351,7 +351,7 @@ test("admin suspends a student with a reason: the student is locked out at once 
   await expect(main).toContainText(NOTE);
   await expect(admin.getByTestId("active-sessions")).toHaveText("0");
   const emails = admin.getByTestId("email-deliveries");
-  await expect(emails).toContainText("Suspension notice");
+  await expect(emails).toContainText("Account suspended");
   await expect(emails).toContainText(sokha.email);
   await expect(emails).not.toContainText(/\bSent\b/); // no email service is configured here: it must never claim success
   await shot(admin, "66-suspended-security");

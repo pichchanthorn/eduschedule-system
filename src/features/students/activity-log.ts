@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { escapeLike } from "@/lib/like";
 import { prisma } from "@/server/db";
+import { safeErrorCodeOrNull } from "@/server/email/errors";
 import {
   ACTION_TEXT,
   CSV_BOM,
@@ -70,7 +71,8 @@ function toDto(row: Row): ActivityRowDto {
     items: activityDetailItems(row.type, details),
     actor: row.actor,
     student: row.student,
-    email: row.email,
+    // Only an allowed error code reaches a screen or a file, whatever is stored.
+    email: row.email ? { ...row.email, lastError: safeErrorCodeOrNull(row.email.lastError) } : null,
   };
 }
 

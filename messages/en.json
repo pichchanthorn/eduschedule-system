@@ -729,10 +729,11 @@
     },
     "email": {
       "title": "Emails to this student",
-      "explain": "When an account is suspended, an email tells the student. It is tried up to three times by itself; after that an administrator can retry it.",
+      "explain": "When an account is suspended or a password is reset, an email tells the student. It is tried up to three times by itself; after that an administrator can retry it.",
       "none": "No email has been sent to this student.",
       "kinds": {
-        "ACCOUNT_SUSPENDED": "Suspension notice",
+        "ACCOUNT_SUSPENDED": "Account suspended",
+        "PASSWORD_RESET": "Password reset",
         "UNKNOWN": "Email"
       },
       "status": {
@@ -757,7 +758,18 @@
         "ERROR": "The email could not be sent",
         "NETWORK": "The email service could not be reached",
         "TIMEOUT": "The email service did not answer in time",
-        "INTERRUPTED": "The attempt was interrupted"
+        "INTERRUPTED": "The attempt was interrupted",
+        "HTTP": "The email service answered with an error (HTTP {status})",
+        "INVALID_PAYLOAD": "The email content could not be read",
+        "INVALID_RECIPIENT": "The recipient's email address is not valid"
+      },
+      "lastAttempt": "Last attempt: {date}",
+      "notAttempted": "Not tried yet.",
+      "inActivity": "Email: {kind}",
+      "off": {
+        "title": "Email sending is turned off",
+        "onPurpose": "This server is set not to send email (EMAIL_PROVIDER=none), so students will not receive these emails. They are recorded as Failed. Suspending an account and resetting a password still work as usual.",
+        "notSet": "Email is not set up on this server (EMAIL_PROVIDER is not set), so students will not receive these emails. They are recorded as Failed. Suspending an account and resetting a password still work as usual."
       }
     },
     "registrations": {

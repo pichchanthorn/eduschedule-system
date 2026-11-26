@@ -25,6 +25,7 @@ import { listEmailDeliveries } from "@/features/students/email-delivery";
 import { getStudentProfile, listDepartmentHistory } from "@/features/students/students";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { getEmailStatus } from "@/server/email/status";
 import { requireAdmin } from "@/server/session";
 
 const TABS = ["overview", "personal", "academic", "registrations", "security", "activity"] as const;
@@ -251,6 +252,10 @@ async function SecurityTab({ studentId, adminId, profile, moment }: { studentId:
   const tr = await getTranslations("students.reasons.suspend");
   const [security, deliveries] = await Promise.all([getStudentSecurity(adminId, studentId), listEmailDeliveries(adminId, studentId)]);
   const suspended = profile.accountStatus === "SUSPENDED";
+  // Whether this server can send email at all (see getEmailStatus): when it cannot, the emails below are Failed, and the page says why.
+  const emailStatus = getEmailStatus();
+  // A failure is always one of a few safe codes (see safeErrorCode); an HTTP status is shown as a sentence with its number.
+  const errorText = (code: string) => (code.startsWith("HTTP_") ? te("errors.HTTP", { status: code.slice(5) }) : te.has(`errors.${code}` as never) ? te(`errors.${code}` as never) : te("errors.ERROR"));
 
   return (
     <div className="space-y-6">
@@ -289,6 +294,12 @@ async function SecurityTab({ studentId, adminId, profile, moment }: { studentId:
           {te("title")}
         </h2>
         <p className="text-sm text-muted-foreground">{te("explain")}</p>
+        {emailStatus.issue ? (
+          <Alert variant="warning" data-testid="email-off-banner" data-issue={emailStatus.issue}>
+            <AlertTitle>{te("off.title")}</AlertTitle>
+            <AlertDescription>{emailStatus.issue === "DISABLED_ON_PURPOSE" ? te("off.onPurpose") : te("off.notSet")}</AlertDescription>
+          </Alert>
+        ) : null}
         {deliveries.length === 0 ? (
           <p className="rounded-lg border bg-card px-4 py-6 text-center text-muted-foreground" data-testid="no-emails">
             {te("none")}
@@ -299,7 +310,7 @@ async function SecurityTab({ studentId, adminId, profile, moment }: { studentId:
               <li key={d.id} className="space-y-3 rounded-lg border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{te(`kinds.${d.kind === "ACCOUNT_SUSPENDED" ? "ACCOUNT_SUSPENDED" : "UNKNOWN"}`)}</span>
+                    <span className="font-medium" data-testid="email-kind">{te(`kinds.${d.kind}`)}</span>
                     <EmailStatusBadge status={d.status} />
                     <span className="text-sm text-muted-foreground">{te("attempts", { count: d.attempts })}</span>
                   </div>
@@ -308,11 +319,14 @@ async function SecurityTab({ studentId, adminId, profile, moment }: { studentId:
                 <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                   {te("to")}: {d.toEmail}
                 </p>
+                <p className="text-sm text-muted-foreground" data-testid="email-last-attempt">
+                  {d.lastAttemptAt ? te("lastAttempt", { date: moment(d.lastAttemptAt) }) : te("notAttempted")}
+                </p>
                 {d.status === "RETRYING" && d.nextAttemptAt ? <p className="text-sm">{te("nextAttempt", { date: moment(d.nextAttemptAt) })}</p> : null}
                 {d.canRetry && d.retryAvailableAt ? <p className="text-sm text-muted-foreground">{te("retryFrom", { date: moment(d.retryAvailableAt) })}</p> : null}
                 {d.lastError && d.status !== "SENT" ? (
                   <p className="text-sm text-destructive">
-                    {te("lastError")}: {te.has(`errors.${d.lastError}` as never) ? te(`errors.${d.lastError}` as never) : d.lastError}
+                    {te("lastError")}: {errorText(d.lastError)}
                   </p>
                 ) : null}
                 {d.attemptsLog.length > 0 ? (
@@ -321,7 +335,7 @@ async function SecurityTab({ studentId, adminId, profile, moment }: { studentId:
                       <li key={a.attemptNo}>
                         <span className="font-medium">#{a.attemptNo}</span> · {moment(a.at)} · {a.success ? te("attemptOk") : te("attemptFailed")}
                         {a.manual ? ` · ${te("manual", { name: a.actorName ?? "-" })}` : ""}
-                        {a.error ? ` · ${te.has(`errors.${a.error}` as never) ? te(`errors.${a.error}` as never) : a.error}` : ""}
+                        {a.error ? ` · ${errorText(a.error)}` : ""}
                       </li>
                     ))}
                   </ol>

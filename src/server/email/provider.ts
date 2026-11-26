@@ -21,7 +21,7 @@ export interface EmailProvider {
   send(message: EmailMessage): Promise<SendResult>;
 }
 
-/** The default: nothing is configured, so nothing is sent, and every attempt honestly fails. */
+/** Used when email is switched off (EMAIL_PROVIDER=none): nothing is sent, and every attempt honestly fails. */
 export const noEmailProvider: EmailProvider = {
   name: "none",
   async send() {
@@ -61,16 +61,13 @@ export function createResendProvider(config: { apiKey: string; from: string }, f
   };
 }
 
-/** The provider chosen by the environment. A "resend" setting that is incomplete behaves as "none", never as a guess. */
+/**
+ * The provider the settings choose. The settings were already checked when they were read (see validateEmailConfig), so a
+ * "resend" provider always has its key and sender. If it somehow does not, this throws: it never quietly turns into "none".
+ */
 export function getEmailProvider(): EmailProvider {
   const env = getEnv();
-  if (env.EMAIL_PROVIDER === "resend" && env.RESEND_API_KEY && env.EMAIL_FROM) {
-    return createResendProvider({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM });
-  }
-  return noEmailProvider;
-}
-
-/** The contact text for the suspension email. */
-export function supportContact(): string {
-  return getEnv().SUPPORT_CONTACT ?? "the EduSchedule administration office / ការិយាល័យរដ្ឋបាល EduSchedule";
+  if (env.EMAIL_PROVIDER !== "resend") return noEmailProvider;
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) throw new Error("EMAIL_PROVIDER is resend but RESEND_API_KEY or EMAIL_FROM is missing");
+  return createResendProvider({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM });
 }

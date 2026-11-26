@@ -6,12 +6,12 @@ import { generateTemporaryPassword } from "@/features/auth/password";
 import { createNotifications } from "@/features/notifications/create";
 import { accountReactivatedNotice, accountSuspendedNotice, passwordResetNotice } from "@/features/notifications/templates";
 import { fieldErrorsOf } from "@/lib/action-errors";
+import { buildPasswordResetPayload, buildSuspensionPayload } from "@/server/email/payloads";
 import { auth } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { recordActivity } from "./activity";
 import { requireAdmin } from "./authorization";
 import { StudentError } from "./errors";
-import { buildSuspensionPayload } from "./suspension-email";
 import { reactivateSchema, suspendSchema } from "./schemas";
 
 // Resetting a password, suspending and reactivating a student. ADMIN only; each function re-checks the actor in the
@@ -54,18 +54,25 @@ export interface PasswordResetResult {
   sessionsRevoked: number;
 }
 
+/** What the server keeps for itself: the reply to the administrator, plus the notice email that was queued with the reset. */
+export interface PasswordResetOutcome extends PasswordResetResult {
+  /** The email that tells the student. It is only queued here; sending it never affects the reset. It holds no password. */
+  emailDeliveryId: string;
+}
+
 /**
  * Gives the student a new secure temporary password: it is hashed with Better Auth's hasher, the student must replace
- * it at the next sign-in, and every session they have is revoked. The old password stops working at once.
+ * it at the next sign-in, and every session they have is revoked. The old password stops working at once. A notice email
+ * (no password in it) is queued in the same transaction; it is sent afterwards, and a failure to send never undoes the reset.
  */
-export async function resetStudentPassword(actorId: string, studentId: string, options: AccountOptions = {}): Promise<PasswordResetResult> {
+export async function resetStudentPassword(actorId: string, studentId: string, options: AccountOptions = {}): Promise<PasswordResetOutcome> {
   await requireAdmin(actorId);
   const now = (options.clock ?? systemClock)();
   const temporaryPassword = generateTemporaryPassword();
   const passwordHash = await (await auth.$context).password.hash(temporaryPassword);
 
-  const sessionsRevoked = await prisma.$transaction(async (tx) => {
-    await lockStudent(tx, studentId);
+  const { sessionsRevoked, emailDeliveryId } = await prisma.$transaction(async (tx) => {
+    const student = await lockStudent(tx, studentId);
     const updated = await tx.account.updateMany({ where: { userId: studentId, providerId: "credential" }, data: { password: passwordHash, updatedAt: now } });
     if (updated.count === 0) {
       await tx.account.create({ data: { id: randomUUID(), accountId: studentId, providerId: "credential", userId: studentId, password: passwordHash } });
@@ -73,12 +80,28 @@ export async function resetStudentPassword(actorId: string, studentId: string, o
     await tx.user.update({ where: { id: studentId }, data: { mustChangePassword: true, updatedAt: now } });
     const revoked = await revokeSessions(tx, studentId);
 
-    await recordActivity(tx, { studentId, actorId, type: "PASSWORD_RESET", createdAt: now });
+    const activity = await recordActivity(tx, { studentId, actorId, type: "PASSWORD_RESET", createdAt: now });
     await recordActivity(tx, { studentId, actorId, type: "SESSION_REVOKED", reason: "PASSWORD_RESET", details: { sessionsRevoked: revoked }, createdAt: now });
     await createNotifications(tx, [{ studentId, content: passwordResetNotice(), dedupeKey: `password-reset:${randomUUID()}`, createdAt: now }]);
-    return revoked;
+
+    // The notice email: who and when, never the password (the payload has no field for one, and the password is not in scope here
+    // beyond the hash above). One email per reset: it belongs to this reset's own activity record.
+    const delivery = await tx.emailDelivery.create({
+      data: {
+        studentId,
+        activityId: activity.id,
+        toEmail: student.email,
+        payload: buildPasswordResetPayload({ name: student.name, studentCode: student.studentCode, resetAt: now }),
+        status: "PENDING",
+        nextAttemptAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      select: { id: true },
+    });
+    return { sessionsRevoked: revoked, emailDeliveryId: delivery.id };
   });
-  return { temporaryPassword, sessionsRevoked };
+  return { temporaryPassword, sessionsRevoked, emailDeliveryId };
 }
 
 // --- Suspending and reactivating -------------------------------------------------------------------------------

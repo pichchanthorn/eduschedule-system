@@ -1,13 +1,15 @@
 import "server-only";
 import { systemClock, type Clock } from "@/domain/registration";
 import { prisma } from "@/server/db";
-import { getEmailProvider, supportContact, type EmailProvider } from "@/server/email/provider";
+import { safeErrorCode, safeErrorCodeOrNull } from "@/server/email/errors";
+import { emailKindOf } from "@/server/email/payloads";
+import type { EmailProvider } from "@/server/email/provider";
+import { sendEmail } from "@/server/email/service";
 import { requireAdmin } from "./authorization";
 import { StudentError } from "./errors";
-import { MANUAL_COOLDOWN_MS, manualRetryAvailableAt, nextAfterFailure, STALE_SENDING_MS, type EmailStatusName } from "./email-schedule";
-import { parseSuspensionPayload, renderSuspensionEmail } from "./suspension-email";
+import { idempotencyKeyFor, MANUAL_COOLDOWN_MS, manualRetryAvailableAt, nextAfterFailure, STALE_SENDING_MS, type EmailStatusName } from "./email-schedule";
 
-// Sending the suspension email, and being honest about it.
+// Sending the security emails (the suspension notice and the password-reset notice), and being honest about it.
 //
 //  - The email is queued inside the suspension transaction (PENDING). Sending is a separate step, so a failure to send
 //    can never undo or block a suspension.
@@ -83,16 +85,19 @@ async function makeAttempt(
 
   let error: string | null;
   try {
-    const provider = options.provider ?? getEmailProvider();
-    const rendered = renderSuspensionEmail(parseSuspensionPayload(claimed.payload), supportContact());
-    const result = await provider.send({
+    // An attempt that follows one with an unknown outcome reuses its idempotency key (see idempotencyKeyFor), so a message the
+    // provider already accepted is never sent twice.
+    const earlier = await prisma.emailAttempt.findMany({ where: { deliveryId, attemptNo: { lt: claimed.attemptNo } }, select: { attemptNo: true, error: true } });
+    // The central email service checks the recipient and the payload (by its kind), writes the message, sends it, and answers
+    // with a safe code.
+    const result = await sendEmail({
       to: claimed.toEmail,
-      subject: rendered.subject,
-      text: rendered.text,
-      html: rendered.html,
-      idempotencyKey: `${deliveryId}-${claimed.attemptNo}`,
+      payload: claimed.payload,
+      idempotencyKey: idempotencyKeyFor(deliveryId, claimed.attemptNo, earlier),
+      ...(options.provider ? { provider: options.provider } : {}),
     });
-    error = result.ok ? null : result.error.slice(0, 120);
+    // Whatever was returned, only an allowed code is ever stored.
+    error = result.ok ? null : safeErrorCode(result.error);
   } catch {
     // Never leave a delivery stuck as SENDING, and never keep the details of what went wrong.
     error = "ERROR";
@@ -217,16 +222,16 @@ export async function listEmailDeliveries(actorId: string, studentId: string): P
     },
   });
   return rows.map((row) => {
-    const kind = (row.payload as { kind?: unknown } | null)?.kind;
     const available = row.status === "FAILED" ? manualRetryAvailableAt(row.lastAttemptAt) : null;
     return {
       id: row.id,
       activityId: row.activityId,
-      kind: typeof kind === "string" ? kind : "UNKNOWN",
+      kind: emailKindOf(row.payload),
       status: row.status,
       attempts: row.attempts,
       toEmail: row.toEmail,
-      lastError: row.lastError,
+      // Whatever is in the database, only an allowed code reaches a screen.
+      lastError: safeErrorCodeOrNull(row.lastError),
       createdAt: row.createdAt.toISOString(),
       lastAttemptAt: row.lastAttemptAt ? row.lastAttemptAt.toISOString() : null,
       nextAttemptAt: row.nextAttemptAt ? row.nextAttemptAt.toISOString() : null,
@@ -236,7 +241,7 @@ export async function listEmailDeliveries(actorId: string, studentId: string): P
         attemptNo: a.attemptNo,
         at: a.at.toISOString(),
         success: a.success,
-        error: a.error,
+        error: safeErrorCodeOrNull(a.error),
         manual: a.manual,
         actorName: a.actor?.name ?? null,
       })),
