@@ -97,7 +97,7 @@ const rejectedBy = (name: string) => new RegExp(name);
 // --- the constraints exist ---------------------------------------------------------------------
 
 describe("migration installs the hand-written CHECK constraints", () => {
-  it("has all ten constraints on the right tables", async () => {
+  it("has all eleven constraints on the right tables", async () => {
     const rows = await prisma.$queryRawUnsafe<{ conname: string; tbl: string }[]>(
       `SELECT conname, conrelid::regclass::text AS tbl FROM pg_constraint
        WHERE contype = 'c' AND conrelid::regclass::text IN ('course', 'term', 'section')`,
@@ -115,6 +115,7 @@ describe("migration installs the hand-written CHECK constraints", () => {
         "section.section_capacity_min_chk",
         "section.section_code_not_blank_chk",
         "section.section_published_at_chk",
+        "section.section_instructor_chk", // added by the section_schedule migration
       ].sort(),
     );
     expect(CHECK_NAMES).toHaveLength(10);

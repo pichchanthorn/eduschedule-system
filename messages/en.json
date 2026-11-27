@@ -56,7 +56,7 @@
     "NOT_FOUND": "This item no longer exists.",
     "POSTER_UPLOAD_NOT_FOUND": "The uploaded poster is no longer available, or it has expired. Please upload the image again.",
     "INVALID_TRANSITION": "This section cannot move to that status.",
-    "PUBLISHED_LOCKED": "A published section cannot change its course, term or section code. You can still change its capacity.",
+    "PUBLISHED_LOCKED": "A published section cannot change its course, term, section code, or meeting days and times. You can still change its capacity, instructor, rooms and buildings.",
     "SECTION_CANCELLED": "A cancelled section cannot be changed.",
     "CAPACITY_BELOW_ENROLLMENT": "The capacity cannot be lower than the number of students currently registered.",
     "BUSY": "The system is busy right now. Please try again in a moment.",
@@ -80,7 +80,9 @@
     "EMAIL_NOT_RETRYABLE": "This email cannot be sent again right now.",
     "EMAIL_COOLDOWN": "Please wait a minute before sending this email again.",
     "ANNOUNCEMENT_LOCKED": "This announcement can no longer be changed.",
-    "ANNOUNCEMENT_NOT_READY": "This announcement is missing information needed to publish it."
+    "ANNOUNCEMENT_NOT_READY": "This announcement is missing information needed to publish it.",
+    "SCHEDULE_CONFLICT": "This section overlaps with {course} (section {section}) on {day}, {start}–{end}. Choose a section at a different time.",
+    "STUDENT_SCHEDULE_CONFLICT": "This schedule cannot be saved because it overlaps another class of a registered student. Students affected: {count}. For example, {student} already has {course} (section {section}) on {day}, {start}–{end}."
   },
   "validation": {
     "required": "This field is required.",
@@ -102,7 +104,12 @@
     "invalidPhone": "Use digits, spaces and + - ( ) only.",
     "mustBeFuture": "Choose a time in the future.",
     "mustBeAfterPublish": "This must be after the time it is published.",
-    "locked": "This cannot be changed any more."
+    "locked": "This cannot be changed any more.",
+    "invalidDay": "Choose a day of the week.",
+    "invalidTime": "Enter a time, for example 09:30.",
+    "endTimeAfterStart": "The end time must be after the start time.",
+    "meetingOverlap": "This meeting overlaps another meeting of the same section.",
+    "tooManyMeetings": "A section can have at most 14 meetings a week."
   },
   "account": {
     "title": "My account",
@@ -339,7 +346,7 @@
     "needCourseAndTerm": "Create at least one course and one term before adding a section.",
     "goToCourses": "Go to courses",
     "goToTerms": "Go to terms",
-    "lockedNotice": "This section is published. Only its capacity can be changed.",
+    "lockedNotice": "This section is published. Only its capacity, instructor, rooms and buildings can be changed; the course, term, section code, and meeting days and times are locked.",
     "cancelledNotice": "This section is cancelled and can no longer be changed.",
     "publishConfirm": "Publish this section? Its course, term and section code will be locked, and it cannot be moved back to draft.",
     "publishConfirmButton": "Yes, publish",
@@ -402,7 +409,8 @@
     "label": "Student menu",
     "browse": "Browse sections",
     "registrations": "My registrations",
-    "account": "Overview"
+    "account": "Overview",
+    "timetable": "Timetable"
   },
   "browse": {
     "title": "Browse sections",
@@ -1165,5 +1173,63 @@
     "notVerified": "Not verified",
     "created": "Account created",
     "updated": "Last updated"
+  },
+  "schedule": {
+    "column": "Schedule",
+    "heading": "Weekly schedule",
+    "hint": "Add one row for each day the section meets. Leave it empty if the section has no fixed time.",
+    "noFixedTime": "No fixed time",
+    "instructor": "Instructor",
+    "instructorHint": "Optional. Type the name as it should be shown.",
+    "day": "Day",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "room": "Room",
+    "building": "Building",
+    "meetingLabel": "Meeting {n}",
+    "addMeeting": "Add a day",
+    "removeMeeting": "Remove meeting {n}",
+    "lockedNotice": "The days and times are locked because the section is published. You can still change the rooms, buildings and instructor.",
+    "roomValue": "Room {room}",
+    "buildingValue": "Building {building}",
+    "instructorValue": "Instructor: {name}",
+    "timeRange": "{start}–{end}",
+    "days": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "daysShort": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "firstScheduleNotice": "This published section has no days and times yet. You can set them once: registered students are checked for clashes first, and after saving, the days and times are locked."
+  },
+  "timetable": {
+    "title": "Timetable",
+    "description": "Your registered sections for each week of the term.",
+    "termLabel": "Term",
+    "weekLabel": "Week",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "weekRange": "{start} – {end}",
+    "today": "Today",
+    "noClasses": "No classes",
+    "empty": "You have no registered sections yet. Register for a section to see it here.",
+    "browse": "Browse sections",
+    "noFixedTimeTitle": "Sections with no fixed time",
+    "noFixedTimeHint": "You are registered in these sections, but they have no weekly meeting times yet.",
+    "listLabel": "Weekly timetable",
+    "section": "Section {code}"
   }
 }

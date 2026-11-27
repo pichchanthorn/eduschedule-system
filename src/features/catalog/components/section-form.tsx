@@ -1,23 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Lock } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { AlertCircle, Lock, Plus, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { Field, fieldAria } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { editableSectionFields } from "@/domain/catalog";
+import { editableSectionFields, localizedTitle, scheduleEditable } from "@/domain/catalog";
+import { MAX_MEETINGS_PER_SECTION, WEEKDAYS } from "@/domain/schedule";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createSectionAction, updateSectionAction } from "../actions";
 import { sectionInputSchema, type SectionFormInput, type SectionInput } from "../schemas";
 import type { SectionOption } from "../section-options";
 import type { SectionDto } from "../sections";
 
-const FIELDS = ["courseId", "termId", "sectionCode", "capacity"] as const;
+const FIELDS = ["courseId", "termId", "sectionCode", "capacity", "instructorName"] as const;
 
 interface SectionFormProps {
   /** Present when editing a DRAFT or PUBLISHED section; absent when creating. (A cancelled section has no form.) */
@@ -33,6 +34,8 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
   const ts = useTranslations("sections");
   const te = useTranslations("errors");
   const tv = useTranslations("validation");
+  const tsc = useTranslations("schedule");
+  const locale = useLocale();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   // Stays true once a save succeeded, so the button cannot be pressed again while navigating away.
@@ -41,12 +44,17 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
   // Which fields this section's status allows to change. A new section is a draft, so all of them.
   const editable = editableSectionFields(section?.status ?? "DRAFT");
   const locked = (field: (typeof FIELDS)[number]) => !editable.includes(field);
+  // The days and times of the meetings can change in a draft, and once in a published section that has none yet; their rooms and
+  // buildings can change after publishing too.
+  const scheduleOpen = scheduleEditable(section?.status ?? "DRAFT", section?.meetings.length ?? 0);
+  const firstSchedule = section?.status === "PUBLISHED" && scheduleOpen;
 
   const {
     register,
     handleSubmit,
     getValues,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<SectionFormInput, unknown, SectionInput>({
     resolver: zodResolver(sectionInputSchema),
@@ -55,8 +63,12 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
       termId: section?.termId ?? defaultTermId ?? "",
       sectionCode: section?.sectionCode ?? "",
       capacity: section?.capacity,
+      instructorName: section?.instructorName ?? "",
+      meetings: (section?.meetings ?? []).map((m) => ({ day: m.day, startTime: m.startTime, endTime: m.endTime, room: m.room ?? "", building: m.building ?? "" })),
     },
   });
+  const { fields: meetingRows, append, remove } = useFieldArray({ control, name: "meetings" });
+  const meetingErrors = errors.meetings as unknown as { root?: { message?: string }; message?: string } | undefined;
 
   // Validation messages are keys under "validation"; one server code is a key under "errors".
   const text = (key?: string) => {
@@ -73,8 +85,20 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
     const response = section ? await updateSectionAction(section.id, raw) : await createSectionAction(raw);
 
     if (!response.ok) {
-      const { code, fieldErrors } = response.error;
-      if (code === "SECTION_CODE_TAKEN") {
+      const { code, fieldErrors, clash } = response.error;
+      if (code === "STUDENT_SCHEDULE_CONFLICT" && clash) {
+        setFormError(
+          te("STUDENT_SCHEDULE_CONFLICT", {
+            count: clash.studentCount,
+            student: clash.studentName,
+            course: `${clash.courseCode} ${localizedTitle(clash.courseTitleEn, clash.courseTitleKm, locale)}`,
+            section: clash.sectionCode,
+            day: tsc(`days.${clash.day}`),
+            start: clash.startTime,
+            end: clash.endTime,
+          }),
+        );
+      } else if (code === "SECTION_CODE_TAKEN") {
         setError("sectionCode", { message: "SECTION_CODE_TAKEN" });
       } else if (code === "VALIDATION" && fieldErrors) {
         let placed = false;
@@ -84,6 +108,11 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
             setError(field, { message });
             placed = true;
           }
+        }
+        // The meetings are one block on the server's side: its message is shown above the rows.
+        if (fieldErrors.meetings) {
+          setFormError(tv(fieldErrors.meetings));
+          placed = true;
         }
         if (!placed) setFormError(te("VALIDATION"));
       } else {
@@ -174,6 +203,102 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
           {...register("capacity", { valueAsNumber: true })}
         />
       </Field>
+
+      <Field id="section-instructor" label={tsc("instructor")} hint={tsc("instructorHint")} error={text(errors.instructorName?.message)}>
+        <Input
+          type="text"
+          autoComplete="off"
+          maxLength={100}
+          {...fieldAria("section-instructor", { error: text(errors.instructorName?.message), hint: tsc("instructorHint") })}
+          {...register("instructorName")}
+        />
+      </Field>
+
+      <fieldset className="space-y-4 rounded-lg border p-4" data-testid="section-meetings">
+        <legend className="px-1 text-base font-semibold">{tsc("heading")}</legend>
+        <p className="text-sm text-muted-foreground">{tsc("hint")}</p>
+        {section && !scheduleOpen ? (
+          <Alert variant="info" role="status">
+            <Lock aria-hidden="true" />
+            <AlertDescription>{tsc("lockedNotice")}</AlertDescription>
+          </Alert>
+        ) : null}
+        {firstSchedule ? (
+          <Alert variant="info" role="status" data-testid="first-schedule-notice">
+            <Lock aria-hidden="true" />
+            <AlertDescription>{tsc("firstScheduleNotice")}</AlertDescription>
+          </Alert>
+        ) : null}
+        {meetingErrors?.root?.message || meetingErrors?.message ? (
+          <p role="alert" className="text-sm text-destructive">
+            {text(meetingErrors.root?.message ?? meetingErrors.message)}
+          </p>
+        ) : null}
+
+        {meetingRows.map((row, index) => {
+          const n = index + 1;
+          const rowErrors = errors.meetings?.[index];
+          const dayError = text(rowErrors?.day?.message);
+          const startError = text(rowErrors?.startTime?.message);
+          const endError = text(rowErrors?.endTime?.message);
+          return (
+            <fieldset key={row.id} className="space-y-3 rounded-md border bg-card p-3" data-testid={`meeting-row-${index}`}>
+              <legend className="px-1 text-sm font-medium">{tsc("meetingLabel", { n })}</legend>
+              {scheduleOpen ? (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Field id={`meeting-${index}-day`} label={tsc("day")} error={dayError}>
+                    <Select {...fieldAria(`meeting-${index}-day`, { error: dayError })} {...register(`meetings.${index}.day` as const, { valueAsNumber: true })}>
+                      {WEEKDAYS.map((day) => (
+                        <option key={day} value={day}>
+                          {tsc(`days.${day}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field id={`meeting-${index}-start`} label={tsc("startTime")} error={startError}>
+                    <Input type="time" {...fieldAria(`meeting-${index}-start`, { error: startError })} {...register(`meetings.${index}.startTime` as const)} />
+                  </Field>
+                  <Field id={`meeting-${index}-end`} label={tsc("endTime")} error={endError}>
+                    <Input type="time" {...fieldAria(`meeting-${index}-end`, { error: endError })} {...register(`meetings.${index}.endTime` as const)} />
+                  </Field>
+                </div>
+              ) : (
+                // Locked: plain text, not inputs (a locked value is not editable, and the saved value is sent back unchanged).
+                <p className="text-sm font-medium" data-testid={`meeting-${index}-locked`}>
+                  {tsc(`days.${row.day as 1}`)} · {tsc("timeRange", { start: row.startTime, end: row.endTime })}
+                </p>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field id={`meeting-${index}-room`} label={tsc("room")}>
+                  <Input type="text" autoComplete="off" maxLength={100} {...fieldAria(`meeting-${index}-room`, {})} {...register(`meetings.${index}.room` as const)} />
+                </Field>
+                <Field id={`meeting-${index}-building`} label={tsc("building")}>
+                  <Input type="text" autoComplete="off" maxLength={100} {...fieldAria(`meeting-${index}-building`, {})} {...register(`meetings.${index}.building` as const)} />
+                </Field>
+              </div>
+              {scheduleOpen ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => remove(index)} data-testid={`meeting-remove-${index}`}>
+                  <Trash2 aria-hidden="true" />
+                  {tsc("removeMeeting", { n })}
+                </Button>
+              ) : null}
+            </fieldset>
+          );
+        })}
+
+        {scheduleOpen ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={meetingRows.length >= MAX_MEETINGS_PER_SECTION}
+            onClick={() => append({ day: WEEKDAYS.find((d) => !getValues("meetings")?.some((m) => m.day === d)) ?? 1, startTime: "", endTime: "", room: "", building: "" })}
+            data-testid="meeting-add"
+          >
+            <Plus aria-hidden="true" />
+            {tsc("addMeeting")}
+          </Button>
+        ) : null}
+      </fieldset>
 
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={isSubmitting || saved}>

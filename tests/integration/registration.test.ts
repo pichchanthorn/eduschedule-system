@@ -379,7 +379,7 @@ describe("browsing published sections", () => {
     const [section] = await listBrowsableSections(w.s1, { termId: w.t1 }, ctx);
     expect(Object.keys(section!).sort()).toEqual(
       [
-        "capacity", "course", "id", "myRegistrationId", "registrationClosesAt", "registrationOpensAt",
+        "capacity", "course", "id", "instructorName", "meetings", "myRegistrationId", "registrationClosesAt", "registrationOpensAt",
         "sameCourseRegisteredElsewhere", "sectionCode", "seatsRemaining", "term", "windowState",
       ].sort(),
     );

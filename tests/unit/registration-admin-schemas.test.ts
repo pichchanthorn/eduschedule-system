@@ -124,6 +124,7 @@ describe("catalogCodeFor: how the section lock's own errors read in the catalog"
     CANCELLATION_CLOSED: "UNKNOWN",
     STUDENT_SUSPENDED: "UNKNOWN",
     SAME_SECTION: "UNKNOWN",
+    SCHEDULE_CONFLICT: "UNKNOWN",
     BUSY: "BUSY",
     UNKNOWN: "UNKNOWN",
   };
@@ -158,7 +159,7 @@ describe("the two new catalog messages", () => {
   it("every catalog error code the data layer can raise has a message in both languages", () => {
     const codes: CatalogErrorCode[] = [
       "UNAUTHENTICATED", "FORBIDDEN", "VALIDATION", "COURSE_CODE_TAKEN", "TERM_CODE_TAKEN", "SECTION_CODE_TAKEN",
-      "INVALID_TRANSITION", "PUBLISHED_LOCKED", "SECTION_CANCELLED", "CAPACITY_BELOW_ENROLLMENT", "BUSY", "NOT_FOUND", "UNKNOWN",
+      "INVALID_TRANSITION", "PUBLISHED_LOCKED", "SECTION_CANCELLED", "STUDENT_SCHEDULE_CONFLICT", "CAPACITY_BELOW_ENROLLMENT", "BUSY", "NOT_FOUND", "UNKNOWN",
     ];
     for (const code of codes) {
       expect(en[code], `English message for ${code}`).toBeTruthy();

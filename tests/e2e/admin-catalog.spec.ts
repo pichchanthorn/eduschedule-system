@@ -434,7 +434,7 @@ test("Sections: after publishing, only the capacity can be changed", async () =>
   await page.getByTestId("section-confirm-yes").click();
 
   await expect(page.getByTestId("section-status")).toHaveText("Published");
-  await expect(page.getByText("This section is published. Only its capacity can be changed.")).toBeVisible();
+  await expect(page.getByText("This section is published. Only its capacity, instructor, rooms and buildings can be changed;")).toBeVisible();
   // A static notice is a polite status, not an alert that interrupts a screen reader on page load.
   await expect(page.getByRole("status").filter({ hasText: "This section is published" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "This section is published" })).toHaveCount(0);

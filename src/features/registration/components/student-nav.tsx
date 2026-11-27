@@ -1,15 +1,16 @@
-import { BookOpen, ClipboardList, LayoutDashboard, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, LayoutDashboard, type LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-export type StudentNavItem = "sections" | "registrations" | "account";
+export type StudentNavItem = "sections" | "registrations" | "timetable" | "account";
 
-const ITEMS: readonly { key: StudentNavItem; label: "account" | "browse" | "registrations"; href: string; icon: LucideIcon }[] = [
+const ITEMS: readonly { key: StudentNavItem; label: "account" | "browse" | "registrations" | "timetable"; href: string; icon: LucideIcon }[] = [
   { key: "account", label: "account", href: "/account", icon: LayoutDashboard },
   { key: "sections", label: "browse", href: "/sections", icon: BookOpen },
   { key: "registrations", label: "registrations", href: "/registrations", icon: ClipboardList },
+  { key: "timetable", label: "timetable", href: "/timetable", icon: CalendarDays },
 ];
 
 /**
@@ -30,7 +31,7 @@ export async function StudentNav({ current, brand }: { current?: StudentNavItem 
       data-testid="student-nav"
     >
       {brand ? <div className="hidden min-w-0 lg:mb-8 lg:flex">{brand}</div> : null}
-      <ul className="grid grid-cols-3 gap-1 py-1 md:flex md:flex-col md:gap-2 md:py-0">
+      <ul className="grid grid-cols-4 gap-1 py-1 md:flex md:flex-col md:gap-2 md:py-0">
         {ITEMS.map(({ key, label, href, icon: Icon }) => {
           const isCurrent = key === current;
           return (

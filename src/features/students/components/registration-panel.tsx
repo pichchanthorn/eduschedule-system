@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { localizedTitle } from "@/domain/catalog";
 import type { SectionChoiceDto, StudentRegistrationDto } from "@/features/registration/admin";
+import type { ScheduleConflictInfo } from "@/features/registration/errors";
 import { useRouter } from "@/i18n/navigation";
 import { addRegistrationAction, cancelRegistrationAction, changeSectionAction } from "../actions";
 import { NOTE_MAX, SECTION_CHANGE_REASONS } from "../schemas";
@@ -120,7 +121,7 @@ function useRun(onDone: () => void) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = async (work: () => Promise<{ ok: true } | { ok: false; error: { code: string } }>) => {
+  const run = async (work: () => Promise<{ ok: true } | { ok: false; error: { code: string; conflict?: ScheduleConflictInfo | undefined } }>) => {
     setBusy(true);
     setError(null);
     try {
@@ -128,7 +129,7 @@ function useRun(onDone: () => void) {
       if (result.ok) {
         onDone();
         router.refresh();
-      } else setError(errorText(result.error.code));
+      } else setError(errorText(result.error.code, result.error.conflict));
     } catch {
       setError(errorText("UNKNOWN"));
     } finally {

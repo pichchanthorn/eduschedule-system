@@ -229,7 +229,7 @@ describe("ids from the client", () => {
   it("returns UNKNOWN, and logs only the error type, when an update fails unexpectedly", async () => {
     const { course, term, section } = await setup();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(prisma.section, "update").mockRejectedValueOnce(new Error("connection details: secret-host"));
+    vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("connection details: secret-host") as never); // a draft is written inside a transaction
 
     expect(await updateSectionAction(section.id, sectionInput(course.id, term.id, { capacity: 5 }))).toEqual({
       ok: false,

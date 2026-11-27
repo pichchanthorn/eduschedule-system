@@ -24,26 +24,46 @@ export type RegistrationErrorCode =
   | "STUDENT_SUSPENDED"
   /** A section change to the very section the student is already in. */
   | "SAME_SECTION"
+  /** The section meets at a time that overlaps another section the student is registered for in the same term. */
+  | "SCHEDULE_CONFLICT"
   /** Retryable contention: a lock wait or a transaction start timed out. Nothing was written. */
   | "BUSY"
   | "UNKNOWN";
 
+/**
+ * What a SCHEDULE_CONFLICT says: the section the student ALREADY holds that the new one overlaps, and when it meets. Plain
+ * facts only (a course, a section code, a weekday and a time range), so it is safe to show to the student or an administrator.
+ */
+export interface ScheduleConflictInfo {
+  courseCode: string;
+  courseTitleEn: string;
+  courseTitleKm: string | null;
+  sectionCode: string;
+  /** 1 = Monday ... 7 = Sunday. */
+  day: number;
+  /** "HH:MM". */
+  startTime: string;
+  endTime: string;
+}
+
 export class RegistrationError extends Error {
   public readonly fieldErrors: Record<string, string> | undefined;
+  public readonly conflict: ScheduleConflictInfo | undefined;
 
   constructor(
     public readonly code: RegistrationErrorCode,
-    options: { fieldErrors?: Record<string, string> } = {},
+    options: { fieldErrors?: Record<string, string>; conflict?: ScheduleConflictInfo } = {},
   ) {
     super(code);
     this.name = "RegistrationError";
     this.fieldErrors = options.fieldErrors;
+    this.conflict = options.conflict;
   }
 }
 
 export type RegistrationActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: { code: RegistrationErrorCode; fieldErrors?: Record<string, string> } };
+  | { ok: false; error: { code: RegistrationErrorCode; fieldErrors?: Record<string, string>; conflict?: ScheduleConflictInfo } };
 
 // --- Classifying persistence failures ---------------------------------------------------------------
 

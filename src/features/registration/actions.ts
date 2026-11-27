@@ -35,7 +35,7 @@ async function run<T>(
     if (error instanceof RegistrationError) {
       return {
         ok: false,
-        error: { code: error.code, ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}) },
+        error: { code: error.code, ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}), ...(error.conflict ? { conflict: error.conflict } : {}) },
       };
     }
     console.error(`${label} failed`, error instanceof Error ? error.name : "unknown");

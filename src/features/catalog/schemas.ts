@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INSTRUCTOR_NAME_MAX, MEETING_TEXT_MAX, TIME_PATTERN, validateMeetings } from "@/domain/schedule";
 import { cambodiaLocalToUtc, parseDateOnly } from "@/domain/timezone";
 import { COURSE_POSTER_KEYS } from "./course-poster-keys";
 
@@ -146,12 +147,40 @@ const reference = z.string({ error: "required" }).trim().min(1, "required").max(
  * field in a request is dropped). Which of these fields may actually change depends on the section's
  * status, and that rule is applied by the data layer.
  */
-export const sectionInputSchema = z.object({
-  courseId: reference,
-  termId: reference,
-  sectionCode: code,
-  capacity: wholeNumberFromOne,
+/** "09:30": a time of day. Any other text is refused. */
+const timeOfDay = z.string({ error: "invalidTime" }).trim().regex(TIME_PATTERN, "invalidTime");
+
+/** One weekly meeting as an admin enters it. The place is optional text: blank becomes null. */
+export const meetingInputSchema = z.object({
+  day: z.number({ error: "invalidDay" }).int("invalidDay").min(1, "invalidDay").max(7, "invalidDay"),
+  startTime: timeOfDay,
+  endTime: timeOfDay,
+  room: optionalText(MEETING_TEXT_MAX),
+  building: optionalText(MEETING_TEXT_MAX),
 });
+
+export type MeetingInput = z.output<typeof meetingInputSchema>;
+
+export const sectionInputSchema = z
+  .object({
+    courseId: reference,
+    termId: reference,
+    sectionCode: code,
+    capacity: wholeNumberFromOne,
+    /** Who teaches it, as free text. Blank means none. */
+    instructorName: optionalText(INSTRUCTOR_NAME_MAX),
+    /** When it meets each week. Leaving it out, or empty, means "no fixed time". */
+    meetings: z.array(meetingInputSchema).default([]),
+  })
+  // The rules about the meetings as a whole are the domain's (src/domain/schedule.ts); each problem is reported on its own row.
+  .superRefine((value, ctx) => {
+    for (const issue of validateMeetings(value.meetings)) {
+      // A day or a time that is not valid is already reported by the field's own check (and this runs even when a field failed),
+      // so only the rules that need the whole list are reported here: the end after the start, no overlap, not too many.
+      if (issue.message === "invalidDay" || issue.message === "invalidTime") continue;
+      ctx.addIssue({ code: "custom", path: issue.index < 0 ? ["meetings"] : ["meetings", issue.index, issue.field], message: issue.message });
+    }
+  });
 
 export type SectionFormInput = z.input<typeof sectionInputSchema>;
 export type SectionInput = z.output<typeof sectionInputSchema>;

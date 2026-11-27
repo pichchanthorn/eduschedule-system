@@ -12,8 +12,8 @@ function issuesOf(input: unknown): { path: string; message: string }[] {
 const messageFor = (input: unknown, field: string) => issuesOf(input).find((issue) => issue.path === field)?.message;
 
 describe("sectionInputSchema: accepted input", () => {
-  it("accepts a complete section", () => {
-    expect(sectionInputSchema.parse(good)).toEqual(good);
+  it("accepts a complete section (no instructor and no meetings: a section with no fixed time)", () => {
+    expect(sectionInputSchema.parse(good)).toEqual({ ...good, instructorName: null, meetings: [] });
   });
 
   it("trims the ids and the section code", () => {
@@ -22,6 +22,8 @@ describe("sectionInputSchema: accepted input", () => {
       termId: "t",
       sectionCode: "A",
       capacity: 30,
+      instructorName: null,
+      meetings: [],
     });
   });
 
@@ -45,7 +47,7 @@ describe("sectionInputSchema: fields a client must never set", () => {
       createdAt: new Date(0),
       role: "ADMIN",
     });
-    expect(Object.keys(result).sort()).toEqual(["capacity", "courseId", "sectionCode", "termId"]);
+    expect(Object.keys(result).sort()).toEqual(["capacity", "courseId", "instructorName", "meetings", "sectionCode", "termId"]);
   });
 });
 

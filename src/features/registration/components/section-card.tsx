@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
+import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
 import { sectionAvailability, type SectionAvailability } from "@/features/registration/browse";
 import type { BrowsableSectionDto } from "@/features/registration/registrations";
 import { Link } from "@/i18n/navigation";
@@ -79,6 +80,8 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
           </div>
         ) : null}
       </div>
+
+      <ScheduleSummary meetings={section.meetings} instructorName={section.instructorName} className="text-sm" />
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div className="min-w-0">

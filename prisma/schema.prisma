@@ -244,12 +244,17 @@ model Section {
   term        Term          @relation(fields: [termId], references: [id], onDelete: Restrict)
   sectionCode String        @map("section_code")
   capacity    Int
+  // Who teaches it, as free text (there is no instructor account or role). Optional; editable after publishing.
+  // Written by hand in the migration, not expressible here: section_instructor_chk (NULL, or 1 to 100 characters after trimming).
+  instructorName String?    @map("instructor_name")
   status      SectionStatus @default(DRAFT)
   publishedAt DateTime?     @map("published_at")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at")
 
   registrations Registration[]
+  // When it meets each week. Empty means "no fixed time". Days and times can be set while it is a DRAFT, or once in a published section that has none; after that they are locked.
+  meetings      SectionMeeting[]
 
   @@unique([courseId, termId, sectionCode])
   // Lets registration reference (id, course_id, term_id) together, so a registration's copy of the
@@ -262,6 +267,29 @@ model Section {
 // --- Course registration -----------------------------------------------------------------------
 // Decisions: docs/registration-decisions.md. History is kept: cancelling changes the status and fills the
 // cancellation columns; a registration row is never deleted.
+
+// One weekly meeting of a section: a weekday, a start and an end (Cambodia wall-clock times of day, no date and no zone), and
+// optionally where. A section with several days has several rows. Written by hand in the migration (not expressible here):
+//  - section_meeting_day_chk: day_of_week is 1 (Monday) to 7 (Sunday);
+//  - section_meeting_time_chk: end_time is after start_time;
+//  - section_meeting_place_chk: room and building are NULL, or 1 to 100 characters after trimming.
+// Meetings of one section that overlap are refused by the application (there is no cheap way to say it here).
+model SectionMeeting {
+  id        String   @id @default(uuid())
+  sectionId String   @map("section_id")
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  dayOfWeek Int      @map("day_of_week") @db.SmallInt
+  startTime DateTime @map("start_time") @db.Time(0)
+  endTime   DateTime @map("end_time") @db.Time(0)
+  room      String?
+  building  String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([sectionId, dayOfWeek, startTime])
+  @@index([sectionId])
+  @@map("section_meeting")
+}
 
 enum RegistrationStatus {
   ACTIVE

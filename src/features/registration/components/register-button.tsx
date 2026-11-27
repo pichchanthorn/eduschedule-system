@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useErrorText } from "@/features/students/components/use-error-text";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { registerForSectionAction } from "../actions";
-import type { RegistrationErrorCode } from "../errors";
+import type { RegistrationErrorCode, ScheduleConflictInfo } from "../errors";
 
-type Outcome = { kind: "registered" } | { kind: "refused"; code: RegistrationErrorCode };
+type Outcome = { kind: "registered" } | { kind: "refused"; code: RegistrationErrorCode; conflict?: ScheduleConflictInfo | undefined };
 
 interface RegisterButtonProps {
   sectionId: string;
@@ -32,7 +33,7 @@ interface RegisterButtonProps {
  */
 export function RegisterButton({ sectionId, canRegister }: RegisterButtonProps) {
   const t = useTranslations("sectionDetail");
-  const te = useTranslations("errors");
+  const errorText = useErrorText();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -53,7 +54,7 @@ export function RegisterButton({ sectionId, canRegister }: RegisterButtonProps) 
     setOutcome(null);
     try {
       const response = await registerForSectionAction({ sectionId });
-      setOutcome(response.ok ? { kind: "registered" } : { kind: "refused", code: response.error.code });
+      setOutcome(response.ok ? { kind: "registered" } : { kind: "refused", code: response.error.code, conflict: response.error.conflict });
     } catch {
       // The request itself failed (offline, server restarting): nothing is known about the registration.
       setOutcome({ kind: "refused", code: "UNKNOWN" });
@@ -86,7 +87,7 @@ export function RegisterButton({ sectionId, canRegister }: RegisterButtonProps) 
       {errorCode ? (
         <Alert variant="destructive" data-testid="register-error" data-code={errorCode}>
           <AlertCircle aria-hidden="true" />
-          <AlertDescription>{te(errorCode)}</AlertDescription>
+          <AlertDescription>{errorText(errorCode, outcome?.kind === "refused" ? outcome.conflict : undefined)}</AlertDescription>
         </Alert>
       ) : null}
 

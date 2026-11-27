@@ -12,12 +12,14 @@ import {
   type RegistrationStatus,
   type RegistrationWindowState,
 } from "@/domain/registration";
+import { findFirstConflict, type Meeting } from "@/domain/schedule";
 import { formatDateOnly } from "@/domain/timezone";
+import { meetingOrder, meetingSelect, toMeeting } from "@/features/catalog/meetings";
 import { toPosterKey, type CoursePosterKey } from "@/features/catalog/course-poster-keys";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { assertStudent } from "./authorization";
-import { RegistrationError } from "./errors";
+import { RegistrationError, type ScheduleConflictInfo } from "./errors";
 import { recordRegistrationAdded, recordRegistrationCancelled, type RegistrationFacts } from "./events";
 import { withSectionLock, type LockOptions } from "./locking";
 import { parseRegisterInput, parseRegistrationId } from "./schemas";
@@ -116,6 +118,10 @@ export interface BrowsableSectionDto {
   sectionCode: string;
   capacity: number;
   seatsRemaining: number;
+  /** Who teaches it (free text), or null. */
+  instructorName: string | null;
+  /** When it meets each week, Monday first. Empty means "no fixed time". */
+  meetings: Meeting[];
   course: {
     code: string;
     titleEn: string;
@@ -141,6 +147,8 @@ const browsableSelect = {
   id: true,
   sectionCode: true,
   capacity: true,
+  instructorName: true,
+  meetings: { select: meetingSelect, orderBy: meetingOrder },
   courseId: true,
   termId: true,
   course: { select: { code: true, titleEn: true, titleKm: true, credits: true, description: true, imageKey: true, posterUploadId: true } },
@@ -176,6 +184,8 @@ function toBrowsableDto(row: BrowsableRow, mine: readonly MyActive[], now: Date)
     sectionCode: row.sectionCode,
     capacity: row.capacity,
     seatsRemaining: seatsRemaining(row.capacity, row._count.registrations),
+    instructorName: row.instructorName,
+    meetings: row.meetings.map(toMeeting),
     // A stored poster key that is not one of the 12 reads as null here, so only a known key ever leaves the server.
     course: { ...row.course, imageKey: toPosterKey(row.course.imageKey) },
     term: {
@@ -239,6 +249,94 @@ export function factsOf(dto: RegistrationDto): RegistrationFacts {
 }
 
 /**
+ * Refuses a registration whose meetings overlap a section the student already holds ACTIVE in the SAME term. The same rule for
+ * every way in (the student, an administrator, a section change): this runs inside registerLocked, after the other rules, so
+ * nobody can skip it. A section with no meetings never conflicts, and a cancelled registration does not count.
+ *
+ * The section lock does not cover this rule: the two sections that clash have two different locks, so two requests for the same
+ * student could each look fine alone. A lock on the STUDENT (a transaction-level advisory lock, released with the transaction) makes
+ * the second request wait and then see the first one's registration. It is always taken AFTER the section lock(s), never before,
+ * so it can not deadlock with them. Taken only when the new section has meetings, so unscheduled sections cost nothing.
+ */
+async function assertNoScheduleConflict(tx: Prisma.TransactionClient, args: { studentId: string; sectionId: string; termId: string }): Promise<void> {
+  const target = await tx.sectionMeeting.findMany({ where: { sectionId: args.sectionId }, select: meetingSelect, orderBy: meetingOrder });
+  if (target.length === 0) return;
+
+  await lockStudentSchedule(tx, args.studentId);
+
+  const conflict = await firstClashOf(tx, target.map(toMeeting), args);
+  if (conflict) throw new RegistrationError("SCHEDULE_CONFLICT", { conflict });
+}
+
+/** Takes the per-student schedule lock (see {@link assertNoScheduleConflict}). Held until the transaction ends. */
+async function lockStudentSchedule(tx: Prisma.TransactionClient, studentId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`student-schedule:${studentId}`}, 0))`;
+}
+
+/** The first of the student's OTHER active classes in this term that overlaps `meetings`, described for a message; null if none. */
+async function firstClashOf(
+  tx: Prisma.TransactionClient,
+  meetings: Meeting[],
+  args: { studentId: string; sectionId: string; termId: string },
+): Promise<ScheduleConflictInfo | null> {
+  const others = await tx.sectionMeeting.findMany({
+    where: { section: { id: { not: args.sectionId }, termId: args.termId, registrations: { some: { studentId: args.studentId, status: "ACTIVE" } } } },
+    select: { ...meetingSelect, section: { select: { sectionCode: true, course: { select: { code: true, titleEn: true, titleKm: true } } } } },
+    orderBy: meetingOrder,
+  });
+  const clash = findFirstConflict(
+    meetings,
+    others.map((row) => ({ ...toMeeting(row), section: row.section })),
+  );
+  if (!clash) return null;
+  return {
+    courseCode: clash.other.section.course.code,
+    courseTitleEn: clash.other.section.course.titleEn,
+    courseTitleKm: clash.other.section.course.titleKm,
+    sectionCode: clash.other.section.sectionCode,
+    day: clash.other.day,
+    startTime: clash.other.startTime,
+    endTime: clash.other.endTime,
+  };
+}
+
+export interface SectionScheduleClashes {
+  /** How many of the section's registered students would have two classes at once. */
+  studentCount: number;
+  /** The first of them by name, with the class they already have; null when nobody clashes. */
+  first: { studentName: string; conflict: ScheduleConflictInfo } | null;
+}
+
+/**
+ * Before a PUBLISHED section is given its first schedule: checks `meetings` against every student with an ACTIVE registration in it,
+ * using the same rule as registering (same term, only active registrations, touching ends do not overlap). MUST run inside
+ * {@link withSectionLock} of that section: registering into it is held back by the section lock, and a student registering somewhere else
+ * at the same time is held back by the per-student lock taken here (students are locked in id order; the section lock is always taken first
+ * and the student locks after, so this cannot deadlock with registering or with a section change).
+ */
+export async function findSectionScheduleClashes(
+  tx: Prisma.TransactionClient,
+  args: { sectionId: string; termId: string; meetings: Meeting[] },
+): Promise<SectionScheduleClashes> {
+  if (args.meetings.length === 0) return { studentCount: 0, first: null };
+  const registered = await tx.registration.findMany({
+    where: { sectionId: args.sectionId, status: "ACTIVE" },
+    select: { studentId: true, student: { select: { name: true } } },
+    orderBy: { studentId: "asc" },
+  });
+  let studentCount = 0;
+  let first: SectionScheduleClashes["first"] = null;
+  for (const row of registered) {
+    await lockStudentSchedule(tx, row.studentId);
+    const conflict = await firstClashOf(tx, args.meetings, { studentId: row.studentId, sectionId: args.sectionId, termId: args.termId });
+    if (!conflict) continue;
+    studentCount += 1;
+    if (!first || row.student.name.localeCompare(first.studentName) < 0) first = { studentName: row.student.name, conflict };
+  }
+  return { studentCount, first };
+}
+
+/**
  * Applies the registration rules and writes the registration. MUST run inside {@link withSectionLock}
  * (it relies on the section row lock for capacity and for the same-section duplicate check), and only
  * with the `tx` of that transaction.
@@ -298,6 +396,8 @@ export async function registerLocked(tx: Prisma.TransactionClient, args: Registe
     studentActiveInCourseTerm: mine.length > 0,
   });
   if (!decision.allowed) throw new RegistrationError(decision.refusal);
+
+  await assertNoScheduleConflict(tx, { studentId: args.studentId, sectionId: section.id, termId: section.termId });
 
   const created = await tx.registration.create({
     data: {
