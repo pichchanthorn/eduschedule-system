@@ -107,6 +107,11 @@ export function utcToCambodiaLocal(instant: Date): string {
   return `${pad(w.year, 4)}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`;
 }
 
+/** Today's date in Cambodia ("YYYY-MM-DD") at an instant: the day a student in Phnom Penh is living in right now. */
+export function cambodiaToday(instant: Date): string {
+  return utcToCambodiaLocal(instant).slice(0, 10);
+}
+
 /** The exact shape returned below; narrow enough to be accepted by next-intl's format.dateTime and by Intl.DateTimeFormat. */
 export interface MomentFormatOptions {
   dateStyle: "medium";

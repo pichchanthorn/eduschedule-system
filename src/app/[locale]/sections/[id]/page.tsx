@@ -10,6 +10,7 @@ import { localizedTitle } from "@/domain/catalog";
 import { systemClock, type RegistrationWindowState } from "@/domain/registration";
 import { cambodiaMomentFormat, parseDateOnly } from "@/domain/timezone";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
+import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
 import { sectionAvailability, sectionWindowState, type SectionAvailability } from "@/features/registration/browse";
 import { RegisterButton } from "@/features/registration/components/register-button";
 import { findBrowsableSection } from "@/features/registration/registrations";
@@ -60,6 +61,7 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
   const t = await getTranslations("sectionDetail");
   const tb = await getTranslations("browse");
   const tcat = await getTranslations("catalog");
+  const tsc = await getTranslations("schedule");
   const format = await getFormatter();
 
   const now = systemClock();
@@ -155,6 +157,10 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
                     </div>
                   ))}
                 </dl>
+              </div>
+              <div className="space-y-1 text-sm" data-testid="section-schedule">
+                <h3 className="text-muted-foreground">{tsc("heading")}</h3>
+                <ScheduleSummary meetings={section.meetings} instructorName={section.instructorName} />
               </div>
               <p className="text-sm text-muted-foreground">{tcat("fields.timeZoneHint")}</p>
             </CardContent>

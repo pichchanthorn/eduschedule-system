@@ -26,7 +26,7 @@ async function runAsAdmin<T>(
     if (error instanceof CatalogError) {
       return {
         ok: false,
-        error: { code: error.code, ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}) },
+        error: { code: error.code, ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}), ...(error.clash ? { clash: error.clash } : {}) },
       };
     }
     // Log only the error type: messages can contain submitted values.

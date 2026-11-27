@@ -22,6 +22,7 @@ const REGISTRATION_CODES: Record<RegistrationErrorCode, true> = {
   CANCELLATION_CLOSED: true,
   STUDENT_SUSPENDED: true,
   SAME_SECTION: true,
+  SCHEDULE_CONFLICT: true,
   BUSY: true,
   UNKNOWN: true,
 };
@@ -36,6 +37,7 @@ const CATALOG_CODES: Record<CatalogErrorCode, true> = {
   INVALID_TRANSITION: true,
   PUBLISHED_LOCKED: true,
   SECTION_CANCELLED: true,
+  STUDENT_SCHEDULE_CONFLICT: true,
   CAPACITY_BELOW_ENROLLMENT: true,
   BUSY: true,
   NOT_FOUND: true,

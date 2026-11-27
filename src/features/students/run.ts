@@ -1,6 +1,6 @@
 import "server-only";
 import type { RegistrationErrorCode } from "@/features/registration/errors";
-import { RegistrationError } from "@/features/registration/errors";
+import { RegistrationError, type ScheduleConflictInfo } from "@/features/registration/errors";
 import { getCurrentUser } from "@/server/session";
 import { StudentError, type StudentErrorCode } from "./errors";
 
@@ -13,14 +13,15 @@ export type ActionErrorCode = StudentErrorCode | RegistrationErrorCode;
 
 export type ActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: { code: ActionErrorCode; fieldErrors?: Record<string, string> } };
+  | { ok: false; error: { code: ActionErrorCode; fieldErrors?: Record<string, string>; conflict?: ScheduleConflictInfo } };
 
-function failure(code: ActionErrorCode, fieldErrors?: Record<string, string>): ActionResult<never> {
-  return { ok: false, error: { code, ...(fieldErrors ? { fieldErrors } : {}) } };
+function failure(code: ActionErrorCode, fieldErrors?: Record<string, string>, conflict?: ScheduleConflictInfo): ActionResult<never> {
+  return { ok: false, error: { code, ...(fieldErrors ? { fieldErrors } : {}), ...(conflict ? { conflict } : {}) } };
 }
 
 function translate(label: string, error: unknown): ActionResult<never> {
-  if (error instanceof StudentError || error instanceof RegistrationError) return failure(error.code, error.fieldErrors);
+  if (error instanceof RegistrationError) return failure(error.code, error.fieldErrors, error.conflict);
+  if (error instanceof StudentError) return failure(error.code, error.fieldErrors);
   // Log only the error type: messages can contain submitted values.
   console.error(`${label} failed`, error instanceof Error ? error.name : "unknown");
   return failure("UNKNOWN");

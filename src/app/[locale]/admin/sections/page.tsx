@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { localizedTitle, parseIdFilter } from "@/domain/catalog";
 import { cambodiaMomentFormat } from "@/domain/timezone";
+import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
 import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
 import { termOptions } from "@/features/catalog/section-options";
 import { listSections } from "@/features/catalog/sections";
@@ -37,6 +38,7 @@ export default async function SectionsPage({
 
   const t = await getTranslations("sections");
   const tcat = await getTranslations("catalog");
+  const tsch = await getTranslations("schedule");
   const format = await getFormatter();
   const [sections, terms] = await Promise.all([listSections(admin.id, { termId }), listTerms(admin.id)]);
   const termChoices = termOptions(terms, locale);
@@ -115,6 +117,7 @@ export default async function SectionsPage({
                   <TableHead>{tcat("fields.course")}</TableHead>
                   <TableHead>{tcat("fields.term")}</TableHead>
                   <TableHead>{tcat("fields.sectionCode")}</TableHead>
+                  <TableHead>{tsch("column")}</TableHead>
                   <TableHead>{tcat("fields.capacity")}</TableHead>
                   <TableHead>{tcat("fields.status")}</TableHead>
                   <TableHead>{tcat("fields.publishedAt")}</TableHead>
@@ -134,6 +137,9 @@ export default async function SectionsPage({
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{section.term.code}</TableCell>
                     <TableCell className="font-medium">{section.sectionCode}</TableCell>
+                    <TableCell className="text-sm">
+                      <ScheduleSummary meetings={section.meetings} instructorName={section.instructorName} />
+                    </TableCell>
                     <TableCell>{section.capacity}</TableCell>
                     <TableCell>
                       <Badge variant={SECTION_STATUS_VARIANT[section.status]}>{tcat(`status.${section.status}`)}</Badge>
@@ -177,6 +183,12 @@ export default async function SectionsPage({
                   <div>
                     <dt className="text-muted-foreground">{tcat("fields.capacity")}</dt>
                     <dd className="font-medium">{section.capacity}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-muted-foreground">{tsch("column")}</dt>
+                    <dd className="font-medium">
+                      <ScheduleSummary meetings={section.meetings} instructorName={section.instructorName} />
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">{tcat("fields.publishedAt")}</dt>

@@ -15,6 +15,8 @@ export type CatalogErrorCode =
   | "INVALID_TRANSITION"
   | "PUBLISHED_LOCKED"
   | "SECTION_CANCELLED"
+  /** Giving a published section its first schedule would put a registered student in two places at once. */
+  | "STUDENT_SCHEDULE_CONFLICT"
   /** Lowering a published section's capacity below the number of its ACTIVE registrations. */
   | "CAPACITY_BELOW_ENROLLMENT"
   /** Retryable contention: waiting for the section lock timed out. Nothing was written. */
@@ -43,19 +45,36 @@ export function catalogCodeFor(code: RegistrationErrorCode): CatalogErrorCode {
   }
 }
 
+/** What the administrator is told when a first schedule clashes: how many registered students it affects, and one example. */
+export interface SectionScheduleClash {
+  /** How many of the section's registered students would have two classes at once. */
+  studentCount: number;
+  /** One of them (the first by name), and the class they already have at that time. */
+  studentName: string;
+  courseCode: string;
+  courseTitleEn: string;
+  courseTitleKm: string | null;
+  sectionCode: string;
+  day: number;
+  startTime: string;
+  endTime: string;
+}
+
 export class CatalogError extends Error {
   public readonly fieldErrors: Record<string, string> | undefined;
+  public readonly clash: SectionScheduleClash | undefined;
 
   constructor(
     public readonly code: CatalogErrorCode,
-    options: { fieldErrors?: Record<string, string> } = {},
+    options: { fieldErrors?: Record<string, string>; clash?: SectionScheduleClash } = {},
   ) {
     super(code);
     this.name = "CatalogError";
     this.fieldErrors = options.fieldErrors;
+    this.clash = options.clash;
   }
 }
 
 export type CatalogActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: { code: CatalogErrorCode; fieldErrors?: Record<string, string> } };
+  | { ok: false; error: { code: CatalogErrorCode; fieldErrors?: Record<string, string>; clash?: SectionScheduleClash } };

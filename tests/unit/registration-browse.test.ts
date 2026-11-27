@@ -40,6 +40,8 @@ function makeSection(options: SectionOptions = {}): BrowsableSectionDto {
     sectionCode: "A",
     capacity: options.capacity ?? 30,
     seatsRemaining: options.seatsRemaining ?? 10,
+    instructorName: null,
+    meetings: [],
     course: { code: "CS101", titleEn: "Intro", titleKm: null, credits: 3, description: null, imageKey: null, posterUploadId: null },
     term: options.term ?? makeTerm("t1", "2026-06-01"),
     registrationOpensAt: window.opens,

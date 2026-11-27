@@ -1,14 +1,17 @@
 import "server-only";
-import { canTransition, editableSectionFields, sourcesFor, type SectionField, type SectionStatus } from "@/domain/catalog";
+import { canTransition, editableSectionFields, scheduleEditable, sourcesFor, type SectionField, type SectionStatus } from "@/domain/catalog";
+import { sameSchedule, type Meeting } from "@/domain/schedule";
 import { isCapacityChangeAllowed, systemClock, type Clock } from "@/domain/registration";
 import { Prisma } from "@/generated/prisma/client";
 import { RegistrationError } from "@/features/registration/errors";
+import { findSectionScheduleClashes } from "@/features/registration/registrations";
 import { recordSectionCancelled } from "@/features/registration/events";
 import { withSectionLock, type LockOptions } from "@/features/registration/locking";
 import { fieldErrorsOf } from "@/lib/action-errors";
 import { prisma } from "@/server/db";
 import { assertAdmin } from "./authorization";
 import { catalogCodeFor, CatalogError } from "./errors";
+import { meetingOrder, meetingSelect, toMeeting, toMeetingData } from "./meetings";
 import { sectionInputSchema, type SectionInput } from "./schemas";
 
 /**
@@ -21,9 +24,13 @@ export interface SectionDto {
   termId: string;
   sectionCode: string;
   capacity: number;
+  /** Who teaches it (free text), or null. */
+  instructorName: string | null;
   status: SectionStatus;
   /** ISO text of when it was published. Kept after cancellation; null if it was never published. */
   publishedAt: string | null;
+  /** When it meets each week, Monday first. Empty means "no fixed time". */
+  meetings: Meeting[];
   course: { code: string; titleEn: string; titleKm: string | null };
   term: { code: string; nameEn: string; nameKm: string | null };
 }
@@ -34,8 +41,10 @@ const sectionSelect = {
   termId: true,
   sectionCode: true,
   capacity: true,
+  instructorName: true,
   status: true,
   publishedAt: true,
+  meetings: { select: meetingSelect, orderBy: meetingOrder },
   course: { select: { code: true, titleEn: true, titleKm: true } },
   term: { select: { code: true, nameEn: true, nameKm: true } },
 } as const;
@@ -49,8 +58,10 @@ function toDto(row: SectionRow): SectionDto {
     termId: row.termId,
     sectionCode: row.sectionCode,
     capacity: row.capacity,
+    instructorName: row.instructorName,
     status: row.status,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    meetings: row.meetings.map(toMeeting),
     course: row.course,
     term: row.term,
   };
@@ -116,14 +127,32 @@ export async function findSection(actorId: string, id: string): Promise<SectionD
 export async function createSection(actorId: string, rawInput: unknown): Promise<SectionDto> {
   await assertAdmin(actorId);
   const data = parseSectionInput(rawInput);
+  const { meetings, ...fields } = data;
   try {
-    return toDto(await prisma.section.create({ data, select: sectionSelect }));
+    return toDto(await prisma.section.create({ data: { ...fields, meetings: { create: meetings.map(toMeetingData) } }, select: sectionSelect }));
   } catch (error) {
     return translateWriteError(error, data);
   }
 }
 
-const SECTION_FIELDS: readonly SectionField[] = ["courseId", "termId", "sectionCode", "capacity"];
+const SECTION_FIELDS: readonly SectionField[] = ["courseId", "termId", "sectionCode", "capacity", "instructorName"];
+
+/** What an update compares the request with: the section's own fields and its current meetings. */
+const currentSelect = {
+  status: true,
+  courseId: true,
+  termId: true,
+  sectionCode: true,
+  capacity: true,
+  instructorName: true,
+  meetings: { select: meetingSelect, orderBy: meetingOrder },
+} as const;
+
+/** The section's own fields an update may write (the meetings are written separately). */
+type SectionScalarChanges = Partial<Omit<SectionInput, "meetings">>;
+
+/** The meetings the request holds, as the domain's type. */
+const requested = (data: SectionInput): Meeting[] => data.meetings.map((m) => ({ day: m.day, startTime: m.startTime, endTime: m.endTime, room: m.room, building: m.building }));
 
 /**
  * Runs `work` under the section row lock (the same lock every registration change takes), translating the
@@ -144,18 +173,20 @@ async function runLocked<T>(
 }
 
 /**
- * The write of a PUBLISHED section's capacity, under the section lock. Registering takes the same lock, so
+ * The write of a PUBLISHED section's capacity, instructor and rooms, under the section lock. Registering takes the same lock, so
  * whichever of the two runs second sees the other's committed result: capacity is never set below the number
- * of ACTIVE registrations, and a registration never lands in a section that no longer has room.
+ * of ACTIVE registrations, and a registration never lands in a section that no longer has room. The meeting DAYS and TIMES
+ * cannot change here (see scheduleEditable): only the room and building of each existing meeting can.
+ *
+ * The one exception is the FIRST schedule of a section that has no meetings at all. Everything is then decided under the lock, in this
+ * one transaction: the new meetings are checked against every registered student's other classes in the term, and if any student would
+ * be in two places at once nothing is written (STUDENT_SCHEDULE_CONFLICT). Once saved, the days and times are locked like any other.
  */
-async function updatePublishedCapacity(id: string, data: SectionInput, changes: Partial<SectionInput>, options: LockOptions): Promise<SectionDto> {
+async function updatePublishedCapacity(id: string, data: SectionInput, changes: SectionScalarChanges, options: LockOptions): Promise<SectionDto> {
   try {
     return await runLocked(id, options, async (tx) => {
       // Read again, now that nobody else can change the section: the first read was made without the lock.
-      const now = await tx.section.findUnique({
-        where: { id },
-        select: { status: true, courseId: true, termId: true, sectionCode: true, capacity: true },
-      });
+      const now = await tx.section.findUnique({ where: { id }, select: currentSelect });
       if (!now) throw new CatalogError("NOT_FOUND");
       if (now.status === "CANCELLED") throw new CatalogError("SECTION_CANCELLED");
       if (now.status !== "PUBLISHED") throw new CatalogError("INVALID_TRANSITION");
@@ -164,6 +195,16 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
       if (SECTION_FIELDS.some((field) => !editable.includes(field) && data[field] !== now[field])) {
         throw new CatalogError("PUBLISHED_LOCKED");
       }
+      // The days and times must be exactly the ones it has (the form sends them back unchanged) -- unless it has none yet.
+      const firstSchedule = scheduleEditable(now.status, now.meetings.length) && data.meetings.length > 0;
+      if (!firstSchedule && !sameSchedule(requested(data), now.meetings.map(toMeeting))) throw new CatalogError("PUBLISHED_LOCKED");
+      if (firstSchedule) {
+        const clashes = await findSectionScheduleClashes(tx, { sectionId: id, termId: now.termId, meetings: requested(data) });
+        if (clashes.first) {
+          const { studentName, conflict } = clashes.first;
+          throw new CatalogError("STUDENT_SCHEDULE_CONFLICT", { clash: { studentCount: clashes.studentCount, studentName, ...conflict } });
+        }
+      }
 
       // Saving the capacity it already has is always fine; any other value must still hold every ACTIVE registration.
       if (data.capacity !== now.capacity) {
@@ -171,7 +212,19 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
         if (!isCapacityChangeAllowed(data.capacity, active)) throw new CatalogError("CAPACITY_BELOW_ENROLLMENT");
       }
 
-      return toDto(await tx.section.update({ where: { id, status: "PUBLISHED" }, data: changes, select: sectionSelect }));
+      await tx.section.update({ where: { id, status: "PUBLISHED" }, data: changes });
+      if (firstSchedule) {
+        await tx.sectionMeeting.createMany({ data: data.meetings.map((m) => ({ sectionId: id, ...toMeetingData(m) })) });
+      } else {
+        // Each meeting is found by its day and start (unique within a section); only its place is written.
+        for (const meeting of data.meetings) {
+          await tx.sectionMeeting.updateMany({
+            where: { sectionId: id, dayOfWeek: meeting.day, startTime: toMeetingData(meeting).startTime },
+            data: { room: meeting.room, building: meeting.building },
+          });
+        }
+      }
+      return toDto(await tx.section.findUniqueOrThrow({ where: { id }, select: sectionSelect }));
     });
   } catch (error) {
     return translateWriteError(error, data);
@@ -180,10 +233,12 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
 
 /**
  * Update a section. ADMIN only.
- *  - DRAFT: every field may change.
- *  - PUBLISHED: capacity only. Any change to course, term or section code fails with PUBLISHED_LOCKED
- *    and nothing is written. Sending the unchanged values is fine (that is what the form does). The capacity
- *    can never be set below the number of ACTIVE registrations (CAPACITY_BELOW_ENROLLMENT).
+ *  - DRAFT: every field may change, and the meetings are replaced.
+ *  - PUBLISHED: capacity, instructor and the room and building of each meeting. Any change to course, term, section code or
+ *    to a meeting's day or times fails with PUBLISHED_LOCKED and nothing is written. The one exception: a published section with
+ *    no meetings can be given its first schedule, if no registered student would then have two classes at once. Sending the unchanged values is fine
+ *    (that is what the form does). The capacity can never be set below the number of ACTIVE registrations
+ *    (CAPACITY_BELOW_ENROLLMENT).
  *  - CANCELLED: read-only.
  * The write is guarded by the status that was checked ("... WHERE id = ? AND status = ?"), so if another
  * admin publishes or cancels in between, nothing is written and the right error is reported instead.
@@ -198,23 +253,29 @@ export async function updateSection(
   await assertAdmin(actorId);
   const data = parseSectionInput(rawInput);
 
-  const current = await prisma.section.findUnique({
-    where: { id },
-    select: { status: true, courseId: true, termId: true, sectionCode: true, capacity: true },
-  });
+  const current = await prisma.section.findUnique({ where: { id }, select: currentSelect });
   if (!current) throw new CatalogError("NOT_FOUND");
   if (current.status === "CANCELLED") throw new CatalogError("SECTION_CANCELLED");
 
   const editable = editableSectionFields(current.status);
   const lockedChanged = SECTION_FIELDS.some((field) => !editable.includes(field) && data[field] !== current[field]);
   if (lockedChanged) throw new CatalogError("PUBLISHED_LOCKED");
+  // The days and times follow the same rule as the fields above: they can only change while it is a draft (or be set once in a published section that has none).
+  if (!scheduleEditable(current.status, current.meetings.length) && !sameSchedule(requested(data), current.meetings.map(toMeeting))) throw new CatalogError("PUBLISHED_LOCKED");
 
-  const changes = Object.fromEntries(editable.map((field) => [field, data[field]])) as Partial<SectionInput>;
+  const changes = Object.fromEntries(editable.map((field) => [field, data[field]])) as SectionScalarChanges;
 
   if (current.status === "PUBLISHED") return updatePublishedCapacity(id, data, changes, options);
 
   try {
-    return toDto(await prisma.section.update({ where: { id, status: current.status }, data: changes, select: sectionSelect }));
+    // A draft: its fields and its whole list of meetings are replaced together, or not at all. The write is guarded by the
+    // status that was checked, so a section published in the meantime is not touched.
+    return await prisma.$transaction(async (tx) => {
+      await tx.section.update({ where: { id, status: current.status }, data: changes });
+      await tx.sectionMeeting.deleteMany({ where: { sectionId: id } });
+      if (data.meetings.length > 0) await tx.sectionMeeting.createMany({ data: data.meetings.map((m) => ({ sectionId: id, ...toMeetingData(m) })) });
+      return toDto(await tx.section.findUniqueOrThrow({ where: { id }, select: sectionSelect }));
+    });
   } catch (error) {
     if (isNoMatchingRecord(error)) {
       // The row changed (or vanished) between the check and the write. Report what it is now.

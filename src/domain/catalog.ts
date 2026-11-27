@@ -37,23 +37,39 @@ export function sourcesFor(to: SectionStatus): SectionStatus[] {
   return SECTION_STATUSES.filter((from) => canTransition(from, to));
 }
 
-export type SectionField = "courseId" | "termId" | "sectionCode" | "capacity";
+export type SectionField = "courseId" | "termId" | "sectionCode" | "capacity" | "instructorName";
 
 /**
  * The fields an admin may change on a section in each status.
- * A draft is fully editable. A published section may change its capacity only: course, term and
+ * A draft is fully editable. A published section may change its capacity and its instructor: course, term and
  * section code are locked. A cancelled section is read-only. Status itself never changes through an
  * edit; only the publish and cancel actions move it.
+ * (The weekly meetings are not in this list: see scheduleEditable and meetingPlacesEditable.)
  */
 export function editableSectionFields(status: SectionStatus): readonly SectionField[] {
   switch (status) {
     case "DRAFT":
-      return ["courseId", "termId", "sectionCode", "capacity"];
+      return ["courseId", "termId", "sectionCode", "capacity", "instructorName"];
     case "PUBLISHED":
-      return ["capacity"];
+      return ["capacity", "instructorName"];
     case "CANCELLED":
       return [];
   }
+}
+
+/**
+ * Whether a section's meeting DAYS and TIMES may be set or changed. A draft: always. A published section: only the FIRST time, while
+ * it has no meetings at all (registered students are then checked against the new times before they are saved). After that the
+ * days and times are locked for good, because students hold registrations that were checked against them. A cancelled section: never.
+ */
+export function scheduleEditable(status: SectionStatus, meetingCount: number): boolean {
+  if (status === "DRAFT") return true;
+  return status === "PUBLISHED" && meetingCount === 0;
+}
+
+/** Whether a section's rooms and buildings may change. They cannot cause a conflict, so this stays open after publishing. */
+export function meetingPlacesEditable(status: SectionStatus): boolean {
+  return status !== "CANCELLED";
 }
 
 // --- List filters --------------------------------------------------------------------------------

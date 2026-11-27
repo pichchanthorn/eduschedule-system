@@ -108,6 +108,8 @@ describe("createSection", () => {
       "course",
       "courseId",
       "id",
+      "instructorName",
+      "meetings",
       "publishedAt",
       "sectionCode",
       "status",
@@ -377,7 +379,7 @@ describe("updateSection: the write is guarded by the status that was checked", (
   // of the section is replaced by a stale answer, as if another admin had changed the section right
   // after it. The write must then refuse to proceed instead of applying the edit to the new state.
   function staleRead(stale: { status: "DRAFT" | "PUBLISHED"; courseId: string; termId: string; sectionCode: string; capacity: number }) {
-    vi.spyOn(prisma.section, "findUnique").mockResolvedValueOnce(stale as never);
+    vi.spyOn(prisma.section, "findUnique").mockResolvedValueOnce({ instructorName: null, meetings: [], ...stale } as never);
   }
 
   it("does not edit locked fields of a section that was published after the check (stale draft)", async () => {
@@ -649,7 +651,7 @@ describe("listSections and findSection", () => {
   it("returns only the safe fields, with a short course and term summary", async () => {
     const { admin } = await withDraft();
     const [section] = await listSections(admin.id);
-    expect(Object.keys(section!).sort()).toEqual(["capacity", "course", "courseId", "id", "publishedAt", "sectionCode", "status", "term", "termId"]);
+    expect(Object.keys(section!).sort()).toEqual(["capacity", "course", "courseId", "id", "instructorName", "meetings", "publishedAt", "sectionCode", "status", "term", "termId"]);
     expect(Object.keys(section!.course).sort()).toEqual(["code", "titleEn", "titleKm"]);
     expect(Object.keys(section!.term).sort()).toEqual(["code", "nameEn", "nameKm"]);
   });
