@@ -14,7 +14,7 @@ const items = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
 describe("the admin menu", () => {
   it("has the approved groups and pages, in order", () => {
     expect(ADMIN_NAV_GROUPS.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
-      ["overview", ["dashboard"]],
+      ["overview", ["dashboard", "reports"]],
       ["catalog", ["courses", "terms", "sections"]],
       ["people", ["students", "departments"]],
       ["system", ["announcements", "activity"]],
@@ -24,6 +24,7 @@ describe("the admin menu", () => {
   it("links only to existing admin pages, and has no Registrations item (there is no such page)", () => {
     expect(items.map((i) => i.href)).toEqual([
       "/admin",
+      "/admin/reports",
       "/admin/courses",
       "/admin/terms",
       "/admin/sections",
@@ -56,6 +57,8 @@ describe("which menu item is current", () => {
   it.each([
     ["/admin", "dashboard"],
     ["/admin/", "dashboard"],
+    ["/admin/reports", "reports"],
+    ["/admin/reports/", "reports"],
     ["/admin/courses", "courses"],
     ["/admin/courses/new", "courses"],
     ["/admin/courses/3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11", "courses"],
