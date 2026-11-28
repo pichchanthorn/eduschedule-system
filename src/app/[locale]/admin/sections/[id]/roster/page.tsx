@@ -66,7 +66,7 @@ export default async function SectionRosterPage({ params }: { params: Promise<{ 
       {row.name}
     </Link>
   );
-  const idCell = (row: RosterRowDto) => <span className="font-mono text-sm">{row.studentCode ?? "—"}</span>;
+  const idCell = (row: RosterRowDto) => <span className="font-mono text-sm">{row.systemStudentId ?? "—"}</span>;
   const departmentCell = (row: RosterRowDto) => row.department ?? <span className="text-muted-foreground">{t("noDepartment")}</span>;
 
   const activeColumns: ReportColumn<RosterRowDto>[] = [

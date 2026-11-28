@@ -43,15 +43,15 @@ export interface EditableStudent {
   gender: "MALE" | "FEMALE" | "OTHER" | null;
   dateOfBirth: string | null;
   address: string | null;
-  bbuStudentId: string | null;
+  universityStudentId: string | null;
   departmentId: string | null;
-  /** Shown read-only on the edit form. */
-  studentCode: string | null;
+  /** The EduSchedule ID: shown read-only on the edit form, never an input. */
+  systemStudentId: string | null;
 }
 
 type FormShape = CreateStudentFormInput & { departmentReason?: string | null };
 
-const FIELDS = ["name", "email", "phone", "gender", "dateOfBirth", "address", "departmentId", "bbuStudentId", "type", "departmentReason"] as const;
+const FIELDS = ["name", "email", "phone", "gender", "dateOfBirth", "address", "departmentId", "universityStudentId", "type", "departmentReason"] as const;
 type FieldName = (typeof FIELDS)[number];
 
 /**
@@ -68,7 +68,7 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
   const errorText = useErrorText();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ id: string; name: string; email: string; studentCode: string; temporaryPassword: string } | null>(null);
+  const [created, setCreated] = useState<{ id: string; name: string; email: string; systemStudentId: string; temporaryPassword: string } | null>(null);
   const [saved, setSaved] = useState(false);
 
   const {
@@ -87,7 +87,7 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
       gender: student?.gender ?? "",
       dateOfBirth: student?.dateOfBirth ?? "",
       address: student?.address ?? "",
-      bbuStudentId: student?.bbuStudentId ?? "",
+      universityStudentId: student?.universityStudentId ?? "",
       departmentId: student?.departmentId ?? "",
       departmentReason: "",
     },
@@ -108,7 +108,7 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     const payload = { ...values } as Record<string, unknown>;
-    if (!isBbu) payload.bbuStudentId = null;
+    if (!isBbu) payload.universityStudentId = null;
     const response = student ? await updateStudentAction(student.id, payload) : await createStudentAction(payload);
     if (response.ok) {
       if (student) {
@@ -122,8 +122,8 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
     }
     const { code, fieldErrors } = response.error;
     if (code === "EMAIL_TAKEN") setError("email", { message: "EMAIL_TAKEN" });
-    else if (code === "STUDENT_ID_TAKEN") setError("bbuStudentId", { message: "STUDENT_ID_TAKEN" });
-    else if (code === "INVALID_STUDENT_ID") setError("bbuStudentId", { message: "invalidStudentId" });
+    else if (code === "STUDENT_ID_TAKEN") setError("universityStudentId", { message: "STUDENT_ID_TAKEN" });
+    else if (code === "INVALID_STUDENT_ID") setError("universityStudentId", { message: "invalidStudentId" });
     else if (code === "DEPARTMENT_INACTIVE" || code === "DEPARTMENT_REQUIRED") setError("departmentId", { message: code });
     else if (code === "VALIDATION" && fieldErrors) {
       let placed = false;
@@ -226,21 +226,23 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t("studentId")}</p>
                 <p className="min-h-11 rounded-md border bg-secondary px-3 py-2.5 text-sm [overflow-wrap:anywhere]" data-testid="student-code">
-                  {student?.studentCode ?? "-"}
+                  {student?.systemStudentId ?? "-"}
                 </p>
                 <p className="text-sm text-muted-foreground">{t("studentIdLocked")}</p>
               </div>
             ) : null}
-            {isBbu && !editing ? (
-              <Field id="student-bbu-id" label={t("bbuStudentId")} error={err("bbuStudentId")} hint={t("bbuStudentIdHint")}>
-                <Input autoComplete="off" {...fieldAria("student-bbu-id", { error: err("bbuStudentId"), hint: t("bbuStudentIdHint") })} {...register("bbuStudentId")} />
-              </Field>
-            ) : null}
-            {!isBbu && !editing ? (
+            {!editing ? (
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t("studentId")}</p>
-                <p className="min-h-11 rounded-md border bg-secondary px-3 py-2.5 text-sm text-muted-foreground">{t("externalIdAuto")}</p>
+                <p className="min-h-11 rounded-md border bg-secondary px-3 py-2.5 text-sm text-muted-foreground" data-testid="system-id-auto">
+                  {t("systemIdAuto")}
+                </p>
               </div>
+            ) : null}
+            {isBbu ? (
+              <Field id="student-university-id" label={t("universityStudentId")} error={err("universityStudentId")} hint={t("universityStudentIdHint")}>
+                <Input autoComplete="off" {...fieldAria("student-university-id", { error: err("universityStudentId"), hint: t("universityStudentIdHint") })} {...register("universityStudentId")} />
+              </Field>
             ) : null}
             <Field id="student-department" label={isBbu ? t("department") : t("departmentOptional")} error={err("departmentId")}>
               <Select {...fieldAria("student-department", { error: err("departmentId") })} {...register("departmentId")}>
@@ -298,7 +300,7 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
               password={created.temporaryPassword}
               details={[
                 { label: t("name"), value: created.name },
-                { label: t("studentId"), value: created.studentCode },
+                { label: t("studentId"), value: created.systemStudentId },
                 { label: t("email"), value: created.email },
               ]}
             />

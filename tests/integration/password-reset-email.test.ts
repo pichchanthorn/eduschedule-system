@@ -36,7 +36,7 @@ const attempts = (id: string) => prisma.emailAttempt.findMany({ where: { deliver
 
 async function newStudent(email = "dara@example.com") {
   const created = await createStudent("admin-1", { type: "EXTERNAL", name: "Sok Dara", email });
-  return { id: created.id, email, code: created.studentCode, password: created.temporaryPassword };
+  return { id: created.id, email, code: created.systemStudentId, password: created.temporaryPassword };
 }
 
 function fakeProvider(script: (call: number) => SendResult | Promise<SendResult> = () => ({ ok: true })) {
@@ -72,7 +72,8 @@ describe("a password reset queues its notice email", () => {
     expect(delivery.createdAt.toISOString()).toBe(activity.createdAt.toISOString());
     expect(delivery.nextAttemptAt?.toISOString()).toBe(T0);
     // The payload is fixed fields only.
-    expect(delivery.payload).toEqual({ kind: "PASSWORD_RESET", studentName: "Sok Dara", studentCode: s.code, resetAt: T0 });
+    expect(delivery.payload).toEqual({ kind: "PASSWORD_RESET", studentName: "Sok Dara", systemStudentId: s.code, resetAt: T0 });
+    expect(s.code).toMatch(/^EDU-EXT-\d{4}-\d{6}$/);
   });
 
   it("one email for each reset, never two for the same one", async () => {
@@ -217,7 +218,7 @@ describe("no password or secret is ever in the email, the records or the logs", 
 
     // The stored payload and the message hold no field or word that carries a credential, and no link.
     const delivery = await state(reset.emailDeliveryId);
-    expect(Object.keys(delivery.payload as object).sort()).toEqual(["kind", "resetAt", "studentCode", "studentName"]);
+    expect(Object.keys(delivery.payload as object).sort()).toEqual(["kind", "resetAt", "studentName", "systemStudentId"]);
     // (the kind's own name, PASSWORD_RESET, is the one place the word appears: no FIELD is a credential, and no value is a secret)
     expect(Object.keys(delivery.payload as object).filter((key) => /pass(word)?|secret|token|hash|credential/i.test(key))).toEqual([]);
     expect(Object.values(delivery.payload as Record<string, unknown>).filter((value) => typeof value === "string" && secrets.includes(value))).toEqual([]);

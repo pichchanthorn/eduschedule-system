@@ -56,9 +56,15 @@ async function AccountFacts({ user }: { user: CurrentUser }) {
           {t(`kind.${kind}`)}
         </Fact>
 
-        {user.bbuStudentId ? (
-          <Fact label={t("bbuStudentId")} className="[overflow-wrap:anywhere]">
-            {user.bbuStudentId}
+        {user.systemStudentId ? (
+          <Fact label={t("studentId")} testId="account-student-id" className="[overflow-wrap:anywhere]">
+            {user.systemStudentId}
+          </Fact>
+        ) : null}
+
+        {user.universityStudentId ? (
+          <Fact label={t("universityStudentId")} testId="account-university-id" className="[overflow-wrap:anywhere]">
+            {user.universityStudentId}
           </Fact>
         ) : null}
 

@@ -131,7 +131,7 @@ test("an admin provisions a BBU student and sees the temporary password once", a
   await expect(page).toHaveURL(/\/en\/admin\/students\/new$/);
   await page.getByLabel("Full name").fill("Chan Sophea");
   await page.getByLabel("Email").fill("sophea@example.com");
-  await page.getByLabel("BBU student ID").fill("BBU-2026-0042");
+  await page.getByLabel("University student ID (optional)").fill("BBU-2026-0042");
   await page.getByLabel("Department", { exact: true }).selectOption({ label: "Computer Science" });
   await page.getByRole("button", { name: "Create student" }).click();
 
@@ -142,7 +142,7 @@ test("an admin provisions a BBU student and sees the temporary password once", a
   expect(temporaryPassword.length).toBeGreaterThanOrEqual(16);
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Chan Sophea");
-  await expect(dialog).toContainText("BBU-2026-0042");
+  await expect(dialog).toContainText(/EDU-BBU-\d{4}-\d{6}/); // the EduSchedule ID the system assigned
   await expect(dialog).toContainText("sophea@example.com");
   await expect(dialog.getByText("shown only once")).toBeVisible();
   await shot(page, "06-admin-provisioned");
@@ -150,7 +150,7 @@ test("an admin provisions a BBU student and sees the temporary password once", a
   // The student's profile opens, and the password is no longer anywhere on it.
   await page.getByTestId("created-done").click();
   await expect(page).toHaveURL(/\/en\/admin\/students\/[^/]+$/);
-  await expect(page.getByTestId("profile-student-code")).toHaveText("BBU-2026-0042");
+  await expect(page.getByTestId("profile-student-code")).toHaveText(/^EDU-BBU-\d{4}-\d{6}$/);
   await expect(page.getByTestId("temporary-password")).toHaveCount(0);
 
   // Duplicate email is reported on the field.
@@ -158,7 +158,7 @@ test("an admin provisions a BBU student and sees the temporary password once", a
   await expect(page.getByTestId("temporary-password")).toHaveCount(0);
   await page.getByLabel("Full name").fill("Someone Else");
   await page.getByLabel("Email").fill("SOPHEA@example.com");
-  await page.getByLabel("BBU student ID").fill("BBU-2026-0099");
+  await page.getByLabel("University student ID (optional)").fill("BBU-2026-0099");
   await page.getByLabel("Department", { exact: true }).selectOption({ label: "Computer Science" });
   await page.getByRole("button", { name: "Create student" }).click();
   await expect(page.getByText("An account with this email already exists.")).toBeVisible();

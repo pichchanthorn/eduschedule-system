@@ -13,6 +13,13 @@ export type EmailKind = (typeof EMAIL_KINDS)[number];
 const moment = z.string().refine((value) => !Number.isNaN(new Date(value).getTime()), "not a valid time");
 const person = {
   studentName: z.string().trim().min(1).max(200),
+  /** The EduSchedule student ID. */
+  systemStudentId: z
+    .string()
+    .max(100)
+    .nullish()
+    .transform((value) => value ?? null),
+  /** Only in emails queued before system IDs existed (the student's ID at that time). Never written any more. */
   studentCode: z
     .string()
     .max(100)
@@ -56,13 +63,13 @@ export function emailKindOf(value: unknown): EmailKind | "UNKNOWN" {
 }
 
 // Plain object types (not interfaces), so they can be saved as JSON as they are.
-type SuspensionPayloadJson = { kind: "ACCOUNT_SUSPENDED"; studentName: string; studentCode: string | null; reason: string; suspendedAt: string };
-type PasswordResetPayloadJson = { kind: "PASSWORD_RESET"; studentName: string; studentCode: string | null; resetAt: string };
+type SuspensionPayloadJson = { kind: "ACCOUNT_SUSPENDED"; studentName: string; systemStudentId: string | null; reason: string; suspendedAt: string };
+type PasswordResetPayloadJson = { kind: "PASSWORD_RESET"; studentName: string; systemStudentId: string | null; resetAt: string };
 
-export function buildSuspensionPayload(input: { name: string; studentCode: string | null; reason: string; suspendedAt: Date }): SuspensionPayloadJson {
-  return { kind: "ACCOUNT_SUSPENDED", studentName: input.name, studentCode: input.studentCode, reason: input.reason, suspendedAt: input.suspendedAt.toISOString() };
+export function buildSuspensionPayload(input: { name: string; systemStudentId: string | null; reason: string; suspendedAt: Date }): SuspensionPayloadJson {
+  return { kind: "ACCOUNT_SUSPENDED", studentName: input.name, systemStudentId: input.systemStudentId, reason: input.reason, suspendedAt: input.suspendedAt.toISOString() };
 }
 
-export function buildPasswordResetPayload(input: { name: string; studentCode: string | null; resetAt: Date }): PasswordResetPayloadJson {
-  return { kind: "PASSWORD_RESET", studentName: input.name, studentCode: input.studentCode, resetAt: input.resetAt.toISOString() };
+export function buildPasswordResetPayload(input: { name: string; systemStudentId: string | null; resetAt: Date }): PasswordResetPayloadJson {
+  return { kind: "PASSWORD_RESET", studentName: input.name, systemStudentId: input.systemStudentId, resetAt: input.resetAt.toISOString() };
 }

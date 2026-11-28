@@ -105,9 +105,9 @@ describe("the students", () => {
     const { students } = await getSectionRosterView(w.admin, w.secB);
     expect(students.map((r) => r.name)).toEqual(["BBU bbu1", "Student s1", "Student s2"]); // by name, not by when they registered
     const [bbu, s1, s2] = students as [(typeof students)[number], (typeof students)[number], (typeof students)[number]];
-    expect(bbu).toMatchObject({ studentCode: "BBU-bbu1", studentType: "BBU", department: null, status: "ACTIVE", source: "ADMIN", studentId: w.bbu });
+    expect(bbu).toMatchObject({ systemStudentId: expect.stringMatching(/^EDU-BBU-\d{4}-\d{6}$/), studentType: "BBU", department: null, status: "ACTIVE", source: "ADMIN", studentId: w.bbu });
     expect(s1).toMatchObject({ studentType: "EXTERNAL", department: null, status: "ACTIVE", source: "STUDENT", studentId: w.s1 });
-    expect(s1.studentCode).toMatch(/^EXT-\d{4}-\d{4}$/);
+    expect(s1.systemStudentId).toMatch(/^EDU-EXT-\d{4}-\d{6}$/);
     expect(s2).toMatchObject({ studentType: "EXTERNAL", department: "Computer Science", status: "ACTIVE" });
     expect(new Date(s2.registeredAt).getTime()).toBe(NOW.getTime() + 1_000);
     expect(students.every((r) => r.cancelledAt === null && r.cancelReason === null)).toBe(true);
@@ -212,7 +212,7 @@ describe("what leaves the server", () => {
 
     expect(Object.keys(view).sort()).toEqual(["history", "section", "students"]);
     expect(Object.keys(view.section).sort()).toEqual(["activeRegistrations", "capacity", "course", "id", "instructorName", "seatsRemaining", "sectionCode", "status", "term"]);
-    const rowKeys = ["cancelReason", "cancelledAt", "department", "name", "registeredAt", "registrationId", "source", "status", "studentCode", "studentId", "studentType"];
+    const rowKeys = ["cancelReason", "cancelledAt", "department", "name", "registeredAt", "registrationId", "source", "status", "studentId", "studentType", "systemStudentId"];
     for (const row of [...view.students, ...view.history]) expect(Object.keys(row).sort()).toEqual(rowKeys);
 
     const text = JSON.stringify(view);

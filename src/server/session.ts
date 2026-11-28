@@ -14,7 +14,10 @@ export interface CurrentUser {
   email: string;
   role: Role;
   studentType: StudentType | null;
-  bbuStudentId: string | null;
+  /** The EduSchedule student ID (null for administrators). */
+  systemStudentId: string | null;
+  /** The official university ID of a BBU student, when they have one. */
+  universityStudentId: string | null;
   bbuVerifiedAt: Date | null;
   mustChangePassword: boolean;
 }
@@ -34,7 +37,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       email: true,
       role: true,
       studentType: true,
-      bbuStudentId: true,
+      systemStudentId: true,
+      universityStudentId: true,
       bbuVerifiedAt: true,
       mustChangePassword: true,
       accountStatus: true,
@@ -48,7 +52,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     email: user.email,
     role: user.role,
     studentType: user.studentType,
-    bbuStudentId: user.bbuStudentId,
+    systemStudentId: user.systemStudentId,
+    universityStudentId: user.universityStudentId,
     bbuVerifiedAt: user.bbuVerifiedAt,
     mustChangePassword: user.mustChangePassword,
   };

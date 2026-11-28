@@ -4,7 +4,7 @@ EduSchedule sends **two security emails**, both to the student, both in Khmer an
 
 | Email | Sent when | Says |
 | --- | --- | --- |
-| **Account suspended** | An administrator suspends the account | Name, student ID, status "Suspended", the reason, date and time (Cambodia time), whom to contact |
+| **Account suspended** | An administrator suspends the account | Name, EduSchedule student ID, status "Suspended", the reason, date and time (Cambodia time), whom to contact |
 | **Password reset** | An administrator resets the password | That the password was reset, that all devices were signed out, to use the temporary password the administrator gives **in person**, and whom to contact if it was not expected |
 
 Nothing else is emailed: the Notification Center stays in-app only, and there is no marketing or other mail.

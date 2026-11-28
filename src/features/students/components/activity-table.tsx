@@ -89,7 +89,7 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
                 <Link href={`/admin/students/${encodeURIComponent(row.student.id)}`} className="font-medium text-primary underline-offset-4 hover:underline">
                   {row.student.name}
                 </Link>
-                <span className="block text-xs text-muted-foreground">{row.student.studentCode ?? "-"}</span>
+                <span className="block text-xs text-muted-foreground">{row.student.systemStudentId ?? "-"}</span>
               </TableCell>
             ) : null}
             <TableCell label={t("columns.activity")} className="font-medium">

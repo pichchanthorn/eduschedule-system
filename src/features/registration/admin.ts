@@ -55,7 +55,10 @@ export interface StudentSummaryDto {
   name: string;
   email: string;
   studentType: "BBU" | "EXTERNAL" | null;
-  bbuStudentId: string | null;
+  /** The EduSchedule student ID. */
+  systemStudentId: string | null;
+  /** The official university ID of a BBU student, when they have one. */
+  universityStudentId: string | null;
 }
 
 export interface AdminRegistrationDto {
@@ -104,8 +107,8 @@ export interface SectionRosterDto {
 export interface RosterRowDto {
   registrationId: string;
   studentId: string;
-  /** The student ID as people know it: the BBU ID, or the generated external ID (EXT-YYYY-NNNN). */
-  studentCode: string | null;
+  /** The EduSchedule student ID (EDU-BBU-YYYY-NNNNNN or EDU-EXT-YYYY-NNNNNN). */
+  systemStudentId: string | null;
   name: string;
   studentType: "BBU" | "EXTERNAL" | null;
   /** The student's current department, if they have one. */
@@ -149,7 +152,7 @@ export interface EnrollmentRowDto {
   term: { code: string; nameEn: string; nameKm: string | null };
 }
 
-const studentSelect = { id: true, name: true, email: true, studentType: true, bbuStudentId: true } as const;
+const studentSelect = { id: true, name: true, email: true, studentType: true, systemStudentId: true, universityStudentId: true } as const;
 
 const adminRegistrationSelect = {
   id: true,
@@ -413,7 +416,7 @@ const rosterRowSelect = {
   registeredAt: true,
   cancelledAt: true,
   cancelReason: true,
-  student: { select: { id: true, name: true, studentCode: true, studentType: true, department: { select: { name: true } } } },
+  student: { select: { id: true, name: true, systemStudentId: true, studentType: true, department: { select: { name: true } } } },
 } as const;
 
 type RosterRow = Prisma.RegistrationGetPayload<{ select: typeof rosterRowSelect }>;
@@ -422,7 +425,7 @@ function toRosterRowDto(row: RosterRow): RosterRowDto {
   return {
     registrationId: row.id,
     studentId: row.student.id,
-    studentCode: row.student.studentCode,
+    systemStudentId: row.student.systemStudentId,
     name: row.student.name,
     studentType: row.student.studentType,
     department: row.student.department?.name ?? null,
@@ -547,7 +550,12 @@ export async function findStudents(actorId: string, rawQuery: unknown): Promise<
   const query = parseStudentQuery(rawQuery);
 
   return prisma.user.findMany({
-    where: { role: "STUDENT", OR: [{ email: query.toLowerCase() }, { bbuStudentId: query }] },
+    // An exact match on the email, the EduSchedule ID, the University ID or the legacy ID. The EduSchedule ID is always upper case, so
+    // its letter case is ignored by upper-casing the text (a case-insensitive "equals" would be an ILIKE, where % and _ are wildcards).
+    where: {
+      role: "STUDENT",
+      OR: [{ email: query.toLowerCase() }, { systemStudentId: query.toUpperCase() }, { universityStudentId: query }, { studentCode: query }],
+    },
     select: studentSelect,
     orderBy: [{ name: "asc" }, { id: "asc" }],
     take: STUDENT_SEARCH_LIMIT,

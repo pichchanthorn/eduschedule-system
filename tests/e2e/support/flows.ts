@@ -82,7 +82,7 @@ export async function dbWrite(sql: string, params: unknown[] = []): Promise<void
 export async function userByEmail(email: string) {
   return db(async (c) => {
     const { rows } = await c.query(
-      `SELECT id, name, email, role::text AS role, student_type::text AS student_type, student_code, external_student_id, bbu_student_id,
+      `SELECT id, name, email, role::text AS role, student_type::text AS student_type, student_code, external_student_id, university_student_id, system_student_id,
               account_status::text AS account_status, must_change_password, suspension_reason, suspended_at, reactivated_at, photo_file,
               phone, gender::text AS gender, date_of_birth::text AS date_of_birth, address, department_id
          FROM "user" WHERE email = $1`,
@@ -97,7 +97,8 @@ export async function userByEmail(email: string) {
       student_type: string | null;
       student_code: string | null;
       external_student_id: string | null;
-      bbu_student_id: string | null;
+      university_student_id: string | null;
+      system_student_id: string | null;
       account_status: string;
       must_change_password: boolean;
       suspension_reason: string | null;
@@ -234,7 +235,8 @@ export async function createStudent(
   if (type === "EXTERNAL") await page.getByTestId("type-EXTERNAL").check();
   await page.getByLabel(msg(locale, "students.form.name")).fill(s.name);
   await page.getByLabel(msg(locale, "students.form.email")).fill(s.email);
-  if (type === "BBU") await page.getByLabel(msg(locale, "students.form.bbuStudentId")).fill(s.bbuId!);
+  // The official university ID is optional; the EduSchedule ID is never typed (the database assigns it).
+  if (type === "BBU" && s.bbuId) await page.getByLabel(msg(locale, "students.form.universityStudentId")).fill(s.bbuId);
   if (s.department) await page.locator("#student-department").selectOption({ label: s.department });
   await page.getByTestId("student-submit").click();
 

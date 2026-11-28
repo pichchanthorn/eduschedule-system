@@ -36,7 +36,9 @@ model User {
 
   // BBU verification: set ONLY when an admin provisions a BBU student.
   // Never derived from the email address or its domain.
-  bbuStudentId     String?   @unique @map("bbu_student_id")
+  // The official university (BBU) student ID: OPTIONAL, only for BBU students, editable by an administrator, and never used as the
+  // EduSchedule system ID.
+  universityStudentId String?   @unique @map("university_student_id")
   bbuVerifiedAt    DateTime? @map("bbu_verified_at")
   bbuVerifiedById  String?   @map("bbu_verified_by_id")
   bbuVerifiedBy    User?     @relation("BbuVerifier", fields: [bbuVerifiedById], references: [id], onDelete: Restrict)
@@ -53,11 +55,15 @@ model User {
   // File name (a UUID plus an extension) of the profile photo in local storage. Never a path from the client.
   photoFile   String?   @map("photo_file")
 
-  // The student's ID as shown: the BBU ID, or the generated external ID. Maintained by the database
-  // (GENERATED ALWAYS), so it can be searched, sorted and kept unique. Never written by the application.
+  // The LEGACY student ID: for students that existed before system IDs, their BBU ID or generated EXT-YYYY-NNNN, kept exactly as it
+  // was (a frozen copy: it was a generated column and is now an ordinary one that the database never lets anyone change). Null for
+  // every student created since. Still searched and shown as the "legacy ID". Never written by the application.
   studentCode       String? @unique @map("student_code")
-  // EXT-YYYY-NNNN. Assigned by the database (trigger) when an external student is inserted, whatever path creates them.
+  // The legacy EXT-YYYY-NNNN. No longer issued to new students; existing values are kept and can never be changed.
   externalStudentId String? @unique @map("external_student_id")
+  // The EduSchedule student ID: EDU-BBU-YYYY-NNNNNN or EDU-EXT-YYYY-NNNNNN (year of account creation, Cambodia time). Assigned by the
+  // database (trigger) when a student is inserted, whatever path creates them; immutable; never reused. Null for administrators.
+  systemStudentId   String? @unique @map("system_student_id")
 
   departmentId String?     @map("department_id")
   department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
@@ -409,6 +415,17 @@ model StudentIdCounter {
   lastValue Int @map("last_value")
 
   @@map("student_id_counter")
+}
+
+/// The last number issued for each student type and year (EDU-BBU-YYYY-NNNNNN, EDU-EXT-YYYY-NNNNNN). Only the database function
+/// next_system_student_id() touches it; a number is never issued twice and a rolled-back creation never uses one up.
+model StudentSystemIdCounter {
+  studentType StudentType @map("student_type")
+  year        Int
+  lastValue   Int         @map("last_value")
+
+  @@id([studentType, year])
+  @@map("student_system_id_counter")
 }
 
 enum ActivityType {

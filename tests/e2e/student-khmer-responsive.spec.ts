@@ -70,7 +70,7 @@ test("Khmer: an administrator creates a student, and the student signs in and ch
   await expect(admin.locator("html")).toHaveAttribute("lang", "km");
   await expect(admin.getByRole("heading", { level: 1, name: km("students.form.createTitle") })).toBeVisible();
   chantha = await createStudent(admin, { ...STUDENT, department: DEPT, locale: "km" });
-  expect(chantha.code).toBe(STUDENT.bbuId);
+  expect(chantha.code).toMatch(/^EDU-BBU-\d{4}-\d{6}$/); // the EduSchedule ID the system assigned; the typed official ID is the University ID
 
   // The profile is in Khmer: the six tabs, the name in Khmer script, no English labels.
   await expect(admin.getByRole("heading", { level: 1, name: STUDENT.name })).toBeVisible();
@@ -86,7 +86,8 @@ test("Khmer: an administrator creates a student, and the student signs in and ch
   await expect(student.getByTestId("my-profile")).toContainText(km("studentProfile.title"));
   await expect(student.getByTestId("my-profile")).toContainText(STUDENT.name);
   await expect(student.getByTestId("my-profile")).toContainText(km("studentProfile.readOnly"));
-  await expect(student.getByTestId("my-student-id")).toHaveText(STUDENT.bbuId);
+  await expect(student.getByTestId("my-student-id")).toHaveText(chantha.code);
+  await expect(student.getByTestId("my-university-id")).toHaveText(STUDENT.bbuId);
   await shot(student, "71-khmer-my-profile");
 });
 

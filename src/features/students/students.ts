@@ -26,7 +26,10 @@ export interface StudentRowDto {
   id: string;
   name: string;
   email: string;
-  studentCode: string | null;
+  /** The EduSchedule student ID (EDU-BBU-YYYY-NNNNNN / EDU-EXT-YYYY-NNNNNN): the ID shown everywhere. */
+  systemStudentId: string | null;
+  /** The official university ID of a BBU student, when they have one. */
+  universityStudentId: string | null;
   studentType: StudentType | null;
   departmentName: string | null;
   accountStatus: AccountStatus;
@@ -54,9 +57,13 @@ export interface StudentProfileDto {
   dateOfBirth: string | null;
   address: string | null;
   photoFile: string | null;
-  studentCode: string | null;
+  /** The EduSchedule student ID: assigned by the database, never changes. */
+  systemStudentId: string | null;
+  /** The ID a student had before system IDs existed (their BBU ID or EXT-YYYY-NNNN), kept as it was. Null for newer students. */
+  legacyStudentId: string | null;
   studentType: StudentType | null;
-  bbuStudentId: string | null;
+  /** The official university ID of a BBU student: optional, and editable. */
+  universityStudentId: string | null;
   bbuVerifiedAt: string | null;
   bbuVerifiedBy: { id: string; name: string } | null;
   department: { id: string; name: string; active: boolean } | null;
@@ -76,7 +83,8 @@ const rowSelect = {
   id: true,
   name: true,
   email: true,
-  studentCode: true,
+  systemStudentId: true,
+  universityStudentId: true,
   studentType: true,
   accountStatus: true,
   photoFile: true,
@@ -94,9 +102,10 @@ const profileSelect = {
   dateOfBirth: true,
   address: true,
   photoFile: true,
+  systemStudentId: true,
   studentCode: true,
   studentType: true,
-  bbuStudentId: true,
+  universityStudentId: true,
   bbuVerifiedAt: true,
   bbuVerifiedBy: { select: { id: true, name: true } },
   department: { select: { id: true, name: true, active: true } },
@@ -128,9 +137,10 @@ export function toProfileDto(row: ProfileRow): StudentProfileDto {
     dateOfBirth: day(row.dateOfBirth),
     address: row.address,
     photoFile: row.photoFile,
-    studentCode: row.studentCode,
+    systemStudentId: row.systemStudentId,
+    legacyStudentId: row.studentCode,
     studentType: row.studentType,
-    bbuStudentId: row.bbuStudentId,
+    universityStudentId: row.universityStudentId,
     bbuVerifiedAt: iso(row.bbuVerifiedAt),
     bbuVerifiedBy: row.bbuVerifiedBy,
     department: row.department,
@@ -166,6 +176,9 @@ export async function listStudents(actorId: string, query: StudentListQuery): Pr
           OR: [
             { name: { contains: escapeLike(query.q), mode: "insensitive" } },
             { email: { contains: escapeLike(query.q), mode: "insensitive" } },
+            // The system ID, the University ID and the legacy ID are all found by the same search box.
+            { systemStudentId: { contains: escapeLike(query.q), mode: "insensitive" } },
+            { universityStudentId: { contains: escapeLike(query.q), mode: "insensitive" } },
             { studentCode: { contains: escapeLike(query.q), mode: "insensitive" } },
           ],
         }
@@ -174,7 +187,7 @@ export async function listStudents(actorId: string, query: StudentListQuery): Pr
   const direction = query.dir;
   const orderBy: Prisma.UserOrderByWithRelationInput[] =
     query.sort === "studentId"
-      ? [{ studentCode: direction }, { id: "asc" }]
+      ? [{ systemStudentId: direction }, { id: "asc" }]
       : query.sort === "created"
         ? [{ createdAt: direction }, { id: "asc" }]
         : [{ name: direction }, { id: "asc" }];
@@ -196,7 +209,8 @@ export async function listStudents(actorId: string, query: StudentListQuery): Pr
       id: r.id,
       name: r.name,
       email: r.email,
-      studentCode: r.studentCode,
+      systemStudentId: r.systemStudentId,
+      universityStudentId: r.universityStudentId,
       studentType: r.studentType,
       departmentName: r.department?.name ?? null,
       accountStatus: r.accountStatus,
@@ -229,7 +243,8 @@ export interface CreatedStudent {
   id: string;
   name: string;
   email: string;
-  studentCode: string;
+  /** The EduSchedule student ID the database assigned. */
+  systemStudentId: string;
   studentType: StudentType;
   /** Shown to the administrator exactly once. Never stored in plaintext, never logged, never put in an activity record. */
   temporaryPassword: string;
@@ -239,8 +254,8 @@ function mapUniqueViolation(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     const where = JSON.stringify(error.meta ?? {});
     if (/email/i.test(where)) throw new StudentError("EMAIL_TAKEN", { fieldErrors: { email: "emailTaken" } });
-    if (/student_code|bbu_student_id|bbuStudentId|studentCode/i.test(where)) {
-      throw new StudentError("STUDENT_ID_TAKEN", { fieldErrors: { bbuStudentId: "studentIdTaken" } });
+    if (/university_student_id|universityStudentId/i.test(where)) {
+      throw new StudentError("STUDENT_ID_TAKEN", { fieldErrors: { universityStudentId: "studentIdTaken" } });
     }
     throw new StudentError("EMAIL_TAKEN");
   }
@@ -257,8 +272,9 @@ async function assertSelectableDepartment(tx: Prisma.TransactionClient, departme
 }
 
 /**
- * Creates a student account. BBU: the administrator enters the official ID, which is verified by this administrator
- * (the existing BBU verification fields). External: the ID is generated by the database (EXT-YYYY-NNNN). A secure
+ * Creates a student account. Every student gets an EduSchedule system ID from the database (EDU-BBU-YYYY-NNNNNN or
+ * EDU-EXT-YYYY-NNNNNN); nothing in the request can set it. BBU: the administrator may enter the official university ID (optional),
+ * and verifies the student (the existing BBU verification fields). A secure
  * temporary password is generated, hashed (Better Auth's hasher) and the student must replace it at first sign-in. The
  * email is not marked verified. The account and its records are saved in one transaction.
  */
@@ -269,10 +285,10 @@ export async function createStudent(actorId: string, rawInput: unknown, options:
   const input = parsed.data;
   const now = (options.clock ?? systemClock)();
 
-  if (input.type === "BBU") {
-    const pattern = getEnv().BBU_STUDENT_ID_PATTERN;
-    if (!matchesStudentIdPattern(input.bbuStudentId!, pattern)) {
-      throw new StudentError("INVALID_STUDENT_ID", { fieldErrors: { bbuStudentId: "invalidStudentId" } });
+  // The University ID is optional; when one is given it must match the configured format.
+  if (input.type === "BBU" && input.universityStudentId) {
+    if (!matchesStudentIdPattern(input.universityStudentId, getEnv().BBU_STUDENT_ID_PATTERN)) {
+      throw new StudentError("INVALID_STUDENT_ID", { fieldErrors: { universityStudentId: "invalidStudentId" } });
     }
   }
 
@@ -299,7 +315,7 @@ export async function createStudent(actorId: string, rawInput: unknown, options:
           mustChangePassword: true,
           createdAt: now,
           ...(input.type === "BBU"
-            ? { bbuStudentId: input.bbuStudentId, bbuVerifiedAt: now, bbuVerifiedById: actorId }
+            ? { universityStudentId: input.universityStudentId, bbuVerifiedAt: now, bbuVerifiedById: actorId }
             : {}),
         },
         select: { id: true, name: true, email: true, studentType: true },
@@ -307,8 +323,8 @@ export async function createStudent(actorId: string, rawInput: unknown, options:
       await tx.account.create({
         data: { id: randomUUID(), accountId: userId, providerId: "credential", userId, password: passwordHash },
       });
-      // The generated column is read back after the insert (the database assigns an external student's ID).
-      const row = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { studentCode: true } });
+      // The system ID is read back after the insert (the database assigns it, whichever way the row is created).
+      const row = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { systemStudentId: true } });
       if (input.departmentId) {
         await tx.studentDepartmentChange.create({
           data: { studentId: userId, fromDepartmentId: null, toDepartmentId: input.departmentId, changedById: actorId, reason: "INITIAL", createdAt: now },
@@ -319,12 +335,12 @@ export async function createStudent(actorId: string, rawInput: unknown, options:
         actorId,
         type: "STUDENT_CREATED",
         // The department's NAME as it was at this moment is kept too, so the record still reads correctly after a rename.
-        details: { studentType: input.type, studentCode: row.studentCode, departmentId: input.departmentId, departmentName: department?.name ?? null },
+        details: { studentType: input.type, systemStudentId: row.systemStudentId, universityStudentId: input.type === "BBU" ? input.universityStudentId : null, departmentId: input.departmentId, departmentName: department?.name ?? null },
         createdAt: now,
       });
-      return { ...user, studentCode: row.studentCode! };
+      return { ...user, systemStudentId: row.systemStudentId! };
     });
-    return { id: created.id, name: created.name, email: created.email, studentCode: created.studentCode, studentType: input.type, temporaryPassword };
+    return { id: created.id, name: created.name, email: created.email, systemStudentId: created.systemStudentId, studentType: input.type, temporaryPassword };
   } catch (error) {
     return mapUniqueViolation(error);
   }
@@ -355,10 +371,10 @@ export async function updateStudent(actorId: string, studentId: string, rawInput
 
       const isBbu = current.studentType === "BBU";
       if (isBbu && !input.departmentId) throw new StudentError("DEPARTMENT_REQUIRED", { fieldErrors: { departmentId: "required" } });
-      if (isBbu) {
-        if (!input.bbuStudentId) throw new StudentError("VALIDATION", { fieldErrors: { bbuStudentId: "required" } });
-        if (input.bbuStudentId !== current.bbuStudentId && !matchesStudentIdPattern(input.bbuStudentId, getEnv().BBU_STUDENT_ID_PATTERN)) {
-          throw new StudentError("INVALID_STUDENT_ID", { fieldErrors: { bbuStudentId: "invalidStudentId" } });
+      // The University ID is optional (it may be added, changed or cleared); a new value must match the configured format.
+      if (isBbu && input.universityStudentId && input.universityStudentId !== current.universityStudentId) {
+        if (!matchesStudentIdPattern(input.universityStudentId, getEnv().BBU_STUDENT_ID_PATTERN)) {
+          throw new StudentError("INVALID_STUDENT_ID", { fieldErrors: { universityStudentId: "invalidStudentId" } });
         }
       }
       const departmentChanged = (input.departmentId ?? null) !== (current.department?.id ?? null);
@@ -371,7 +387,7 @@ export async function updateStudent(actorId: string, studentId: string, rawInput
         gender: input.gender,
         dateOfBirth: input.dateOfBirth,
         address: input.address,
-        ...(isBbu ? { bbuStudentId: input.bbuStudentId } : {}),
+        ...(isBbu ? { universityStudentId: input.universityStudentId } : {}),
       };
       const before: Record<string, string | null> = {
         name: current.name,
@@ -380,7 +396,7 @@ export async function updateStudent(actorId: string, studentId: string, rawInput
         gender: current.gender,
         dateOfBirth: day(current.dateOfBirth),
         address: current.address,
-        ...(isBbu ? { bbuStudentId: current.bbuStudentId } : {}),
+        ...(isBbu ? { universityStudentId: current.universityStudentId } : {}),
       };
       const changes: Record<string, { from: string | null; to: string | null }> = {};
       for (const [key, to] of Object.entries(next)) {
@@ -399,7 +415,7 @@ export async function updateStudent(actorId: string, studentId: string, rawInput
           ...("gender" in changes ? { gender: input.gender } : {}),
           ...("dateOfBirth" in changes ? { dateOfBirth: input.dateOfBirth ? parseDateOnly(input.dateOfBirth) : null } : {}),
           ...("address" in changes ? { address: input.address } : {}),
-          ...("bbuStudentId" in changes ? { bbuStudentId: input.bbuStudentId } : {}),
+          ...("universityStudentId" in changes ? { universityStudentId: input.universityStudentId } : {}),
           ...(departmentChanged ? { departmentId: input.departmentId } : {}),
           updatedAt: now,
         },

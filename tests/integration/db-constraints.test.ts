@@ -22,7 +22,7 @@ describe("database integrity rules", () => {
     await insertAdmin("adm");
     await expect(
       prisma.$executeRawUnsafe(
-        `INSERT INTO "user" (id, name, email, role, student_type, bbu_student_id, bbu_verified_at, bbu_verified_by_id)
+        `INSERT INTO "user" (id, name, email, role, student_type, university_student_id, bbu_verified_at, bbu_verified_by_id)
          VALUES ('u2', 'N', 'u2@example.com', 'STUDENT', 'EXTERNAL', 'X-1', now(), 'adm')`,
       ),
     ).rejects.toThrow(/user_bbu_verification_chk|check constraint/i);
@@ -50,7 +50,7 @@ describe("database integrity rules", () => {
     await insertAdmin("adm2");
     await expect(
       prisma.$executeRawUnsafe(
-        `INSERT INTO "user" (id, name, email, role, student_type, bbu_student_id, bbu_verified_at, bbu_verified_by_id)
+        `INSERT INTO "user" (id, name, email, role, student_type, university_student_id, bbu_verified_at, bbu_verified_by_id)
          VALUES ('u6', 'N', 'u6@example.com', 'STUDENT', 'BBU', '   ', now(), 'adm2')`,
       ),
     ).rejects.toThrow(/not_blank_chk|check constraint/i);
@@ -59,7 +59,7 @@ describe("database integrity rules", () => {
   it("accepts the valid shapes", async () => {
     await insertAdmin("adm3");
     await prisma.$executeRawUnsafe(
-      `INSERT INTO "user" (id, name, email, role, student_type, bbu_student_id, bbu_verified_at, bbu_verified_by_id)
+      `INSERT INTO "user" (id, name, email, role, student_type, university_student_id, bbu_verified_at, bbu_verified_by_id)
        VALUES ('ok1', 'N', 'ok1@example.com', 'STUDENT', 'BBU', 'S-1', now(), 'adm3')`,
     );
     await prisma.$executeRawUnsafe(

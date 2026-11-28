@@ -254,8 +254,8 @@ test("no password, token, hash or key is in any email record, activity record, n
 
   // Every payload is fixed fields only: no field that could carry a credential.
   const allowed: Record<string, string[]> = {
-    ACCOUNT_SUSPENDED: ["kind", "reason", "studentCode", "studentName", "suspendedAt"],
-    PASSWORD_RESET: ["kind", "resetAt", "studentCode", "studentName"],
+    ACCOUNT_SUSPENDED: ["kind", "reason", "studentName", "suspendedAt", "systemStudentId"],
+    PASSWORD_RESET: ["kind", "resetAt", "studentName", "systemStudentId"],
   };
   for (const delivery of records.deliveries as { payload: Record<string, unknown> }[]) {
     expect(Object.keys(delivery.payload).sort(), JSON.stringify(Object.keys(delivery.payload))).toEqual(allowed[String(delivery.payload.kind)]);

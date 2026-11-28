@@ -93,7 +93,8 @@ function compose(subject: string, km: Line[], en: Line[]): RenderedEmail {
 
 function suspensionEmail(payload: SuspensionEmailPayload, ctx: TemplateContext): RenderedEmail {
   const reason = reasonLabel(payload.reason);
-  const id = payload.studentCode ?? "-";
+  // The system ID; an email queued before system IDs existed still shows the ID the student had then.
+  const id = payload.systemStudentId ?? payload.studentCode ?? "-";
   return compose(
     "Your EduSchedule account was suspended | គណនី EduSchedule របស់អ្នកត្រូវបានផ្អាក",
     [
@@ -129,7 +130,8 @@ function suspensionEmail(payload: SuspensionEmailPayload, ctx: TemplateContext):
  * here. The email tells the student what happened, what to do, and whom to contact if it was not expected.
  */
 function passwordResetEmail(payload: PasswordResetEmailPayload, ctx: TemplateContext): RenderedEmail {
-  const id = payload.studentCode ?? "-";
+  // The system ID; an email queued before system IDs existed still shows the ID the student had then.
+  const id = payload.systemStudentId ?? payload.studentCode ?? "-";
   return compose(
     "Your EduSchedule password was reset | ពាក្យសម្ងាត់ EduSchedule របស់អ្នកត្រូវបានកំណត់ឡើងវិញ",
     [

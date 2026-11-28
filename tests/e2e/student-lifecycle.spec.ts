@@ -542,7 +542,7 @@ test("the Activity log records who did what, when and why, and never shows anyth
   const csvText = await csv.text();
   // The file is for spreadsheets: English column names, and the reason as its code, with Cambodia time to the second.
   const lines = csvText.replace(/^﻿/, "").trim().split(/\r?\n/);
-  expect(lines[0]).toBe("Date/Time,Admin,Student Name,Student ID,Activity Type,Action,Reason,Details");
+  expect(lines[0]).toBe("Date/Time,Admin,Student Name,Student ID,Activity Type,Action,Reason,Details,Legacy ID");
   // (the activity-type column: the automatic "Sessions revoked" line carries ACCOUNT_SUSPENDED as its REASON)
   const suspendedLine = lines.find((l) => l.includes(`,${sokha.code},ACCOUNT_SUSPENDED,`))!;
   expect(suspendedLine).toContain(`,${ADMIN_NAME},${sokha.name},${sokha.code},ACCOUNT_SUSPENDED,Account suspended,POLICY_VIOLATION,`);

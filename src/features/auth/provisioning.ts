@@ -12,7 +12,10 @@ export interface ProvisionedStudent {
   userId: string;
   name: string;
   email: string;
+  /** The official BBU ID that was entered (stored as the University ID). */
   bbuStudentId: string;
+  /** The EduSchedule student ID the database assigned. */
+  systemStudentId: string | null;
   /** Shown to the admin exactly once. Never stored in plaintext, never logged. */
   temporaryPassword: string;
 }
@@ -61,7 +64,7 @@ export async function provisionBbuStudent(
           emailVerified: false,
           role: "STUDENT",
           studentType: "BBU",
-          bbuStudentId,
+          universityStudentId: bbuStudentId,
           bbuVerifiedAt: now,
           bbuVerifiedById: actorId,
           mustChangePassword: true,
@@ -80,7 +83,7 @@ export async function provisionBbuStudent(
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const target = JSON.stringify(error.meta ?? {});
-      if (target.includes("bbu_student_id") || target.includes("bbuStudentId")) {
+      if (target.includes("university_student_id") || target.includes("bbuStudentId")) {
         throw new AuthFlowError("STUDENT_ID_TAKEN");
       }
       throw new AuthFlowError("EMAIL_TAKEN");
@@ -88,5 +91,7 @@ export async function provisionBbuStudent(
     throw error;
   }
 
-  return { userId, name, email, bbuStudentId, temporaryPassword };
+  // The system ID is assigned by the database when the row is inserted; it is read back, never supplied.
+  const { systemStudentId } = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { systemStudentId: true } });
+  return { userId, name, email, bbuStudentId, systemStudentId, temporaryPassword };
 }

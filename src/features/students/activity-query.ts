@@ -158,7 +158,7 @@ export const csvRow = (cells: readonly unknown[]): string => `${cells.map(csvCel
 /** UTF-8 byte order mark, so Excel reads Khmer text correctly. */
 export const CSV_BOM = "\uFEFF";
 
-export const CSV_HEADER = ["Date/Time", "Admin", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details"] as const;
+export const CSV_HEADER = ["Date/Time", "Admin", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details", "Legacy ID"] as const;
 
 /** Cambodia time as "YYYY-MM-DD HH:mm:ss". */
 export function formatCsvTime(date: Date): string {
@@ -191,6 +191,7 @@ export const DETAIL_FIELD_EN: Record<string, string> = {
   dateOfBirth: "Date of birth",
   address: "Address",
   bbuStudentId: "BBU student ID",
+  universityStudentId: "University student ID",
   course: "Course",
   section: "Section",
   term: "Term",
@@ -238,7 +239,9 @@ export function activityDetailItems(type: ActivityTypeName, details: unknown): D
       return items;
     }
     case "STUDENT_CREATED":
-      add({ field: "studentId", value: text(clean.studentCode) });
+      // Records made before system IDs existed hold the ID the student had then (studentCode).
+      add({ field: "studentId", value: text(clean.systemStudentId ?? clean.studentCode) });
+      add({ field: "universityStudentId", value: text(clean.universityStudentId) });
       add({ field: "studentType", value: text(clean.studentType) });
       add({ field: "department", value: text(clean.departmentName) });
       return items;

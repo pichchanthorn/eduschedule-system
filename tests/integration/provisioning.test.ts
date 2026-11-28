@@ -52,7 +52,10 @@ describe("BBU student provisioning", () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: result.userId }, include: { accounts: true } });
     expect(user.role).toBe("STUDENT");
     expect(user.studentType).toBe("BBU");
-    expect(user.bbuStudentId).toBe("BBU-0042");
+    expect(user.universityStudentId).toBe("BBU-0042"); // the official ID entered is stored as the University ID
+    expect(user.systemStudentId).toMatch(/^EDU-BBU-\d{4}-\d{6}$/);
+    expect(result.systemStudentId).toBe(user.systemStudentId);
+    expect(user.studentCode).toBeNull();
     expect(user.bbuVerifiedAt).toBeInstanceOf(Date);
     expect(user.bbuVerifiedById).toBe(admin.userId);
     expect(user.mustChangePassword).toBe(true);

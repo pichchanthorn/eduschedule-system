@@ -336,7 +336,7 @@ describe("adminRegisterStudentAction", () => {
         status: "ACTIVE",
         source: "ADMIN",
         registeredBy: { id: w.admin },
-        student: { id: w.s1, email: "s1@example.com", studentType: "EXTERNAL", bbuStudentId: null },
+        student: { id: w.s1, email: "s1@example.com", studentType: "EXTERNAL", universityStudentId: null },
       },
     });
     expect((await rows())[0]).toMatchObject({ studentId: w.s1, source: "ADMIN", registeredById: w.admin });
@@ -436,7 +436,7 @@ describe("findStudentsAction", () => {
     const result = await findStudentsAction("BBU-bbu1");
     expect(result).toEqual({
       ok: true,
-      data: [{ id: w.bbu, name: "BBU bbu1", email: "bbu1@example.com", studentType: "BBU", bbuStudentId: "BBU-bbu1" }],
+      data: [{ id: w.bbu, name: "BBU bbu1", email: "bbu1@example.com", studentType: "BBU", systemStudentId: expect.stringMatching(/^EDU-BBU-\d{4}-\d{6}$/), universityStudentId: "BBU-bbu1" }],
     });
   });
 

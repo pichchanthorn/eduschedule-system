@@ -37,9 +37,9 @@ export default async function EditStudentPage({ params }: { params: Promise<{ lo
           gender: student.gender,
           dateOfBirth: student.dateOfBirth,
           address: student.address,
-          bbuStudentId: student.bbuStudentId,
+          universityStudentId: student.universityStudentId,
           departmentId: student.department?.id ?? null,
-          studentCode: student.studentCode,
+          systemStudentId: student.systemStudentId,
         }}
       />
     </div>

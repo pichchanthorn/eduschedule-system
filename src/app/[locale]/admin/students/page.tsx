@@ -191,60 +191,80 @@ export default async function StudentsPage({ params, searchParams }: { params: P
                 <span className="sr-only">{t("columns.photo")}</span>
               </TableHead>
               <TableHead>{t("columns.name")}</TableHead>
-              <TableHead className={COLUMN.studentId}>{t("columns.studentId")}</TableHead>
-              <TableHead className={COLUMN.email}>{t("columns.email")}</TableHead>
-              <TableHead className={COLUMN.type}>{t("columns.type")}</TableHead>
+              <TableHead className={cn("w-[1%]", COLUMN.studentId)}>{t("columns.studentId")}</TableHead>
+              <TableHead className={cn("w-[30%]", COLUMN.email)}>{t("columns.email")}</TableHead>
+              <TableHead className={cn("w-[1%]", COLUMN.type)}>{t("columns.type")}</TableHead>
               <TableHead className={COLUMN.department}>{t("columns.department")}</TableHead>
-              <TableHead className={COLUMN.status}>{t("columns.status")}</TableHead>
-              <TableHead className="text-end">
+              <TableHead className={cn("w-[1%]", COLUMN.status)}>{t("columns.status")}</TableHead>
+              <TableHead className="w-[1%] text-end">
                 <span className="sr-only">{t("columns.actions")}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {result.rows.map((s) => (
-              <TableRow key={s.id} data-testid={`student-row-${s.id}`} className="max-md:grid! max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-x-3">
+              <TableRow key={s.id} data-testid={`student-row-${s.id}`} className="max-md:grid! max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-x-3 md:[&>td]:py-2.5">
                 <TableCell className="w-12 pe-0">
                   <StudentAvatar studentId={s.id} name={s.name} hasPhoto={Boolean(s.photoFile)} />
                 </TableCell>
-                <TableCell className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="font-medium">{s.name}</span>
+                <TableCell className="min-w-0 [overflow-wrap:break-word] md:min-w-44">
+                  <span className="font-medium leading-snug">{s.name}</span>
                   {/* What has its own column on a wide screen is shown here on a narrower one. */}
                   <span className="mt-0.5 block space-y-0.5 text-xs text-muted-foreground">
-                    <span className="block lg:hidden">{s.studentCode ?? "-"}</span>
-                    <span className="block xl:hidden">{s.email}</span>
-                    <span className="block 2xl:hidden">
-                      {s.studentType ? t(`type.${s.studentType}`) : "-"} · {s.departmentName ?? t("noDepartment")}
+                    <span className="block lg:hidden">
+                      <span className="font-mono tabular-nums">{s.systemStudentId ?? "-"}</span>
+                      {s.universityStudentId ? <span className="block">{t("universityIdLine", { id: s.universityStudentId })}</span> : null}
                     </span>
-                    <span className="block xl:hidden">
-                      <AccountStatusBadge status={s.accountStatus} />
+                    <span className="block max-w-[16rem] truncate max-md:max-w-none max-md:whitespace-normal max-md:[overflow-wrap:anywhere] xl:hidden" title={s.email}>
+                      {s.email}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 2xl:hidden">
+                      <span>
+                        <span className="whitespace-nowrap">{s.studentType ? t(`type.${s.studentType}`) : "-"}</span> · {s.departmentName ?? t("noDepartment")}
+                      </span>
+                      <span className="xl:hidden">
+                        <AccountStatusBadge status={s.accountStatus} />
+                      </span>
                     </span>
                     <span className="block">{t("createdOn", { date: format.dateTime(new Date(s.createdAt), { dateStyle: "medium", timeZone: CAMBODIA_TIME_ZONE }) })}</span>
                   </span>
                 </TableCell>
-                <TableCell className={cn("whitespace-nowrap", COLUMN.studentId)}>{s.studentCode ?? "-"}</TableCell>
-                <TableCell className={cn("min-w-44 [overflow-wrap:anywhere]", COLUMN.email)}>{s.email}</TableCell>
-                <TableCell className={COLUMN.type}>
+                <TableCell className={cn("whitespace-nowrap", COLUMN.studentId)}>
+                  <span className="font-mono text-[0.8125rem] font-medium tabular-nums" data-testid="student-system-id">
+                    {s.systemStudentId ?? "-"}
+                  </span>
+                  {s.universityStudentId ? (
+                    <span className="mt-0.5 block max-w-[12rem] truncate text-xs text-muted-foreground" title={t("universityIdLine", { id: s.universityStudentId })}>
+                      {t("universityIdLine", { id: s.universityStudentId })}
+                    </span>
+                  ) : null}
+                </TableCell>
+                <TableCell className={cn("max-w-0 truncate", COLUMN.email)} title={s.email}>
+                  {s.email}
+                </TableCell>
+                <TableCell className={cn("whitespace-nowrap", COLUMN.type)}>
                   <StudentTypeBadge type={s.studentType} />
                 </TableCell>
-                <TableCell className={COLUMN.department}>{s.departmentName ?? <span className="text-muted-foreground">-</span>}</TableCell>
-                <TableCell className={COLUMN.status}>
+                <TableCell className={cn("min-w-32 leading-snug [overflow-wrap:break-word]", COLUMN.department)}>
+                  {s.departmentName ?? <span className="text-muted-foreground">-</span>}
+                </TableCell>
+                <TableCell className={cn("whitespace-nowrap", COLUMN.status)}>
                   <AccountStatusBadge status={s.accountStatus} />
                 </TableCell>
                 <TableCell className="max-md:col-span-2 max-md:pt-2">
-                  {/* Four actions in one row (a card's own line on a phone). */}
+                  {/* Four actions in one row: icon buttons of one size from 768px (the words are for screen readers and the tooltip), labelled buttons on a phone card. */}
                   <div className="flex flex-nowrap justify-end gap-1.5 max-md:justify-start">
-                    <Button asChild size="sm" variant="outline" title={t("actions.view")}>
+                    <Button asChild size="sm" variant="outline" title={t("actions.view")} className="md:w-9 md:px-0">
                       <Link href={`/admin/students/${encodeURIComponent(s.id)}`}>
                         <Eye aria-hidden="true" />
-                        {t("actions.view")}
+                        <span className="sr-only max-md:not-sr-only">{t("actions.view")}</span>
                         <span className="sr-only"> {s.name}</span>
                       </Link>
                     </Button>
-                    <Button asChild size="sm" variant="outline" title={t("actions.edit")}>
+                    <Button asChild size="sm" variant="outline" title={t("actions.edit")} className="md:w-9 md:px-0">
                       <Link href={`/admin/students/${encodeURIComponent(s.id)}/edit`}>
                         <Pencil aria-hidden="true" />
-                        {t("actions.edit")}
+                        <span className="sr-only max-md:not-sr-only">{t("actions.edit")}</span>
                         <span className="sr-only"> {s.name}</span>
                       </Link>
                     </Button>

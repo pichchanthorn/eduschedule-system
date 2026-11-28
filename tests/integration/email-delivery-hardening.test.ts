@@ -192,7 +192,7 @@ describe("idempotency keys across attempts and deliveries", () => {
   it("an email cannot be queued twice for the same activity", async () => {
     const { id, studentId } = await queued();
     const delivery = await state(id);
-    const payload = { kind: "ACCOUNT_SUSPENDED", studentName: "Sok Dara", studentCode: null, reason: "OTHER", suspendedAt: T0 };
+    const payload = { kind: "ACCOUNT_SUSPENDED", studentName: "Sok Dara", systemStudentId: null, reason: "OTHER", suspendedAt: T0 };
     await expect(prisma.emailDelivery.create({ data: { studentId, activityId: delivery.activityId, toEmail: "dara@example.com", payload, status: "PENDING" } })).rejects.toThrow();
     expect(await prisma.emailDelivery.count({ where: { activityId: delivery.activityId } })).toBe(1);
   });
