@@ -14,7 +14,7 @@ Administrators (all administrators have the same permissions) can:
 - registrations follow the same schedule rule as a student's own: an administrator cannot add a student to, or move them into, a section whose weekly meetings overlap another of the student's active registrations in the same term (see the README, "What exists", item "Schedules, conflicts and the timetable");
 - **reset a password** (a secure temporary password is shown once and is never stored or logged in plain text; the student must change it and every session is revoked);
 - **suspend** and **reactivate** a student, each with a reason (and an optional private note);
-- open a section's **roster** (`/admin/sections/<id>/roster`, from the **Roster** button in the sections list or on the section page): the section's capacity, active registrations and seats left, and the students registered in it (student ID, name, student type, department, status). Cancelled registrations are listed apart as history and are never counted as active. It shows no email or other private detail;
+- open a section's **roster** (`/admin/sections/<id>/roster`, from the **Roster** button in the sections list, or **View roster** on the section page): the section's capacity, active registrations and seats left, and the students registered in it (student ID, name, student type, department, status). Cancelled registrations are listed apart as history and are never counted as active. It shows no email or other private detail;
 - read the **activity log** per student and globally (`/admin/activity`), and export the filtered log as CSV (`/api/admin/activity/export`);
 - write, schedule, publish, edit and archive **announcements** (`/admin/announcements`), to All students, BBU students, external learners and/or departments. A student who matches several audiences is notified once. Editing a published announcement keeps a numbered revision and notifies the original recipients only (in the app, no email).
 
@@ -75,5 +75,6 @@ Searches match text literally and ignore letter case. `%` and `_` are ordinary c
 - Audience is decided once, when an announcement is published, and is then fixed.
 - Photos on local disk do not work with several servers unless the folder is shared.
 - Passwords are reset by an administrator only; there is no self-service "forgotten password".
+- The section roster is a read-only page without paging or export, and lists one section at a time. There is no page that compares enrollment across sections (the Reports page does that) and no student picker for adding a student from a section.
 
 For the registration rules, see [registration-decisions.md](registration-decisions.md); for the admin reports, see [reports.md](reports.md).

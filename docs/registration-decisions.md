@@ -1,6 +1,6 @@
 # Student course registration: approved decisions (Group 10a)
 
-**Status:** decisions approved by the Project Owner on 2026-11-06, and **implemented** (groups 10b to 10i, with one part left out: see
+**Status:** decisions approved by the Project Owner on 2026-11-06, and **implemented** (groups 10b to 10i, with two parts left out, the enrollment overview page and the student picker: see
 [Implementation status](#implementation-status)). This file is kept as the record of what was decided; the feature itself is described in the
 [README](../README.md). [Later changes](#later-changes) lists what was added after these decisions.
 
@@ -82,7 +82,7 @@ approval. Nothing was pushed without a separate approval.
 | 10e | Administrator data layer, the section-cancel cascade and the capacity guard. | `eduschedule_test` only | Done (`src/features/registration/admin.ts`; the cascade and the guard are in `src/features/catalog/sections.ts`) |
 | 10f | Server actions and English and Khmer messages. | None | Done (`src/features/registration/actions.ts`) |
 | 10g | Student pages (browse, my registrations) and navigation. | None | Done (`/sections`, `/sections/<id>`, `/registrations`) |
-| 10h | Administrator pages (roster, overview, student picker). | None | **Partly.** Administrators add, cancel and change a student's registrations from the student's profile (**Registrations** tab). The roster page, the enrollment overview page and the student picker were **not built as pages**: their data functions exist in `src/features/registration/admin.ts` but nothing uses them. Seats and registration counts for every section are in the admin Reports page. |
+| 10h | Administrator pages (roster, overview, student picker). | None | **Partly.** Administrators add, cancel and change a student's registrations from the student's profile (**Registrations** tab). The **section roster page is built** (`/admin/sections/<id>/roster`, added later: see [Later changes](#later-changes)). The enrollment overview page and the student picker were **not built as pages**: their data functions (`listEnrollmentOverview` and `findStudents`, with `findStudentsAction`) exist in `src/features/registration/admin.ts` and `src/features/registration/actions.ts` but nothing uses them. Seats and registration counts for every section are in the admin Reports page. |
 | 10i | End-to-end tests and the README update. | `eduschedule_e2e` only | Done (`tests/e2e/student-lifecycle.spec.ts` and others); the README was brought up to date later |
 
 ## Implementation status
@@ -92,7 +92,8 @@ approval. Nothing was pushed without a separate approval.
   section cancels its registrations in the same transaction), Q7 and Q8 (administrator powers and limits; external students may register).
 - **Enforced by the database as well:** the two partial unique indexes (one active registration per student and section, and per student, course
   and term), the composite foreign key to the section, and the CHECK constraints on cancellation and on who registered.
-- **Not built:** the administrator roster and enrollment-overview pages (group 10h), waitlists, payments, pricing, prerequisites and credit limits.
+- **Built later:** the administrator section roster page (group 10h), described under [Later changes](#later-changes).
+- **Not built:** the administrator enrollment-overview page and the student picker (group 10h), waitlists, payments, pricing, prerequisites and credit limits.
 
 ## Later changes
 
@@ -101,6 +102,13 @@ approval. Nothing was pushed without a separate approval.
   administrator bypass. A published section can be given its first schedule once, after every registered student is checked. There is a student
   timetable page at `/timetable`. See the README, "What exists", item "Schedules, conflicts and the timetable".
 - **Reports (Phase 2).** Read-only admin reports and aggregate CSV exports. See [reports.md](reports.md).
+- **Admin section roster.** An administrator-only, read-only page at `/admin/sections/<id>/roster` lists the students registered in one section. It is
+  opened from the **Roster** button in the sections list or from **View roster** on the section page, and it uses `getSectionRosterView` in
+  `src/features/registration/admin.ts`, which checks the administrator role in the database. It shows the section's capacity, active registrations
+  and seats left, the active students (student ID, name, type, current department, status, registration date) and, apart, the cancelled
+  registrations as history (reason and date); cancelled registrations are never counted as active. It shows no email or other private detail, and it
+  has no paging or export. It changes no rule in the table above and needed no database change. See the README, "What exists", item "Student
+  registration".
 - **Migrations and the development database.** Q11 describes the process for this feature's own migration. Later migrations, such as
   `20261126100000_section_schedule`, were applied to the development database only after a verified backup and the Project Owner's explicit approval.
 

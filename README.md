@@ -43,8 +43,7 @@ production-ready.
     registrations. A cancelled section is read-only. Publishing and cancelling each ask for a second, explicit confirmation. The list can be
     filtered by term.
 - **Student management** (administrators only): a student directory with search, filters and paging, student profiles, department management,
-  registration management (add, cancel, change section), a **roster** for every section (`/admin/sections/<id>/roster`, opened from the
-  **Roster** button in the sections list: the students registered, with their ID, type and department, and the seats taken), password reset, suspend and reactivate (with a bilingual email that retries and
+  registration management (add, cancel, change section), a **roster** for every section (see "Student registration" below), password reset, suspend and reactivate (with a bilingual email that retries and
   is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center.
   See [docs/student-management.md](docs/student-management.md) for how it works, the settings it needs (email, scheduler, photo
   storage), backups and deployment notes.
@@ -63,6 +62,13 @@ production-ready.
   - **Administrators** add, cancel and change a student's section from the student's profile (the **Registrations** tab). They may register a student
     after the window has closed, but they can never bypass the capacity, duplicate-registration or schedule-conflict rules, and the section must be
     published. A section change cancels the old registration and creates the new one in a single transaction.
+  - **Section roster** (`/admin/sections/<id>/roster`, administrators only). It is opened from the **Roster** button on each section in the sections
+    list, or from **View roster** on the section's own page; **Section settings** on the roster leads back to the section. It shows the course, term,
+    section code, instructor and status, the capacity, the active registrations and the seats left, and a table of the students registered in the section:
+    student ID, name (a link to the student's profile), student type, department (the student's current one), status and the registration date. Cancelled
+    registrations are listed separately below, as history with the reason and the date, and are never counted as active. A draft or cancelled section
+    shows no seats left, because it has no seats to fill. The page shows no email address or other private detail, is read-only, and has no paging or
+    export. A section that does not exist gets a "not found" page.
   - **Cancelling a section** cancels all of its active registrations in the same transaction (the history is kept, with the reason "section
     cancelled") and notifies those students in the app.
   - Section locks and a per-student lock make simultaneous requests safe: two students cannot take the last seat, and one student cannot end up
@@ -301,8 +307,8 @@ What the three test suites cover:
 | Suite | Needs a database | Covers |
 |---|---|---|
 | Unit (`tests/unit`) | No | The pure rules (registration, schedules and conflicts, reports), input validation, and that every message exists in both Khmer and English |
-| Integration (`tests/integration`) | `eduschedule_test` | The data layer on real PostgreSQL: constraints, the registration rules, concurrent requests, authorization, section and term rules, the reports and the CSV export route |
-| End-to-end (`tests/e2e`) | `eduschedule_e2e` | Real browser flows in English and Khmer at phone, tablet and desktop widths: sign-in, the catalog, registration, the timetable, student management, access control, reports and exports |
+| Integration (`tests/integration`) | `eduschedule_test` | The data layer on real PostgreSQL: constraints, the registration rules, concurrent requests, authorization, section and term rules, the section roster, the reports and the CSV export route |
+| End-to-end (`tests/e2e`) | `eduschedule_e2e` | Real browser flows in English and Khmer at phone, tablet and desktop widths: sign-in, the catalog, registration, the timetable, student management, the section roster, access control, reports and exports |
 
 Integration and E2E tests need their own **empty databases**, created beforehand, because the suites wipe them. They refuse to run
 unless the database name ends in `_test` / `_e2e`:
@@ -369,16 +375,14 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
    reason "section cancelled". Adding the section's own record needs a migration.
 10. **Courses, terms and sections cannot be deleted** (cancel a section instead), and a course cannot be archived or retired. The admin lists for
     courses, terms and sections are not paginated or searchable (the student directory, the activity log, announcements and reports are).
-11. **There is no page listing the students registered in one section.** Registrations are managed from each student's profile, and the Reports page
-    shows registration counts and seats for every section.
-12. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
+11. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
     Student browsing has a term filter only.
-13. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs
+12. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs
     in the background without a scheduler calling `POST /api/jobs/run` (see [docs/student-management.md](docs/student-management.md) and
     [docs/email.md](docs/email.md)). Profile photos are stored on local disk.
-14. **The reports show the current state**: a student's department is the one they have now (history is not reconstructed), and a section change
+13. **The reports show the current state**: a student's department is the one they have now (history is not reconstructed), and a section change
     counts as a move, not a cancellation. See [docs/reports.md](docs/reports.md).
-15. **There is no automated pipeline** (no CI configuration, accessibility test or load test). The checks above are run by hand.
+14. **There is no automated pipeline** (no CI configuration, accessibility test or load test). The checks above are run by hand.
 
 ## Security notes
 
