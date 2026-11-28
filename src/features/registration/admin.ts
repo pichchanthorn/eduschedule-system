@@ -97,6 +97,46 @@ export interface SectionRosterDto {
   registrations: AdminRegistrationDto[];
 }
 
+/**
+ * One line of the roster page. Only what the page shows: no email, no authentication field, no who-registered detail.
+ * `studentId` is the account id, used only to link to the student's profile; it is never displayed.
+ */
+export interface RosterRowDto {
+  registrationId: string;
+  studentId: string;
+  /** The student ID as people know it: the BBU ID, or the generated external ID (EXT-YYYY-NNNN). */
+  studentCode: string | null;
+  name: string;
+  studentType: "BBU" | "EXTERNAL" | null;
+  /** The student's current department, if they have one. */
+  department: string | null;
+  status: RegistrationStatus;
+  source: RegistrationActor;
+  /** ISO text. */
+  registeredAt: string;
+  cancelledAt: string | null;
+  cancelReason: CancelReason | null;
+}
+
+export interface SectionRosterViewDto {
+  section: {
+    id: string;
+    sectionCode: string;
+    status: SectionStatus;
+    instructorName: string | null;
+    capacity: number;
+    /** Counted from the very rows in `students`, so the number and the list can never disagree. */
+    activeRegistrations: number;
+    seatsRemaining: number;
+    course: { code: string; titleEn: string; titleKm: string | null };
+    term: { code: string; nameEn: string; nameKm: string | null };
+  };
+  /** The ACTIVE registrations, by student name. These are the only ones that count towards the seats. */
+  students: RosterRowDto[];
+  /** The cancelled registrations (kept as history), the most recently cancelled first. Never counted as active. */
+  history: RosterRowDto[];
+}
+
 export interface EnrollmentRowDto {
   sectionId: string;
   sectionCode: string;
@@ -363,6 +403,82 @@ export async function getSectionRoster(
       windowState: registrationWindowState(window, now),
     },
     registrations: [...active, ...history].map(toAdminRegistrationDto),
+  };
+}
+
+const rosterRowSelect = {
+  id: true,
+  status: true,
+  source: true,
+  registeredAt: true,
+  cancelledAt: true,
+  cancelReason: true,
+  student: { select: { id: true, name: true, studentCode: true, studentType: true, department: { select: { name: true } } } },
+} as const;
+
+type RosterRow = Prisma.RegistrationGetPayload<{ select: typeof rosterRowSelect }>;
+
+function toRosterRowDto(row: RosterRow): RosterRowDto {
+  return {
+    registrationId: row.id,
+    studentId: row.student.id,
+    studentCode: row.student.studentCode,
+    name: row.student.name,
+    studentType: row.student.studentType,
+    department: row.student.department?.name ?? null,
+    status: row.status,
+    source: row.source,
+    registeredAt: row.registeredAt.toISOString(),
+    cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
+    cancelReason: row.cancelReason,
+  };
+}
+
+/**
+ * The roster page's data: one section and the students registered in it. ADMIN only, re-checked in the database like every function
+ * here, and it returns only what the page shows (see {@link RosterRowDto}); the student's email and every other field stay on the server.
+ * The numbers follow the same rules as {@link getSectionRoster}: only ACTIVE registrations count, and the seats left come from the domain's
+ * `seatsRemaining`. Nothing is written.
+ */
+export async function getSectionRosterView(actorId: string, sectionId: unknown): Promise<SectionRosterViewDto> {
+  await requireAdmin(actorId);
+  const id = parseEntityId(sectionId);
+
+  const section = await prisma.section.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      sectionCode: true,
+      status: true,
+      instructorName: true,
+      capacity: true,
+      course: { select: { code: true, titleEn: true, titleKm: true } },
+      term: { select: { code: true, nameEn: true, nameKm: true } },
+      registrations: { select: rosterRowSelect, orderBy: [{ student: { name: "asc" } }, { id: "asc" }] },
+    },
+  });
+  if (!section) throw new RegistrationError("NOT_FOUND");
+
+  const students = section.registrations.filter((row) => row.status === "ACTIVE").map(toRosterRowDto);
+  const history = section.registrations
+    .filter((row) => row.status !== "ACTIVE")
+    .map(toRosterRowDto)
+    .sort((a, b) => (b.cancelledAt ?? "").localeCompare(a.cancelledAt ?? "") || a.name.localeCompare(b.name) || a.registrationId.localeCompare(b.registrationId));
+
+  return {
+    section: {
+      id: section.id,
+      sectionCode: section.sectionCode,
+      status: section.status,
+      instructorName: section.instructorName,
+      capacity: section.capacity,
+      activeRegistrations: students.length,
+      seatsRemaining: seatsRemaining(section.capacity, students.length),
+      course: section.course,
+      term: section.term,
+    },
+    students,
+    history,
   };
 }
 

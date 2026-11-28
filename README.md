@@ -21,7 +21,8 @@ sections yet, and there are no rooms, instructors, timetables, conflict checks o
     A draft can change every field; a published section can change its **capacity only** (course, term and section code are locked);
     a cancelled section is read-only. Publishing and cancelling each ask for a second, explicit confirmation. The list can be filtered by term.
 - **Student management** (administrators only): a student directory with search, filters and paging, student profiles, department management,
-  registration management (add, cancel, change section), password reset, suspend and reactivate (with a bilingual email that retries and
+  registration management (add, cancel, change section), a **roster** for every section (`/admin/sections/<id>/roster`, opened from the
+  **Roster** button in the sections list: the students registered, with their ID, type and department, and the seats taken), password reset, suspend and reactivate (with a bilingual email that retries and
   is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center.
   See [docs/student-management.md](docs/student-management.md) for how it works, the settings it needs (email, scheduler, photo
   storage), backups and deployment notes.

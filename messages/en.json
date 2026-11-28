@@ -1414,5 +1414,48 @@
       "courses": "Enrollment by course (CSV)",
       "trend": "Registration trend (CSV)"
     }
+  },
+  "roster": {
+    "title": "Section roster",
+    "description": "The students registered in this section, and how many seats are taken.",
+    "openRoster": "Roster",
+    "viewRoster": "View roster",
+    "backToSections": "Back to sections",
+    "openSection": "Section settings",
+    "instructor": "Instructor",
+    "noInstructor": "No instructor assigned",
+    "activeRegistrations": "Active registrations",
+    "activeHint": "Cancelled registrations are not counted",
+    "seatsLeft": "Seats left",
+    "noSeatsDraft": "A draft has no seats to fill until it is published.",
+    "noSeatsCancelled": "A cancelled section has no seats to fill.",
+    "fill": "{active} of {capacity} seats taken",
+    "studentsHeading": "Registered students",
+    "activeCount": "{count} active",
+    "studentsCaption": "Students with an active registration in this section",
+    "noDepartment": "No department",
+    "columns": {
+      "studentId": "Student ID",
+      "name": "Name",
+      "type": "Type",
+      "department": "Department",
+      "status": "Status",
+      "registered": "Registered",
+      "reason": "Reason",
+      "cancelledOn": "Cancelled on"
+    },
+    "empty": {
+      "title": "No students are registered in this section yet.",
+      "hint": "Students appear here when they register, or when an administrator adds them from the student's profile (Students, then Registrations).",
+      "hintNotPublished": "Students can register only after the section is published.",
+      "openStudents": "Open the student directory"
+    },
+    "historyHeading": "Cancelled registrations",
+    "historyHint": "These are kept as history and are not counted as active.",
+    "historyCaption": "Cancelled registrations in this section",
+    "errorTitle": "The roster could not be loaded.",
+    "errorDescription": "Nothing was changed. Try again, or go back to the sections list.",
+    "notFoundTitle": "Section not found",
+    "notFoundDescription": "There is no section with this address. It may have been mistyped."
   }
 }
