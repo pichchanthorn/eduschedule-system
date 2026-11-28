@@ -80,7 +80,7 @@ export async function provisionBbuStudent(
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       const target = JSON.stringify(error.meta ?? {});
-      if (target.includes("bbu_student_id") || target.includes("bbuStudentId")) {
+      if (target.includes("university_student_id") || target.includes("bbuStudentId")) {
         throw new AuthFlowError("STUDENT_ID_TAKEN");
       }
       throw new AuthFlowError("EMAIL_TAKEN");

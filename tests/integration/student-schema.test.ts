@@ -31,23 +31,20 @@ async function failureOf(promise: Promise<unknown>): Promise<string> {
 
 const issue = async (year: number) => (await prisma.$queryRaw<{ id: string }[]>`SELECT next_external_student_id(${year}::int) AS id`)[0]!.id;
 
-describe("external student IDs", () => {
-  it("are EXT-YYYY-NNNN, assigned by the database on insert, and become the student code", async () => {
+// The legacy EXT-YYYY-NNNN IDs. Existing ones are kept exactly as they are (see system-student-id-migration.test.ts); new students no
+// longer receive one, because their ID is the system ID (system-student-id.test.ts).
+describe("legacy external student IDs (EXT-YYYY-NNNN)", () => {
+  it("are no longer issued to new students, and the legacy counter is left alone", async () => {
+    const count = async () => (await prisma.$queryRaw<{ n: number }[]>`SELECT COALESCE(sum(last_value), 0)::int AS n FROM student_id_counter`)[0]!.n;
+    const before = await count();
     const a = await newExternal();
     const b = await newExternal();
-    expect(a.externalStudentId).toMatch(/^EXT-\d{4}-0001$/);
-    expect(b.externalStudentId).toMatch(/^EXT-\d{4}-0002$/);
-    const read = await prisma.user.findUniqueOrThrow({ where: { id: a.id }, select: { studentCode: true } });
-    expect(read.studentCode).toBe(a.externalStudentId);
+    for (const s of [a, b]) expect([s.externalStudentId, s.studentCode]).toEqual([null, null]);
+    expect(a.systemStudentId).toMatch(/^EDU-EXT-\d{4}-\d{6}$/);
+    expect(await count()).toBe(before);
   });
 
-  it("the year is the current year in Cambodia", async () => {
-    const rows = await prisma.$queryRaw<{ y: number }[]>`SELECT EXTRACT(YEAR FROM (now() AT TIME ZONE 'Asia/Phnom_Penh'))::int AS y`;
-    const year = rows[0]!.y;
-    expect((await newExternal()).externalStudentId).toBe(`EXT-${year}-0001`);
-  });
-
-  it("restart at 0001 in a new year, and each year counts on its own", async () => {
+  it("the legacy numbering function is kept: the year is the current Cambodia year, and each year counts on its own", async () => {
     expect(await issue(2026)).toBe("EXT-2026-0001");
     expect(await issue(2026)).toBe("EXT-2026-0002");
     expect(await issue(2027)).toBe("EXT-2027-0001");
@@ -55,49 +52,24 @@ describe("external student IDs", () => {
     expect(await issue(2027)).toBe("EXT-2027-0002");
   });
 
-  it("are unique when many students are created at the same moment", async () => {
-    const created = await Promise.all(Array.from({ length: 25 }, () => newExternal()));
-    const ids = created.map((u) => u.externalStudentId!);
-    expect(new Set(ids).size).toBe(25);
-    const numbers = ids.map((id) => Number(id.slice(-4))).sort((x, y) => x - y);
-    expect(numbers).toEqual(Array.from({ length: 25 }, (_, i) => i + 1)); // no gaps, no repeats
-  });
-
-  it("are never reused: the counter only goes up, so each student gets a new number", async () => {
-    const first = await newExternal();
-    const second = await newExternal();
-    expect(Number(second.externalStudentId!.slice(-4))).toBe(Number(first.externalStudentId!.slice(-4)) + 1);
-  });
-
-  it("a rolled-back creation never issued its number, so the next student can have it", async () => {
-    await expect(
-      prisma.$transaction(async (tx) => {
-        await tx.user.create({ data: { id: randomUUID(), name: "Gone", email: "gone@example.com", role: "STUDENT", studentType: "EXTERNAL" } });
-        throw new Error("abort");
-      }),
-    ).rejects.toThrow("abort");
-    expect((await newExternal()).externalStudentId).toMatch(/-0001$/);
-  });
-
-  it("only an external student has one; BBU students and administrators have none", async () => {
+  it("can only belong to an external student, and cannot be set on anyone later", async () => {
     const admin = await createAdminUser("adm-1");
     const bbu = await prisma.user.create({
       data: { id: "bbu-1", name: "B", email: "bbu1@example.com", role: "STUDENT", studentType: "BBU", bbuStudentId: "BBU-0001", bbuVerifiedAt: new Date(), bbuVerifiedById: admin.id },
     });
     expect(bbu.externalStudentId).toBeNull();
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: bbu.id } })).studentCode).toBe("BBU-0001");
+    // the official BBU ID is the University ID now: it no longer becomes the (legacy) student code
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: bbu.id } })).studentCode).toBeNull();
     expect((await prisma.user.findUniqueOrThrow({ where: { id: admin.id } })).studentCode).toBeNull();
-    expect(await failureOf(prisma.user.update({ where: { id: admin.id }, data: { externalStudentId: "EXT-2026-9999" } }))).toMatch(/user_external_id_chk|constraint/i);
+    expect(await failureOf(prisma.user.update({ where: { id: admin.id }, data: { externalStudentId: "EXT-2026-9999" } }))).toMatch(/immutable|user_external_id_chk|constraint/i);
+    await expect(
+      prisma.$executeRawUnsafe(`INSERT INTO "user" (id, name, email, role, student_type, external_student_id) VALUES ('adm-ext', 'A', 'admext@example.com', 'ADMIN', NULL, 'EXT-2026-9999')`),
+    ).rejects.toThrow(/user_external_id_chk|check constraint/i);
   });
 
-  it("a BBU ID can never equal an external ID (one unique student code)", async () => {
-    const admin = await createAdminUser("adm-2");
-    const ext = await newExternal();
-    const clash = await failureOf(
-      prisma.user.create({
-        data: { id: "bbu-x", name: "B", email: "bbux@example.com", role: "STUDENT", studentType: "BBU", bbuStudentId: ext.externalStudentId!, bbuVerifiedAt: new Date(), bbuVerifiedById: admin.id },
-      }),
-    );
+  it("a legacy student code stays unique", async () => {
+    await prisma.$executeRawUnsafe(`INSERT INTO "user" (id, name, email, role, student_type, student_code) VALUES ('l1', 'L', 'l1@example.com', 'STUDENT', 'EXTERNAL', 'LEGACY-1')`);
+    const clash = await failureOf(prisma.$executeRawUnsafe(`INSERT INTO "user" (id, name, email, role, student_type, student_code) VALUES ('l2', 'L', 'l2@example.com', 'STUDENT', 'EXTERNAL', 'LEGACY-1')`));
     expect(clash).toMatch(/unique|student_code|constraint/i);
   });
 });

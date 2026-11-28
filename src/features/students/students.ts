@@ -239,7 +239,7 @@ function mapUniqueViolation(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     const where = JSON.stringify(error.meta ?? {});
     if (/email/i.test(where)) throw new StudentError("EMAIL_TAKEN", { fieldErrors: { email: "emailTaken" } });
-    if (/student_code|bbu_student_id|bbuStudentId|studentCode/i.test(where)) {
+    if (/student_code|university_student_id|bbuStudentId|studentCode/i.test(where)) {
       throw new StudentError("STUDENT_ID_TAKEN", { fieldErrors: { bbuStudentId: "studentIdTaken" } });
     }
     throw new StudentError("EMAIL_TAKEN");
