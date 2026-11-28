@@ -39,6 +39,7 @@ export default async function SectionsPage({
   const t = await getTranslations("sections");
   const tcat = await getTranslations("catalog");
   const tsch = await getTranslations("schedule");
+  const troster = await getTranslations("roster");
   const format = await getFormatter();
   const [sections, terms] = await Promise.all([listSections(admin.id, { termId }), listTerms(admin.id)]);
   const termChoices = termOptions(terms, locale);
@@ -60,6 +61,17 @@ export default async function SectionsPage({
   const editLabel = (section: (typeof sections)[number]) => (
     <>
       {tcat("actions.edit")}
+      <span className="sr-only">
+        {" "}
+        {section.course.code} {section.sectionCode} {section.term.code}
+      </span>
+    </>
+  );
+
+  /** Same idea as the edit link: the name says which section, because the same course and code can exist in several terms. */
+  const rosterLabel = (section: (typeof sections)[number]) => (
+    <>
+      {troster("openRoster")}
       <span className="sr-only">
         {" "}
         {section.course.code} {section.sectionCode} {section.term.code}
@@ -146,9 +158,16 @@ export default async function SectionsPage({
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{publishedCell(section.publishedAt)}</TableCell>
                     <TableCell className="text-end">
-                      <Button asChild variant="outline">
-                        <Link href={`/admin/sections/${section.id}`}>{editLabel(section)}</Link>
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <Button asChild variant="outline">
+                          <Link href={`/admin/sections/${section.id}/roster`} data-testid="section-roster-link">
+                            {rosterLabel(section)}
+                          </Link>
+                        </Button>
+                        <Button asChild variant="outline">
+                          <Link href={`/admin/sections/${section.id}`}>{editLabel(section)}</Link>
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -195,9 +214,16 @@ export default async function SectionsPage({
                     <dd className="font-medium">{publishedCell(section.publishedAt)}</dd>
                   </div>
                 </dl>
-                <Button asChild variant="outline" className="mt-4 w-full">
-                  <Link href={`/admin/sections/${section.id}`}>{editLabel(section)}</Link>
-                </Button>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Button asChild variant="outline">
+                    <Link href={`/admin/sections/${section.id}/roster`} data-testid="section-roster-link">
+                      {rosterLabel(section)}
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link href={`/admin/sections/${section.id}`}>{editLabel(section)}</Link>
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
