@@ -11,6 +11,7 @@ Administrators (all administrators have the same permissions) can:
 - open a **profile** (`/admin/students/<id>`) with the tabs Overview, Personal information, Academic information, Registrations, Security and Activity, and **edit** it (`/admin/students/<id>/edit`);
 - manage **departments** (`/admin/departments`): add, rename, activate or deactivate. A department is never deleted. A BBU student must have a department; an external learner may have none; a department change keeps its history (from, to, who, when, reason);
 - manage a student's **registrations** from the profile: add, cancel, and change section. An administrator may act after the registration window closes, but a section must be published, must have a free seat, and a duplicate registration is refused. A section change cancels the old registration and creates the new one in one transaction under both section locks, so it either happens completely or not at all; the history is kept and linked;
+- registrations follow the same schedule rule as a student's own: an administrator cannot add a student to, or move them into, a section whose weekly meetings overlap another of the student's active registrations in the same term (see the README, "What exists", item "Schedules, conflicts and the timetable");
 - **reset a password** (a secure temporary password is shown once and is never stored or logged in plain text; the student must change it and every session is revoked);
 - **suspend** and **reactivate** a student, each with a reason (and an optional private note);
 - read the **activity log** per student and globally (`/admin/activity`), and export the filtered log as CSV (`/api/admin/activity/export`);
@@ -72,3 +73,6 @@ Searches match text literally and ignore letter case. `%` and `_` are ordinary c
 - Announcements have one title and text (not separate Khmer and English versions): the text is shown as written.
 - Audience is decided once, when an announcement is published, and is then fixed.
 - Photos on local disk do not work with several servers unless the folder is shared.
+- Passwords are reset by an administrator only; there is no self-service "forgotten password".
+
+For the registration rules, see [registration-decisions.md](registration-decisions.md); for the admin reports, see [reports.md](reports.md).

@@ -2,29 +2,88 @@
 
 Course registration and class scheduling system (System Analysis and Design project).
 
-**Current scope: account access, plus the admin course catalog (Courses, Terms and Sections).** Students cannot register for
-sections yet, and there are no rooms, instructors, timetables, conflict checks or pricing.
+**Current scope:** account access; the admin course catalog (courses, terms and sections, with optional weekly meetings);
+student management; student course registration and cancellation; schedule-conflict detection; a student timetable;
+notifications and announcements; and admin reports and analytics. Khmer and English throughout.
+
+**Not built, on purpose:** waitlists, payments or prices (a student's account shows whether they are eligible for the BBU discount,
+but no price or discount is calculated), prerequisites and credit limits. What is deferred or still missing is listed under
+[Known limitations](#known-limitations-and-production-follow-ups); read it before treating any part of this project as
+production-ready.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [docs/registration-decisions.md](docs/registration-decisions.md) | The approved registration rules (one active registration per course per term, windows, cancellation, capacity) and where each one is implemented |
+| [docs/student-management.md](docs/student-management.md) | Student directory and profiles, suspension, password reset, the activity log, announcements and notifications, photos, the scheduler, backups |
+| [docs/email.md](docs/email.md) | The two security emails, Resend setup, retries |
+| [docs/reports.md](docs/reports.md) | The admin reports: what every number means, filters, charts and the CSV exports |
 
 ## What exists
 
 - Login page with two paths: **Sign in** (BBU-provisioned accounts and returning external learners) and **New external learner** (sign up with name, email, password).
 - BBU students **cannot self-register**. An admin provisions them at `/admin/students/new`; they receive a one-time temporary password and must change it at first sign-in.
 - Only admin-verified BBU student accounts are eligible for the BBU student discount (`isBbuDiscountEligible` in `src/domain/account.ts`). The email address, including a BBU-looking domain, is never used. No discount is calculated.
+- Two roles: **administrator** and **student** (a BBU student or an external learner). All administrators have the same permissions. Every
+  administrator page, action and export re-checks the role in the database; the redirect for signed-out visitors is only a first layer.
 - **Admin course catalog** (administrators only; start at `/admin`, see [First sign-in as the administrator](#first-sign-in-as-the-administrator)).
   Each list has create and edit pages. Nothing can be deleted.
-  - **Courses** (`/admin/courses`): code, English title, optional Khmer title, description and credits (a whole number, 1 or more).
+  - **Courses** (`/admin/courses`): code, English title, optional Khmer title, description and credits (a whole number, 1 or more), and an
+    optional poster (one of the built-in designs, or an uploaded picture that is converted before it is stored).
   - **Terms** (`/admin/terms`): code, English name, optional Khmer name, start and end dates (date-only), and a registration window.
     Admins enter the registration times in Cambodia time (`Asia/Phnom_Penh`); they are stored in UTC and shown in Cambodia time.
     Terms may overlap, and the registration window is not tied to the term dates.
-  - **Sections** (`/admin/sections`): a course offered in a term, with a section code and a capacity (1 or more). A section starts as a
-    **draft** and can be **published** or **cancelled**; a published section can still be **cancelled**. Cancelled is final, and there is no unpublish.
-    A draft can change every field; a published section can change its **capacity only** (course, term and section code are locked);
-    a cancelled section is read-only. Publishing and cancelling each ask for a second, explicit confirmation. The list can be filtered by term.
+  - **Sections** (`/admin/sections`): a course offered in a term, with a section code, a capacity (1 or more), an optional instructor name
+    (free text, not an account) and optional weekly meetings (see the "Schedules, conflicts and the timetable" item below).
+    A section starts as a **draft** and can be **published** or **cancelled**; a published section can still be **cancelled**. Cancelled is final,
+    and there is no unpublish. A draft can change every field. A published section can change its **capacity**, its **instructor** and the
+    **room and building** of its meetings; its course, term and section code are locked, and so are its meeting days and times, except that a
+    published section with **no meetings yet** can be given its first schedule once. A capacity can never be set below the number of active
+    registrations. A cancelled section is read-only. Publishing and cancelling each ask for a second, explicit confirmation. The list can be
+    filtered by term.
 - **Student management** (administrators only): a student directory with search, filters and paging, student profiles, department management,
   registration management (add, cancel, change section), password reset, suspend and reactivate (with a bilingual email that retries and
   is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center.
   See [docs/student-management.md](docs/student-management.md) for how it works, the settings it needs (email, scheduler, photo
   storage), backups and deployment notes.
+- **Student registration** (students; administrators can act for them):
+  - **Browsing** (`/sections`, `/sections/<id>`): published sections only, grouped by term, each with its seats left and the term's registration
+    state (not open yet, open, closed). The page opens on the newest term whose registration window is open (all terms when none is open); the
+    term filter picks one term or all of them. There is no text search.
+  - **Registering.** A student registers themself while the term's registration window is open (opens inclusive, closes exclusive; the exact
+    Cambodia times are shown). The server checks everything in one locked transaction: the account is a student who has replaced any temporary
+    password and is not suspended; the section is published; the window is open; the student is not already in this section or in another
+    section of the same course in the same term; a seat is free; and the section does not overlap another of the student's classes. No approval
+    step is needed.
+  - **Cancelling.** A student can cancel until the registration window closes; after that only an administrator can. A cancelled registration is kept
+    as history (who cancelled, when and why) and is never deleted; registering again creates a new record. Students see their registrations at
+    `/registrations`.
+  - **Administrators** add, cancel and change a student's section from the student's profile (the **Registrations** tab). They may register a student
+    after the window has closed, but they can never bypass the capacity, duplicate-registration or schedule-conflict rules, and the section must be
+    published. A section change cancels the old registration and creates the new one in a single transaction.
+  - **Cancelling a section** cancels all of its active registrations in the same transaction (the history is kept, with the reason "section
+    cancelled") and notifies those students in the app.
+  - Section locks and a per-student lock make simultaneous requests safe: two students cannot take the last seat, and one student cannot end up
+    in two overlapping classes. The rules are in [docs/registration-decisions.md](docs/registration-decisions.md).
+- **Schedules, conflicts and the timetable.**
+  - A section can have up to 14 weekly **meetings**: a day (Monday to Sunday), a start and an end time (Cambodia time, no dates), and an optional
+    room and building. A section with no meetings has "no fixed time". Administrators set them in the section form.
+  - **Conflict detection.** Registering is refused when the section's meetings overlap one of the student's other active registrations in the same
+    term. Classes that only touch (09:00 to 10:30 and 10:30 to 12:00) are fine, and a section with no meetings never conflicts. The rule applies to a
+    student's own registration, to an administrator's registration and to an administrator's section change; an administrator cannot bypass it.
+    When a published section is given its first schedule, every student already registered in it is checked too, and the save is refused if
+    anyone would be in two places at once. The message names the course and the time that clash.
+  - **Timetable** (`/timetable`): a student's own active registrations in published sections, as a Monday-to-Sunday week, with term and week
+    navigation; sections with no fixed time are listed apart. It shows the weekly pattern only: there are no one-off dates or exceptions.
+- **Notifications and announcements.** Students have a Notification Center (`/notifications`, with a bell and unread count, in the app only, kept 90
+  days). Registration events (registered, cancelled, section changed, section cancelled) and account events create notifications. Administrators
+  can also publish announcements (draft, scheduled, published, archived) to all students, BBU students, external learners and/or departments.
+  Only two emails exist, account suspension and password reset: see [docs/email.md](docs/email.md). Scheduled announcements, email retries and
+  the 90-day clean-up need a scheduler: see [docs/student-management.md](docs/student-management.md).
+- **Reports and analytics** (`/admin/reports`, administrators only): enrollment, seat utilization and registration trends for a term or all terms,
+  filtered by student type, department and course. KPI tiles, charts (each with a table view), terms compared, enrollment by course, a section
+  table, and three CSV exports that hold counts only. Read-only. What every number means is in [docs/reports.md](docs/reports.md).
 - Khmer and English. Khmer is the default language for every visitor (the Project Owner's decision); the Khmer wording is a draft
   awaiting native-speaker review.
 - Rate limiting on sign-in, sign-up and change-password (see [Rate limiting](#rate-limiting)).
@@ -112,15 +171,17 @@ Open the app at exactly **<http://localhost:3000>**. That address has to match `
 3. On the **Sign in** tab, enter the administrator's email and the password.
 4. If the password was generated, the app takes you straight to **Set a new password**. Enter the temporary password as the current password,
    choose a new password of at least 12 characters, confirm it and save. You land on the **Administration** dashboard (administrators always do after signing in; students land on **My account**).
-5. The dashboard shows counts of students, courses, sections, registrations and seats, quick actions for adding a student, course, term or section,
-   and the most recent sections. The menu on the left leads to Courses, Terms, Sections and Students (add a BBU student); **My account** is at the
-   foot of the menu.
+5. The dashboard shows counts of students, courses, published sections, active registrations, seats and terms, a link to **Reports**, quick actions for
+   adding a student, course, term or section, and the most recent sections. The menu on the left leads to Dashboard, Reports, Courses, Terms,
+   Sections, Students, Departments, Announcements and Activity; **My account** is at the foot of the menu.
 6. Fill in the catalog in this order: at least one **Course**, then one **Term**, then a **Section**. The section form picks a course and a term,
-   so it cannot be used until both exist. A new section is a draft; choose **Publish** when it is ready.
+   so it cannot be used until both exist. A new section is a draft; add its weekly days and times if it has a fixed schedule, and choose **Publish** when it is ready. Then add
+   students (**Students**, add a BBU student; external learners sign up themselves). They can register once the section is published and the
+   term's registration window is open.
 
 ### Updating an existing checkout
 
-Use this when the project is already set up and new commits have arrived (for example, to get the admin catalog).
+Use this when the project is already set up and new commits have arrived (for example, to get a new feature).
 
 Before you start, `git status` should show no uncommitted edits to files that Git tracks. Untracked files of your own do not block a pull. If you
 edited a tracked file such as `prisma/schema.prisma`, `git pull` stops and says so: keep a copy of your change, then commit or discard it before
@@ -156,9 +217,9 @@ whoever maintains the project.
 
 ### Windows (PowerShell)
 
-> **Not verified on Windows.** Everything in this README was run on Linux. The Windows alternatives below come from the documented behaviour of
-> each tool; they have not been run on Windows, nor on a project folder whose path contains a space (such as `C:\Users\Your Name\...`). The
-> `postinstall` script starts Node without a shell, so a space in the path is not expected to break it.
+> **Verified on Windows 11 (PowerShell).** The project has been developed and tested on Windows 11, in a project folder whose path contains a space
+> (such as `C:\Users\Your Name\...`): `pnpm dev`, the migrations, lint (`eslint .`), typecheck (`tsc --noEmit`) and the unit, integration and E2E tests
+> all run there. The shell alternatives in the table below were not each run separately; they come from the documented behaviour of each tool.
 
 | In this README (POSIX shell) | In PowerShell |
 |---|---|
@@ -231,7 +292,16 @@ pnpm lint && pnpm typecheck
 pnpm test                                                        # unit tests: no database needed
 TEST_DATABASE_URL=postgresql://.../eduschedule_test pnpm test:integration
 E2E_DATABASE_URL=postgresql://.../eduschedule_e2e pnpm test:e2e
+pnpm build                                                       # production build: needs the same .env values, but no running database
 ```
+
+What the three test suites cover:
+
+| Suite | Needs a database | Covers |
+|---|---|---|
+| Unit (`tests/unit`) | No | The pure rules (registration, schedules and conflicts, reports), input validation, and that every message exists in both Khmer and English |
+| Integration (`tests/integration`) | `eduschedule_test` | The data layer on real PostgreSQL: constraints, the registration rules, concurrent requests, authorization, section and term rules, the reports and the CSV export route |
+| End-to-end (`tests/e2e`) | `eduschedule_e2e` | Real browser flows in English and Khmer at phone, tablet and desktop widths: sign-in, the catalog, registration, the timetable, student management, access control, reports and exports |
 
 Integration and E2E tests need their own **empty databases**, created beforehand, because the suites wipe them. They refuse to run
 unless the database name ends in `_test` / `_e2e`:
@@ -251,17 +321,19 @@ pnpm exec playwright install chromium
 
 or point the tests at a Chromium you already have, with `PW_CHROMIUM_PATH=/path/to/chromium`.
 
-E2E runs against `next dev` only; a browser login against a production build (`next start`, which uses `Secure` cookies) is not covered by the tests.
+E2E runs against `next dev` only (on port 3100); a browser login against a production build (`next start`, which uses `Secure` cookies) is not
+covered by the tests. **Stop `pnpm dev` before running the E2E tests**: the suite starts its own Next.js dev server in this project folder, and Next.js
+refuses to start a second one there. Start `pnpm dev` again afterwards.
 
-**Windows.** Set the variable first in PowerShell (see [Windows (PowerShell)](#windows-powershell)), then run the command. Lint, typecheck and the
-unit tests are expected to work unchanged, but **none of the checks has been run on Windows, and the E2E tests in particular are unverified there**:
-their setup (`tests/e2e/global-setup.ts`) starts `pnpm` as a child process without a shell, which may fail on Windows, where `pnpm` is usually
-`pnpm.cmd`. If `pnpm test:e2e` fails at startup on Windows, run it in WSL. Running the app (`pnpm dev`) is not affected.
+**Windows.** Set the variable first in PowerShell (see [Windows (PowerShell)](#windows-powershell)), then run the command. The lint, typecheck, unit,
+integration and E2E checks have all been run on Windows 11 (see the note there). The E2E setup (`tests/e2e/global-setup.ts`) starts `pnpm` through
+`cmd.exe` on Windows, because `pnpm` is a `pnpm.cmd` shim there. If `pnpm test:e2e` still fails at startup, run it in WSL. Running the app
+(`pnpm dev`) is not affected.
 
 ## Known limitations and production follow-ups
 
 These are deliberate scope decisions for the demo, not oversights. "Project Owner" means the person who makes the final decisions about the
-requirements.
+requirements. Not built, on purpose: waitlists, payments or prices, prerequisites and credit limits.
 
 1. **External learners' email addresses are not verified** (the Project Owner deferred this for the demo). Anyone can register an
    address they do not own. Before production: add email verification (Better Auth supports it; an email
@@ -275,25 +347,37 @@ requirements.
 3. **BBU student ID format is not enforced** until the Project Owner provides it (see `BBU_STUDENT_ID_PATTERN`).
    **No case-normalization rule is assumed** until the Project Owner provides the official one: IDs are stored exactly as
    entered (surrounding spaces trimmed) and compared exactly, so `bbu-1` and `BBU-1` would currently be two different IDs.
-4. **Forgotten-password reset is not built.** Passwords are changed only while signed in.
+4. **Passwords are reset by an administrator only.** An administrator can reset a student's password: a one-time temporary password is shown once,
+   the student's sessions are ended, the student must change it at the next sign-in, and a bilingual email is queued (see
+   [docs/email.md](docs/email.md)). There is **no self-service "forgotten password"**, and no menu link to change a password later; a signed-in
+   user can open `/change-password` directly.
 5. The Khmer wording is a draft awaiting native-speaker review.
 6. **Rate-limiting residual risks.** (a) Anyone who can guess an email can lock that account for up to 15 minutes; that is the usual cost of
    account lockout. (b) With no `TRUSTED_PROXY_*` setting, one attempt per account across many accounts (password spraying) is not limited
    per IP, so configure the trust setting for any real deployment. (c) Other Better Auth endpoints are not rate limited by the app.
-7. **Temporary passwords do not expire**, and there is no admin "re-issue" action yet. Accounts cannot be deactivated and there is no audit log.
-8. **Section capacity is not checked against enrollment (future work).** There is no enrollment yet, so an admin can lower a
-   published section's capacity to any value of 1 or more. Whether an admin may lower it below the number of students already
-   enrolled is an open decision for the Project Owner; the recommended rule, still to be confirmed, is to refuse it. The check
-   has to be added when enrollment is built.
-9. **The section lifecycle rules live in application code, not in the database.** The allowed status changes (draft to published or
-   cancelled, published to cancelled; cancelled is final; no unpublish) and the lock on a published section's course, term and code
-   are enforced by `src/features/catalog/sections.ts` and pinned by tests. Of these lifecycle rules the database enforces only one:
-   a published section must have a publish time (`section_published_at_chk`). The database still enforces its other rules for
-   sections, as for every table (capacity of at least 1, non-blank codes, a unique section code per course and term, and foreign
-   keys). A direct write to the database can bypass the lifecycle rules; a trigger would close that gap but needs a migration.
-10. **A cancelled section records no cancellation time or reason.** Only the last-updated time hints at when. Adding either needs a migration.
-11. **Courses, terms and sections cannot be deleted** (cancel a section instead), and a course cannot be archived or retired.
-    The admin lists are not paginated.
+7. **Temporary passwords do not expire.** An administrator can reset a password again at any time. Student accounts can be suspended and
+   reactivated but not deleted, and what administrators do to students (including registrations) is in the activity log. **Changes to courses,
+   terms and sections (publishing, cancelling, editing) are not logged.**
+8. **Some rules live in application code, not in the database.** The section lifecycle (draft to published or cancelled; cancelled is final; no
+   unpublish), the lock on a published section's course, term, code and meeting days and times, the registration rules for the window, capacity
+   and schedule conflicts, and the rule that a section's own meetings do not overlap are enforced by the application and pinned by tests.
+   The database enforces its other rules (for example a published section must have a publish time, capacity of at least 1, a day from 1 to 7, an
+   end time after the start time, one active registration per student per course per term and per section, and foreign keys). A direct write to the database can
+   bypass the rules that live in code; triggers would close that gap but need a migration.
+9. **A cancelled section records no cancellation time or reason** on the section itself. Each registration it cancelled does record when, with the
+   reason "section cancelled". Adding the section's own record needs a migration.
+10. **Courses, terms and sections cannot be deleted** (cancel a section instead), and a course cannot be archived or retired. The admin lists for
+    courses, terms and sections are not paginated or searchable (the student directory, the activity log, announcements and reports are).
+11. **There is no page listing the students registered in one section.** Registrations are managed from each student's profile, and the Reports page
+    shows registration counts and seats for every section.
+12. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
+    Student browsing has a term filter only.
+13. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs
+    in the background without a scheduler calling `POST /api/jobs/run` (see [docs/student-management.md](docs/student-management.md) and
+    [docs/email.md](docs/email.md)). Profile photos are stored on local disk.
+14. **The reports show the current state**: a student's department is the one they have now (history is not reconstructed), and a section change
+    counts as a move, not a cancellation. See [docs/reports.md](docs/reports.md).
+15. **There is no automated pipeline** (no CI configuration, accessibility test or load test). The checks above are run by hand.
 
 ## Security notes
 
@@ -303,3 +387,8 @@ requirements.
 - Rate limiting is the app's own shared, PostgreSQL-backed limiter (see [Rate limiting](#rate-limiting)). Better Auth's built-in limiter is
   turned off: it is in-memory and per-instance, and it trusted a client-supplied `x-forwarded-for`.
 - Minimum password length is 12 (one constant, `MIN_PASSWORD_LENGTH` in `src/features/auth/schemas.ts`, used by the forms, the server actions and Better Auth).
+- Every administrator page, server action and API route (including the CSV exports) checks the session and then re-checks the ADMIN role in the
+  database. The report exports hold counts only; the activity-log export (`/api/admin/activity/export`) does contain student names and IDs, and is
+  for administrators only.
+- Registration rules are enforced on the server in locked transactions, so the window, capacity, duplicate and schedule-conflict rules cannot be
+  bypassed from the browser.
