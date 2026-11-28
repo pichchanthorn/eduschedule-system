@@ -34,6 +34,7 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
 
   const t = await getTranslations("sections");
   const tcat = await getTranslations("catalog");
+  const troster = await getTranslations("roster");
   const format = await getFormatter();
 
   // findSection re-checks the ADMIN role itself. A missing section is a real 404, not an empty form.
@@ -60,6 +61,13 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
             </Badge>
           </CardTitle>
           <CardDescription>{readOnly ? t("viewDescription") : t("editDescription")}</CardDescription>
+          <div>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/sections/${section.id}/roster`} data-testid="section-view-roster">
+                {troster("viewRoster")}
+              </Link>
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {readOnly ? (

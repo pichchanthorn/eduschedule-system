@@ -549,7 +549,8 @@ test("Khmer: the section pages and confirmation are translated", async () => {
   await shot(page, "36-sections-list-km");
 
   // The still-draft section (2028 term): the confirmation panel appears in Khmer, with the safe choice focused.
-  await page.getByRole("row").filter({ hasText: "2028-T1" }).getByRole("link").click();
+  // The row has two buttons now, Roster and Edit; this is the Edit one.
+  await page.getByRole("row").filter({ hasText: "2028-T1" }).locator("a:not([data-testid=section-roster-link])").click();
   await page.getByRole("button", { name: "ផ្សព្វផ្សាយ", exact: true }).click();
   await expect(page.getByTestId("section-confirm")).toContainText("ផ្សព្វផ្សាយថ្នាក់នេះឬ?");
   await expect(page.getByRole("button", { name: "រក្សាទុកដូចដើម" })).toBeFocused();
@@ -655,8 +656,8 @@ test("phone screens: the sections list shows status and publish time on cards, w
     expect(brokenCodes, `${locale}: term codes that wrap onto two lines`).toBe(0);
     expect(await pageOverflow(p)).toBeLessThanOrEqual(0);
 
-    // The edit button is full width and a comfortable tap target.
-    const edit = p.getByRole("link", { name: /CS200 B 2027-T1/ });
+    // The card has two buttons side by side, Roster and Edit; the Edit one is a comfortable tap target.
+    const edit = p.locator("a:not([data-testid=section-roster-link]):visible", { hasText: /CS200 B 2027-T1/ });
     await expect(edit).toBeVisible();
     expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(40);
     if (locale === "en") await shot(p, "42-sections-cards-mobile");
