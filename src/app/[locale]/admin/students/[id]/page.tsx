@@ -75,7 +75,7 @@ export default async function StudentProfilePage({ params, searchParams }: { par
           <div className="min-w-0 space-y-1.5">
             <h1 className="text-2xl font-semibold text-balance [overflow-wrap:anywhere] sm:text-3xl">{profile.name}</h1>
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span data-testid="profile-student-code">{profile.studentCode ?? "-"}</span>
+              <span data-testid="profile-student-code">{profile.systemStudentId ?? "-"}</span>
               <StudentTypeBadge type={profile.studentType} />
               <AccountStatusBadge status={profile.accountStatus} />
             </div>
@@ -185,8 +185,18 @@ async function AcademicTab({ studentId, adminId, profile, moment }: { studentId:
         <CardContent>
           <dl className="space-y-4">
             <Fact label={t("columns.studentId")} testId="academic-student-id">
-              {profile.studentCode ?? "-"}
+              {profile.systemStudentId ?? "-"}
             </Fact>
+            {profile.studentType === "BBU" ? (
+              <Fact label={t("columns.universityStudentId")} testId="academic-university-id">
+                {profile.universityStudentId ?? <span className="text-muted-foreground">{t("noUniversityId")}</span>}
+              </Fact>
+            ) : null}
+            {profile.legacyStudentId ? (
+              <Fact label={t("columns.legacyStudentId")} testId="academic-legacy-id">
+                {profile.legacyStudentId}
+              </Fact>
+            ) : null}
             <Fact label={t("columns.type")}>{profile.studentType ? t(`type.${profile.studentType}`) : "-"}</Fact>
             <Fact label={t("columns.department")}>
               {profile.department ? (

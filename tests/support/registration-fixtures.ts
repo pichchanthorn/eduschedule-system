@@ -39,7 +39,7 @@ export async function createStudent(
         email: `${id}@example.com`,
         role: "STUDENT",
         studentType: "BBU",
-        bbuStudentId: `BBU-${id}`,
+        universityStudentId: `BBU-${id}`,
         bbuVerifiedAt: new Date("2026-11-01T00:00:00.000Z"),
         bbuVerifiedById: over.bbuVerifiedById,
         mustChangePassword: over.mustChangePassword ?? false,

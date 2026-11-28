@@ -53,7 +53,20 @@ describe("listing the activity log", () => {
     expect(result.rows[0]).toMatchObject({ type: "ACCOUNT_REACTIVATED", reason: "ISSUE_RESOLVED", actor: { id: "admin-2", name: expect.any(String) }, student: { name: "Chea Sophea" } });
     const times = result.rows.map((r) => r.at);
     expect([...times].sort().reverse()).toEqual(times);
-    expect(result.rows.find((r) => r.type === "STUDENT_CREATED" && r.student.name === "Vann Ratha")?.student.studentCode).toMatch(/^EXT-\d{4}-0001$/);
+    expect(result.rows.find((r) => r.type === "STUDENT_CREATED" && r.student.name === "Vann Ratha")?.student.systemStudentId).toMatch(/^EDU-EXT-\d{4}-000001$/);
+  });
+
+  it("also finds a student's records by the University ID or the legacy ID, and the CSV carries the legacy ID in its last column", async () => {
+    const dept = await prisma.department.create({ data: { name: "Law" } });
+    const bbu = await createStudent("admin-1", { type: "BBU", name: "Uni Person", email: "uni@example.com", universityStudentId: "UNI-777", departmentId: dept.id });
+    await prisma.user.create({ data: { id: "old-1", name: "Old Timer", email: "old@example.com", role: "STUDENT", studentType: "EXTERNAL", studentCode: "EXT-2025-0042", externalStudentId: "EXT-2025-0042" } });
+    await prisma.studentActivity.create({ data: { studentId: "old-1", actorId: "admin-1", type: "PROFILE_UPDATED", details: { changes: { phone: { from: null, to: "012" } } } } });
+    const ids = async (text: string) => [...new Set((await listActivities("admin-1", q({ q: text }))).rows.map((r) => r.student.id))];
+    expect(await ids("uni-777")).toEqual([bbu.id]);
+    expect(await ids("ext-2025-0042")).toEqual(["old-1"]);
+    const rows = readCsv((await exportActivityCsv("admin-1", q({ student: "old-1" }))).slice(1));
+    expect(rows[1]![8]).toBe("EXT-2025-0042");
+    expect(rows[1]![3]).toMatch(/^EDU-EXT-\d{4}-\d{6}$/);
   });
 
   it("pages the results, and a page past the end shows the last page", async () => {
@@ -105,7 +118,7 @@ describe("listing the activity log", () => {
     const ids = async (text: string) => (await listActivities("admin-1", q({ q: text }))).rows.map((r) => r.student.id);
     expect(new Set(await ids("ratha"))).toEqual(new Set([ratha.id])); // name and email
     expect(await ids("vann")).not.toHaveLength(0);
-    expect(new Set(await ids(ratha.studentCode))).toEqual(new Set([ratha.id]));
+    expect(new Set(await ids(ratha.systemStudentId))).toEqual(new Set([ratha.id])); // the system ID
     expect((await listActivities("admin-1", q({ q: "admin one" }))).rows.every((r) => r.actor.name === "Admin One")).toBe(true);
     expect((await listActivities("admin-1", q({ q: "policy_violation" }))).total).toBeGreaterThan(0);
     expect((await listActivities("admin-1", q({ q: "nobody-by-this-name" }))).total).toBe(0);
@@ -185,14 +198,15 @@ describe("exporting the log as CSV", () => {
     await twoStudents();
     const csv = await exportActivityCsv("admin-1", q());
     expect(csv.startsWith(CSV_BOM)).toBe(true);
-    expect(CSV_HEADER).toEqual(["Date/Time", "Admin", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details"]);
+    expect(CSV_HEADER).toEqual(["Date/Time", "Admin", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details", "Legacy ID"]);
     const rows = readCsv(csv.slice(CSV_BOM.length));
     expect(rows[0]).toEqual([...CSV_HEADER]);
     expect(rows).toHaveLength(1 + 8);
     const suspend = rows.find((r) => r[4] === "ACCOUNT_SUSPENDED")!;
     expect(suspend.slice(0, 2)).toEqual(["2026-11-14 10:00:00", expect.any(String)]);
     expect(suspend[2]).toBe("Chea Sophea");
-    expect(suspend[3]).toMatch(/^EXT-\d{4}-0002$/);
+    expect(suspend[3]).toMatch(/^EDU-EXT-\d{4}-000002$/); // the system ID, in the same column as before
+    expect(suspend[8]).toBe(""); // a student created now has no legacy ID
     expect(suspend[5]).toBe("Account suspended");
     expect(suspend[6]).toBe("POLICY_VIOLATION");
     expect(suspend[7]).toContain("Note: n");
@@ -256,7 +270,7 @@ describe("exporting the log as CSV", () => {
       details: { changes: { phone: { from: null, to: "012" } }, password: "leak", nested: { token: "leak2" } },
       items: activityDetailItems("PROFILE_UPDATED", { changes: { phone: { from: null, to: "012" } }, password: "leak" }),
       actor: { id: "a", name: "A" },
-      student: { id: "s", name: "S", studentCode: null },
+      student: { id: "s", name: "S", systemStudentId: null, legacyStudentId: null },
       email: null,
     });
     expect(line).toContain("Phone: (none) → 012");

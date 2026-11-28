@@ -211,7 +211,7 @@ export default async function StudentsPage({ params, searchParams }: { params: P
                   <span className="font-medium">{s.name}</span>
                   {/* What has its own column on a wide screen is shown here on a narrower one. */}
                   <span className="mt-0.5 block space-y-0.5 text-xs text-muted-foreground">
-                    <span className="block lg:hidden">{s.studentCode ?? "-"}</span>
+                    <span className="block lg:hidden">{s.systemStudentId ?? "-"}</span>
                     <span className="block xl:hidden">{s.email}</span>
                     <span className="block 2xl:hidden">
                       {s.studentType ? t(`type.${s.studentType}`) : "-"} · {s.departmentName ?? t("noDepartment")}
@@ -222,7 +222,10 @@ export default async function StudentsPage({ params, searchParams }: { params: P
                     <span className="block">{t("createdOn", { date: format.dateTime(new Date(s.createdAt), { dateStyle: "medium", timeZone: CAMBODIA_TIME_ZONE }) })}</span>
                   </span>
                 </TableCell>
-                <TableCell className={cn("whitespace-nowrap", COLUMN.studentId)}>{s.studentCode ?? "-"}</TableCell>
+                <TableCell className={cn("whitespace-nowrap", COLUMN.studentId)}>
+                  <span data-testid="student-system-id">{s.systemStudentId ?? "-"}</span>
+                  {s.universityStudentId ? <span className="block text-xs text-muted-foreground">{t("universityIdLine", { id: s.universityStudentId })}</span> : null}
+                </TableCell>
                 <TableCell className={cn("min-w-44 [overflow-wrap:anywhere]", COLUMN.email)}>{s.email}</TableCell>
                 <TableCell className={COLUMN.type}>
                   <StudentTypeBadge type={s.studentType} />

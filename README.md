@@ -43,7 +43,7 @@ production-ready.
     registrations. A cancelled section is read-only. Publishing and cancelling each ask for a second, explicit confirmation. The list can be
     filtered by term.
 - **Student management** (administrators only): a student directory with search, filters and paging, student profiles, department management,
-  registration management (add, cancel, change section), a **roster** for every section (see "Student registration" below), password reset, suspend and reactivate (with a bilingual email that retries and
+  registration management (add, cancel, change section), a **roster** for every section (see "Student registration" below), a system-generated, unchangeable **student ID** for every student (`EDU-BBU-YYYY-NNNNNN` or `EDU-EXT-YYYY-NNNNNN`) with an optional separate University ID, password reset, suspend and reactivate (with a bilingual email that retries and
   is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center.
   See [docs/student-management.md](docs/student-management.md) for how it works, the settings it needs (email, scheduler, photo
   storage), backups and deployment notes.
@@ -254,7 +254,7 @@ administrator terminal).
 |---|---|
 | `TRUSTED_PROXY_HEADER` | A header your platform **sets and overwrites** with the real client IP (single value). Used only for per-IP rate limits. **Unset by default.** See [Rate limiting](#rate-limiting). |
 | `TRUSTED_PROXY_HOPS` | How many of **your own** proxies append to `x-forwarded-for`; the Nth entry from the right is used. **Unset by default.** Set at most one of the two settings; setting both stops the app at startup. |
-| `BBU_STUDENT_ID_PATTERN` | Regular expression a BBU student ID must match **in full** (do not write `^` or `$`). **Unset by default: no BBU ID format is assumed** until the Project Owner confirms the real format. An invalid expression stops the app at startup. |
+| `BBU_STUDENT_ID_PATTERN` | Regular expression a BBU student's official University ID must match **in full** when one is entered (the field is optional) (do not write `^` or `$`). **Unset by default: no BBU ID format is assumed** until the Project Owner confirms the real format. An invalid expression stops the app at startup. |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`, `SUPPORT_CONTACT` | The suspension and password-reset emails. **Production must set `EMAIL_PROVIDER` explicitly** (`resend`, or `none` on purpose); `resend` also needs `EMAIL_FROM`, `RESEND_API_KEY` and `SUPPORT_CONTACT`, or the server will not start. With `none` nothing is sent and each email is recorded as failed, never as sent, with a warning in the log and on the admin screen. See [docs/email.md](docs/email.md). |
 | `JOBS_SECRET` | At least 32 characters. Turns on `POST /api/jobs/run` for a scheduler (retry emails, publish and expire announcements, remove notifications older than 90 days). **Unset by default: the endpoint is off.** |
 | `STUDENT_PHOTO_DIR` | Where student profile photos are stored. Default `./storage/student-photos`. **Must be persistent storage in production** and part of the backups. |
@@ -351,7 +351,7 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
    revoke the account's sessions and force a password reset (or require a verified email), otherwise someone who
    registered another person's address would keep access to a verified BBU account. It must run in one
    transaction, be written to an audit log, and rely on the existing database `CHECK`s.
-3. **BBU student ID format is not enforced** until the Project Owner provides it (see `BBU_STUDENT_ID_PATTERN`).
+3. **The University ID (the official BBU student ID) format is not enforced** until the Project Owner provides it (see `BBU_STUDENT_ID_PATTERN`).
    **No case-normalization rule is assumed** until the Project Owner provides the official one: IDs are stored exactly as
    entered (surrounding spaces trimmed) and compared exactly, so `bbu-1` and `BBU-1` would currently be two different IDs.
 4. **Passwords are reset by an administrator only.** An administrator can reset a student's password: a one-time temporary password is shown once,
@@ -387,7 +387,7 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
 ## Security notes
 
 - Passwords are hashed by Better Auth (scrypt, per-password salt); plaintext is never stored or logged.
-- A client can never set its own role, student type, BBU student ID or verification time.
+- A client can never set its own role, student type, University ID, EduSchedule student ID or verification time. The EduSchedule ID is assigned by the database and the database refuses any change to it.
 - The database enforces the same rules with `CHECK` constraints (see the migration).
 - Rate limiting is the app's own shared, PostgreSQL-backed limiter (see [Rate limiting](#rate-limiting)). Better Auth's built-in limiter is
   turned off: it is in-memory and per-instance, and it trusted a client-supplied `x-forwarded-for`.

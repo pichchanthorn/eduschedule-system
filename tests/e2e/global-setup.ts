@@ -48,7 +48,7 @@ export default async function globalSetup() {
   await client.connect();
   // The catalog tables are wiped too, so every run starts from an empty catalog and the specs can assert on it.
   await client.query(
-    'TRUNCATE TABLE "section", "term", "course", "department", "student_id_counter", "session", "account", "verification", "user" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "section", "term", "course", "department", "student_id_counter", "student_system_id_counter", "session", "account", "verification", "user" RESTART IDENTITY CASCADE',
   );
   await client.end();
 

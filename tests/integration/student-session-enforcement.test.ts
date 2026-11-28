@@ -48,7 +48,7 @@ describe("getCurrentUser", () => {
     const created = await createStudent("admin-1", { type: "EXTERNAL", name: "Sok Dara", email: "dara@example.com" });
     cookie = (await authPost("/sign-in/email", { email: "dara@example.com", password: created.temporaryPassword })).cookie;
     expect(Object.keys((await getCurrentUser())!).sort()).toEqual(
-      ["bbuStudentId", "bbuVerifiedAt", "email", "id", "mustChangePassword", "name", "role", "studentType"],
+      ["bbuVerifiedAt", "email", "id", "mustChangePassword", "name", "role", "studentType", "systemStudentId", "universityStudentId"],
     );
   });
 });

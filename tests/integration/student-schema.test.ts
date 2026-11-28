@@ -55,7 +55,7 @@ describe("legacy external student IDs (EXT-YYYY-NNNN)", () => {
   it("can only belong to an external student, and cannot be set on anyone later", async () => {
     const admin = await createAdminUser("adm-1");
     const bbu = await prisma.user.create({
-      data: { id: "bbu-1", name: "B", email: "bbu1@example.com", role: "STUDENT", studentType: "BBU", bbuStudentId: "BBU-0001", bbuVerifiedAt: new Date(), bbuVerifiedById: admin.id },
+      data: { id: "bbu-1", name: "B", email: "bbu1@example.com", role: "STUDENT", studentType: "BBU", universityStudentId: "BBU-0001", bbuVerifiedAt: new Date(), bbuVerifiedById: admin.id },
     });
     expect(bbu.externalStudentId).toBeNull();
     // the official BBU ID is the University ID now: it no longer becomes the (legacy) student code

@@ -123,10 +123,10 @@ describe("adminRegisterStudent", () => {
       cancelledBy: null,
       cancelReason: null,
       registeredBy: { id: w.admin, name: "Test Admin" },
-      student: { id: w.s1, email: "s1@example.com", studentType: "EXTERNAL", bbuStudentId: null },
+      student: { id: w.s1, email: "s1@example.com", studentType: "EXTERNAL", systemStudentId: expect.stringMatching(/^EDU-EXT-\d{4}-\d{6}$/), universityStudentId: null },
       section: { id: w.secB, sectionCode: "B", status: "PUBLISHED" },
     });
-    expect(Object.keys(dto.student).sort()).toEqual(["bbuStudentId", "email", "id", "name", "studentType"]);
+    expect(Object.keys(dto.student).sort()).toEqual(["email", "id", "name", "studentType", "systemStudentId", "universityStudentId"]);
   });
 
   it("shows the student the registration as theirs, made by an administrator, and the student can cancel it", async () => {
@@ -400,7 +400,16 @@ describe("findStudents: exact matches only", () => {
     expect(ids(await findStudents(w.admin, "  s1@example.com  "))).toEqual([w.s1]);
   });
 
-  it("finds a student by BBU student ID, exactly, with the letter case as stored", async () => {
+  it("finds a student by the EduSchedule ID (any letter case) or by a legacy ID, exactly", async () => {
+    const sys = (await prisma.user.findUniqueOrThrow({ where: { id: w.s1 } })).systemStudentId!;
+    expect(ids(await findStudents(w.admin, sys))).toEqual([w.s1]);
+    expect(ids(await findStudents(w.admin, sys.toLowerCase()))).toEqual([w.s1]);
+    expect(await findStudents(w.admin, sys.slice(0, -1))).toEqual([]); // not a partial match
+    await prisma.user.create({ data: { id: "legacy", name: "Old Timer", email: "old@example.com", role: "STUDENT", studentType: "EXTERNAL", studentCode: "EXT-2025-0042", externalStudentId: "EXT-2025-0042" } });
+    expect(ids(await findStudents(w.admin, "EXT-2025-0042"))).toEqual(["legacy"]);
+  });
+
+  it("finds a student by University ID, exactly, with the letter case as stored", async () => {
     expect(ids(await findStudents(w.admin, "BBU-bbu1"))).toEqual([w.bbu]);
     expect(await findStudents(w.admin, "bbu-bbu1")).toEqual([]); // wrong case: not a match
     expect(await findStudents(w.admin, "BBU-BBU1")).toEqual([]);
@@ -408,8 +417,8 @@ describe("findStudents: exact matches only", () => {
 
   it("returns exactly the summary fields", async () => {
     const [bbu] = await findStudents(w.admin, "BBU-bbu1");
-    expect(Object.keys(bbu!).sort()).toEqual(["bbuStudentId", "email", "id", "name", "studentType"]);
-    expect(bbu).toMatchObject({ id: w.bbu, studentType: "BBU", bbuStudentId: "BBU-bbu1", email: "bbu1@example.com" });
+    expect(Object.keys(bbu!).sort()).toEqual(["email", "id", "name", "studentType", "systemStudentId", "universityStudentId"]);
+    expect(bbu).toMatchObject({ id: w.bbu, studentType: "BBU", universityStudentId: "BBU-bbu1", email: "bbu1@example.com" });
   });
 
   it.each([
@@ -422,6 +431,8 @@ describe("findStudents: exact matches only", () => {
     ["a percent sign", "%"],
     ["an underscore pattern", "s_@example.com"],
     ["a wildcard", "s%@example.com"],
+    ["a part of an EduSchedule ID", "EDU-EXT"],
+    ["an EduSchedule ID wildcard", "EDU-%"],
     ["a regular expression", ".*"],
   ])("never matches %s (no partial search)", async (_label, query) => {
     expect(await findStudents(w.admin, query)).toEqual([]);
@@ -436,7 +447,7 @@ describe("findStudents: exact matches only", () => {
     await prisma.user.create({
       data: {
         id: "amy", name: "Amy BBU", email: "amy@example.com", role: "STUDENT", studentType: "BBU",
-        bbuStudentId: "zed@example.com", bbuVerifiedAt: new Date("2026-11-01T00:00:00.000Z"), bbuVerifiedById: w.admin,
+        universityStudentId: "zed@example.com", bbuVerifiedAt: new Date("2026-11-01T00:00:00.000Z"), bbuVerifiedById: w.admin,
       },
     });
     expect(ids(await findStudents(w.admin, "zed@example.com"))).toEqual(["amy", "zed"]); // "Amy BBU" before "Student zed"

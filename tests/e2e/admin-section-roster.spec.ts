@@ -163,13 +163,13 @@ test("it lists the active students with ID, name, type, department and status; t
   await expect(admin.getByTestId("roster-count")).toHaveText("2 active");
 
   const alice = table.getByRole("row").filter({ hasText: "Roster Alice" });
-  await expect(alice).toContainText("BBU-E2E-0801");
+  await expect(alice).toContainText(/EDU-BBU-\d{4}-\d{6}/); // the EduSchedule ID (the University ID is not on the roster)
   await expect(alice).toContainText("BBU student");
   await expect(alice).toContainText(DEPT);
   await expect(alice.getByTestId("roster-status")).toHaveText("Active");
 
   const bob = table.getByRole("row").filter({ hasText: "Roster Bob" });
-  await expect(bob).toContainText(/EXT-\d{4}-\d{4}/);
+  await expect(bob).toContainText(/EDU-EXT-\d{4}-\d{6}/);
   await expect(bob).toContainText("External learner");
   await expect(bob).toContainText("No department");
   await expect(bob.getByTestId("roster-status")).toHaveText("Active");

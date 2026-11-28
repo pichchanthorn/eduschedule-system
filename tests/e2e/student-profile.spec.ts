@@ -54,7 +54,8 @@ const tab = (key: string) => admin.getByTestId(`tab-${key}`);
 test("admin views a profile: Overview, Personal, Academic, Registrations, Security and Activity", async () => {
   await admin.goto(`/en/admin/students/${dara.id}`);
   await expect(admin.getByRole("heading", { level: 1, name: DARA.name })).toBeVisible();
-  await expect(admin.getByTestId("profile-student-code")).toHaveText(DARA.bbuId);
+  await expect(admin.getByTestId("profile-student-code")).toHaveText(dara.code);
+  expect(dara.code).toMatch(/^EDU-BBU-\d{4}-\d{6}$/);
 
   // Six tabs, one marked as current.
   const nav = admin.getByRole("navigation", { name: "Profile sections" });
@@ -75,7 +76,9 @@ test("admin views a profile: Overview, Personal, Academic, Registrations, Securi
 
   // Academic: the ID, type, department and the department history with its first record.
   await tab("academic").click();
-  await expect(admin.getByTestId("academic-student-id")).toHaveText(DARA.bbuId);
+  await expect(admin.getByTestId("academic-student-id")).toHaveText(dara.code);
+  await expect(admin.getByTestId("academic-university-id")).toHaveText(DARA.bbuId); // the official ID is a separate field
+  await expect(admin.getByTestId("academic-legacy-id")).toHaveCount(0); // a new student has no legacy ID
   await expect(admin.getByText("BBU student", { exact: true }).first()).toBeVisible();
   const history = admin.getByTestId("department-history");
   await expect(history).toContainText(DEPT_A);
@@ -100,7 +103,8 @@ test("admin views a profile: Overview, Personal, Academic, Registrations, Securi
   await expect(log).toContainText("Student created");
   await expect(log).toContainText("E2E Admin");
   const details = squash(await log.getByTestId("activity-details").first().innerText());
-  expect(details).toContain(`Student ID: ${DARA.bbuId}`);
+  expect(details).toContain(`Student ID: ${dara.code}`);
+  expect(details).toContain(`University student ID: ${DARA.bbuId}`);
   expect(details).toContain(`Department: ${DEPT_A}`);
   expect(details).not.toMatch(UUID_PATTERN);
   const createdAt = await db(async (c) => (await c.query<{ at: Date }>(`SELECT (created_at AT TIME ZONE 'UTC') AS at FROM student_activity WHERE student_id = $1 AND type = 'STUDENT_CREATED'`, [dara.id])).rows[0]!.at);
@@ -114,10 +118,11 @@ test("admin edits the profile: validation, saved values, and a department change
   await expect(admin.getByRole("heading", { level: 1, name: "Edit student" })).toBeVisible();
 
   // The ID and the type are fixed: shown, not editable.
-  await expect(admin.getByTestId("student-code")).toHaveText(DARA.bbuId);
-  await expect(admin.getByText("The student ID cannot be changed.")).toBeVisible();
+  await expect(admin.getByTestId("student-code")).toHaveText(dara.code);
+  await expect(admin.getByText("The student ID is created by the system and cannot be changed.")).toBeVisible();
   await expect(admin.getByTestId("type-BBU")).toHaveCount(0);
-  await expect(admin.getByLabel("BBU student ID")).toHaveCount(0);
+  await expect(admin.getByLabel("Student ID", { exact: true })).toHaveCount(0); // the EduSchedule ID is text, never an input
+  await expect(admin.getByLabel("University student ID (optional)")).toHaveValue(DARA.bbuId); // the official ID can be edited
 
   // A bad phone number is refused on the field and nothing is saved.
   await admin.getByLabel("Phone").fill("call me");
@@ -179,7 +184,8 @@ test("the student sees their own profile, read-only, and nothing about anyone el
   for (const value of [DARA.name, DARA.email, PHONE, "Female", "2003-04-05", ADDRESS, DEPT_B, "BBU student", "Active"]) {
     await expect(card).toContainText(value);
   }
-  await expect(student.getByTestId("my-student-id")).toHaveText(DARA.bbuId);
+  await expect(student.getByTestId("my-student-id")).toHaveText(dara.code);
+  await expect(student.getByTestId("my-university-id")).toHaveText(DARA.bbuId);
   await shot(student, "57-my-profile");
 
   // Read-only: no field, no edit link, no admin tools.

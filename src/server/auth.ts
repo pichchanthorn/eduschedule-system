@@ -43,7 +43,7 @@ export const auth = betterAuth({
     additionalFields: {
       role: { type: "string", required: false, defaultValue: "STUDENT", input: false },
       studentType: { type: "string", required: false, defaultValue: "EXTERNAL", input: false },
-      bbuStudentId: { type: "string", required: false, input: false },
+      universityStudentId: { type: "string", required: false, input: false },
       bbuVerifiedAt: { type: "date", required: false, input: false },
       mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },
     },

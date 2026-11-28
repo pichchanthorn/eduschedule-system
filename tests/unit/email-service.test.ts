@@ -11,8 +11,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ EMAIL_PROVIDER: undefined }) }));
 
 const T = new Date("2026-11-20T03:00:00.000Z");
-const suspension = buildSuspensionPayload({ name: "Sok Dara", studentCode: "BBU-001", reason: "POLICY_VIOLATION", suspendedAt: T });
-const reset = buildPasswordResetPayload({ name: "Sok Dara", studentCode: "BBU-001", resetAt: T });
+const suspension = buildSuspensionPayload({ name: "Sok Dara", systemStudentId: "EDU-BBU-2026-000001", reason: "POLICY_VIOLATION", suspendedAt: T });
+const reset = buildPasswordResetPayload({ name: "Sok Dara", systemStudentId: "EDU-BBU-2026-000001", resetAt: T });
 const CONTACT = "office@example.org";
 
 function fake(result: SendResult | (() => Promise<SendResult>)): EmailProvider & { sent: EmailMessage[] } {

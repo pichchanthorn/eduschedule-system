@@ -36,9 +36,9 @@ model User {
 
   // BBU verification: set ONLY when an admin provisions a BBU student.
   // Never derived from the email address or its domain.
-  // The official BBU (university) student ID: OPTIONAL, only for BBU students, and never used as the EduSchedule system ID. The
-  // database column is "university_student_id"; the TypeScript name is renamed together with the screens that show it.
-  bbuStudentId     String?   @unique @map("university_student_id")
+  // The official university (BBU) student ID: OPTIONAL, only for BBU students, editable by an administrator, and never used as the
+  // EduSchedule system ID.
+  universityStudentId String?   @unique @map("university_student_id")
   bbuVerifiedAt    DateTime? @map("bbu_verified_at")
   bbuVerifiedById  String?   @map("bbu_verified_by_id")
   bbuVerifiedBy    User?     @relation("BbuVerifier", fields: [bbuVerifiedById], references: [id], onDelete: Restrict)

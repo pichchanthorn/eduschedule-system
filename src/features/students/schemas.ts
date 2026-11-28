@@ -68,7 +68,8 @@ const departmentId = z
   .optional()
   .transform((v) => (v ? v : null));
 
-const bbuStudentId = z
+/** The official university ID of a BBU student: optional (empty means none). */
+const universityStudentId = z
   .string()
   .trim()
   .max(BBU_STUDENT_ID_MAX, "tooLong")
@@ -76,14 +77,13 @@ const bbuStudentId = z
   .nullish()
   .transform((v) => (v ? v : null));
 
-const profileFields = { name, email, phone, gender, dateOfBirth, address: optionalText(ADDRESS_MAX), departmentId, bbuStudentId };
+const profileFields = { name, email, phone, gender, dateOfBirth, address: optionalText(ADDRESS_MAX), departmentId, universityStudentId };
 
-/** Create a student. BBU needs the official ID and a department; an external student's ID is generated. */
+/** Create a student. BBU needs a department (the official university ID is optional). The EduSchedule ID is never an input: the database assigns it. */
 export const createStudentSchema = z
   .object({ type: z.enum(STUDENT_TYPES, { error: "invalidChoice" }), ...profileFields })
   .superRefine((value, ctx) => {
     if (value.type === "BBU") {
-      if (!value.bbuStudentId) ctx.addIssue({ code: "custom", path: ["bbuStudentId"], message: "required" });
       if (!value.departmentId) ctx.addIssue({ code: "custom", path: ["departmentId"], message: "required" });
     }
   });

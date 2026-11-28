@@ -32,7 +32,9 @@ describe("external learner sign-up", () => {
     const user = await userByEmail("ratha@example.com");
     expect(user.role).toBe("STUDENT");
     expect(user.studentType).toBe("EXTERNAL");
-    expect(user.bbuStudentId).toBeNull();
+    expect(user.universityStudentId).toBeNull();
+    expect(user.systemStudentId).toMatch(/^EDU-EXT-\d{4}-000001$/); // assigned by the database, whichever way the account is created
+    expect(user.studentCode).toBeNull();
     expect(user.bbuVerifiedAt).toBeNull();
     expect(user.bbuVerifiedById).toBeNull();
     expect(user.mustChangePassword).toBe(false);
@@ -72,7 +74,8 @@ describe("external learner sign-up", () => {
       password: TEST_PASSWORD_A,
       role: "ADMIN",
       studentType: "BBU",
-      bbuStudentId: "HACK-1",
+      universityStudentId: "HACK-1",
+      systemStudentId: "EDU-BBU-1999-999999",
       bbuVerifiedAt: new Date().toISOString(),
       bbuVerifiedById: "someone",
       mustChangePassword: false,
@@ -82,7 +85,8 @@ describe("external learner sign-up", () => {
     if (res.status === 200) {
       expect(user?.role).toBe("STUDENT");
       expect(user?.studentType).toBe("EXTERNAL");
-      expect(user?.bbuStudentId).toBeNull();
+      expect(user?.universityStudentId).toBeNull();
+      expect(user?.systemStudentId).toMatch(/^EDU-EXT-\d{4}-\d{6}$/); // never the forged one
       expect(user?.bbuVerifiedAt).toBeNull();
     } else {
       expect(res.status).toBeGreaterThanOrEqual(400);
@@ -98,13 +102,15 @@ describe("external learner sign-up", () => {
     });
     await authPost(
       "/update-user",
-      { name: "Upgrader 2", role: "ADMIN", studentType: "BBU", bbuStudentId: "HACK-2", bbuVerifiedAt: new Date().toISOString() },
+      { name: "Upgrader 2", role: "ADMIN", studentType: "BBU", universityStudentId: "HACK-2", systemStudentId: "EDU-BBU-1999-999998", studentCode: "HACK-3", bbuVerifiedAt: new Date().toISOString() },
       signUp.cookie,
     );
     const user = await userByEmail("upgrader@example.com");
     expect(user.role).toBe("STUDENT");
     expect(user.studentType).toBe("EXTERNAL");
-    expect(user.bbuStudentId).toBeNull();
+    expect(user.universityStudentId).toBeNull();
+    expect(user.systemStudentId).toMatch(/^EDU-EXT-\d{4}-\d{6}$/); // an update request can never change the ID
+    expect(user.studentCode).toBeNull();
     expect(user.bbuVerifiedAt).toBeNull();
     expect(isBbuDiscountEligible(user)).toBe(false);
   });

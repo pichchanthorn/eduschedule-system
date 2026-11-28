@@ -15,8 +15,8 @@ import { formatEmailTime, KNOWN_SUSPENSION_REASONS, reasonLabel, renderEmail } f
 const T = new Date("2026-11-20T03:00:00.000Z"); // 10:00 in Phnom Penh
 const CONTACT = "admin@example.com";
 
-const suspension = parseEmailPayload(buildSuspensionPayload({ name: "Sok Dara", studentCode: "BBU-001", reason: "POLICY_VIOLATION", suspendedAt: T })) as SuspensionEmailPayload;
-const reset = parseEmailPayload(buildPasswordResetPayload({ name: "Sok Dara", studentCode: "BBU-001", resetAt: T })) as PasswordResetEmailPayload;
+const suspension = parseEmailPayload(buildSuspensionPayload({ name: "Sok Dara", systemStudentId: "EDU-BBU-2026-000001", reason: "POLICY_VIOLATION", suspendedAt: T })) as SuspensionEmailPayload;
+const reset = parseEmailPayload(buildPasswordResetPayload({ name: "Sok Dara", systemStudentId: "EDU-BBU-2026-000001", resetAt: T })) as PasswordResetEmailPayload;
 const render = (payload: EmailPayload, contact = CONTACT) => renderEmail(payload, { supportContact: contact });
 
 const KHMER = /[ក-៿]/;
@@ -31,7 +31,7 @@ describe("every kind of email", () => {
       for (const part of [email.text, email.html]) {
         expect(part).toMatch(KHMER);
         expect(part).toContain("Sok Dara");
-        expect(part).toContain("BBU-001");
+        expect(part).toContain("EDU-BBU-2026-000001");
         expect(part).toContain(CONTACT);
         expect(part).toContain("10:00"); // 03:00 UTC is 10:00 in Phnom Penh
         expect(part).toContain("2026");
@@ -60,10 +60,32 @@ describe("every kind of email", () => {
 
   it("shows an unknown student ID as a dash, never as 'null'", () => {
     for (const payload of [suspension, reset]) {
-      const email = render({ ...payload, studentCode: null } as EmailPayload);
+      const email = render({ ...payload, systemStudentId: null, studentCode: null } as EmailPayload);
       expect(email.text).not.toContain("null");
       expect(email.text).toContain("-");
     }
+  });
+});
+
+describe("the student ID in an email", () => {
+  it("shows the EduSchedule ID of the student, in both emails and both languages", () => {
+    for (const payload of [suspension, reset]) {
+      const email = render(payload);
+      expect(email.text).toContain("EDU-BBU-2026-000001");
+      expect(email.html).toContain("EDU-BBU-2026-000001");
+    }
+  });
+
+  it("still shows the ID an older, already queued email was made with, and prefers the EduSchedule ID when both exist", () => {
+    const old = parseEmailPayload({ kind: "PASSWORD_RESET", studentName: "Sok Dara", studentCode: "EXT-2025-0042", resetAt: T.toISOString() }) as PasswordResetEmailPayload;
+    expect(render(old).text).toContain("EXT-2025-0042");
+    const both = parseEmailPayload({ kind: "PASSWORD_RESET", studentName: "Sok Dara", studentCode: "EXT-2025-0042", systemStudentId: "EDU-EXT-2025-000007", resetAt: T.toISOString() }) as PasswordResetEmailPayload;
+    expect(render(both).text).toContain("EDU-EXT-2025-000007");
+    expect(render(both).text).not.toContain("EXT-2025-0042");
+  });
+
+  it("never writes the old field again: new payloads carry only the EduSchedule ID", () => {
+    expect(Object.keys(buildSuspensionPayload({ name: "A", systemStudentId: "EDU-EXT-2026-000001", reason: "OTHER", suspendedAt: T }))).not.toContain("studentCode");
   });
 });
 
@@ -71,7 +93,7 @@ describe("the suspension email", () => {
   const email = render(suspension);
 
   it("carries the name, student ID, status, reason, date and time, the contact and what to do", () => {
-    for (const part of ["Sok Dara", "BBU-001", "Status: Suspended", "Reason: Policy violation", "Date and time:", "admin@example.com", "contact the university administration office", "ត្រូវបានផ្អាក", "ការរំលោភគោលការណ៍", "ការិយាល័យរដ្ឋបាល"]) {
+    for (const part of ["Sok Dara", "EDU-BBU-2026-000001", "Status: Suspended", "Reason: Policy violation", "Date and time:", "admin@example.com", "contact the university administration office", "ត្រូវបានផ្អាក", "ការរំលោភគោលការណ៍", "ការិយាល័យរដ្ឋបាល"]) {
       expect(email.text, part).toContain(part);
     }
     expect(email.subject).toMatch(/suspended/i);
@@ -92,7 +114,7 @@ describe("the suspension email", () => {
   });
 
   it("never carries the administrator's private note, a password, a token or a hash", () => {
-    const stored = JSON.stringify(buildSuspensionPayload({ name: "A", studentCode: null, reason: "OTHER", suspendedAt: T }));
+    const stored = JSON.stringify(buildSuspensionPayload({ name: "A", systemStudentId: null, reason: "OTHER", suspendedAt: T }));
     expect(stored).not.toMatch(/pass(word)?|secret|token|hash|note/i);
     expect(email.text + email.html).not.toMatch(/password|secret|token|hash|note/i);
   });
@@ -119,8 +141,8 @@ describe("the password-reset email", () => {
   });
 
   it("never contains a password, a sign-in link or any URL, and the payload has no field for one", () => {
-    const stored = JSON.stringify(buildPasswordResetPayload({ name: "A", studentCode: null, resetAt: T }));
-    expect(Object.keys(JSON.parse(stored)).sort()).toEqual(["kind", "resetAt", "studentCode", "studentName"]);
+    const stored = JSON.stringify(buildPasswordResetPayload({ name: "A", systemStudentId: null, resetAt: T }));
+    expect(Object.keys(JSON.parse(stored)).sort()).toEqual(["kind", "resetAt", "studentName", "systemStudentId"]);
     const everything = email.text + email.html;
     expect(everything).not.toMatch(/https?:|www\.|href|<a /i);
     // The only mentions of a password are the sentences that say none is sent.
@@ -130,7 +152,7 @@ describe("the password-reset email", () => {
 
 describe("reading a stored payload back", () => {
   it("keeps only the known fields, so a stray secret in a stored payload can never be rendered", () => {
-    const sneaky = { ...buildPasswordResetPayload({ name: "Sok Dara", studentCode: null, resetAt: T }), temporaryPassword: "Tr0ub4dor&3-SECRET", password: "SECRET2", token: "SECRET3" };
+    const sneaky = { ...buildPasswordResetPayload({ name: "Sok Dara", systemStudentId: null, resetAt: T }), temporaryPassword: "Tr0ub4dor&3-SECRET", password: "SECRET2", token: "SECRET3" };
     const parsed = parseEmailPayload(sneaky);
     expect(JSON.stringify(parsed)).not.toContain("SECRET");
     const email = render(parsed);

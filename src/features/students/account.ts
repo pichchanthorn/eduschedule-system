@@ -27,17 +27,17 @@ interface LockedStudent {
   name: string;
   email: string;
   status: "ACTIVE" | "SUSPENDED";
-  studentCode: string | null;
+  systemStudentId: string | null;
 }
 
 /** Locks the student's user row for the rest of the transaction. Anything that is not a student reads as NOT_FOUND. */
 async function lockStudent(tx: Prisma.TransactionClient, studentId: string): Promise<LockedStudent> {
   const rows = await tx.$queryRaw<{ id: string; name: string; email: string; status: "ACTIVE" | "SUSPENDED"; code: string | null }[]>`
-    SELECT "id", "name", "email", "account_status"::text AS status, "student_code" AS code
+    SELECT "id", "name", "email", "account_status"::text AS status, "system_student_id" AS code
     FROM "user" WHERE "id" = ${studentId} AND "role" = 'STUDENT' FOR UPDATE`;
   const row = rows[0];
   if (!row) throw new StudentError("NOT_FOUND");
-  return { id: row.id, name: row.name, email: row.email, status: row.status, studentCode: row.code };
+  return { id: row.id, name: row.name, email: row.email, status: row.status, systemStudentId: row.code };
 }
 
 /** Removes every session the student has, so none of their devices stays signed in. Returns how many there were. */
@@ -91,7 +91,7 @@ export async function resetStudentPassword(actorId: string, studentId: string, o
         studentId,
         activityId: activity.id,
         toEmail: student.email,
-        payload: buildPasswordResetPayload({ name: student.name, studentCode: student.studentCode, resetAt: now }),
+        payload: buildPasswordResetPayload({ name: student.name, systemStudentId: student.systemStudentId, resetAt: now }),
         status: "PENDING",
         nextAttemptAt: now,
         createdAt: now,
@@ -153,7 +153,7 @@ export async function suspendStudent(actorId: string, studentId: string, rawInpu
         studentId,
         activityId: activity.id,
         toEmail: student.email,
-        payload: buildSuspensionPayload({ name: student.name, studentCode: student.studentCode, reason, suspendedAt: now }),
+        payload: buildSuspensionPayload({ name: student.name, systemStudentId: student.systemStudentId, reason, suspendedAt: now }),
         status: "PENDING",
         nextAttemptAt: now,
         createdAt: now,

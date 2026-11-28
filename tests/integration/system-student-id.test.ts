@@ -34,7 +34,7 @@ async function bbu(over: { id?: string; createdAt?: Date; universityId?: string 
       studentType: "BBU",
       bbuVerifiedAt: new Date(),
       bbuVerifiedById: "admin-1",
-      ...(over.universityId !== undefined ? { bbuStudentId: over.universityId } : {}),
+      ...(over.universityId !== undefined ? { universityStudentId: over.universityId } : {}),
       ...(over.createdAt ? { createdAt: over.createdAt } : {}),
     },
   });
@@ -159,9 +159,9 @@ describe("immutability", () => {
 
 describe("the University ID", () => {
   it("is optional for a BBU student: with it, without it, and blank text is refused", async () => {
-    expect((await bbu({ universityId: "OFFICIAL-1" })).bbuStudentId).toBe("OFFICIAL-1");
-    expect((await bbu({})).bbuStudentId).toBeNull();
-    expect((await bbu({ universityId: null })).bbuStudentId).toBeNull(); // many students may have none
+    expect((await bbu({ universityId: "OFFICIAL-1" })).universityStudentId).toBe("OFFICIAL-1");
+    expect((await bbu({})).universityStudentId).toBeNull();
+    expect((await bbu({ universityId: null })).universityStudentId).toBeNull(); // many students may have none
     await expect(bbu({ universityId: "   " })).rejects.toThrow(/university_student_id_not_blank|check constraint/i);
   });
 
@@ -174,14 +174,14 @@ describe("the University ID", () => {
 
   it("can be added, changed or removed later without touching the system ID", async () => {
     const s = await bbu({ id: "uni" });
-    await prisma.user.update({ where: { id: "uni" }, data: { bbuStudentId: "OFFICIAL-3" } });
-    await prisma.user.update({ where: { id: "uni" }, data: { bbuStudentId: "OFFICIAL-4" } });
-    await prisma.user.update({ where: { id: "uni" }, data: { bbuStudentId: null } });
+    await prisma.user.update({ where: { id: "uni" }, data: { universityStudentId: "OFFICIAL-3" } });
+    await prisma.user.update({ where: { id: "uni" }, data: { universityStudentId: "OFFICIAL-4" } });
+    await prisma.user.update({ where: { id: "uni" }, data: { universityStudentId: null } });
     expect(await sysId("uni")).toBe(s.systemStudentId);
   });
 
   it("is only for BBU students, and a BBU student is still verified by an administrator", async () => {
-    await expect(prisma.user.create({ data: { id: "x1", name: "X", email: "x1@example.com", role: "STUDENT", studentType: "EXTERNAL", bbuStudentId: "OFFICIAL-5" } })).rejects.toThrow(/user_bbu_verification_chk|check constraint/i);
+    await expect(prisma.user.create({ data: { id: "x1", name: "X", email: "x1@example.com", role: "STUDENT", studentType: "EXTERNAL", universityStudentId: "OFFICIAL-5" } })).rejects.toThrow(/user_bbu_verification_chk|check constraint/i);
     await expect(prisma.user.create({ data: { id: "x2", name: "X", email: "x2@example.com", role: "STUDENT", studentType: "BBU" } })).rejects.toThrow(/user_bbu_verification_chk|check constraint/i);
   });
 });

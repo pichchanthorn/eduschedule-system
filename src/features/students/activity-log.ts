@@ -34,7 +34,7 @@ export interface ActivityRowDto {
   /** The details as readable lines (no database IDs): what changed, and from what to what. */
   items: DetailItem[];
   actor: { id: string; name: string };
-  student: { id: string; name: string; studentCode: string | null };
+  student: { id: string; name: string; systemStudentId: string | null; legacyStudentId: string | null };
   /** For a suspension: how its email is doing. */
   email: { id: string; status: EmailStatusName; attempts: number; lastError: string | null } | null;
 }
@@ -54,7 +54,7 @@ const rowSelect = {
   reason: true,
   details: true,
   actor: { select: { id: true, name: true } },
-  student: { select: { id: true, name: true, studentCode: true } },
+  student: { select: { id: true, name: true, systemStudentId: true, studentCode: true } },
   email: { select: { id: true, status: true, attempts: true, lastError: true } },
 } as const;
 
@@ -70,7 +70,7 @@ function toDto(row: Row): ActivityRowDto {
     details: details !== null && typeof details === "object" && !Array.isArray(details) ? (details as Record<string, unknown>) : null,
     items: activityDetailItems(row.type, details),
     actor: row.actor,
-    student: row.student,
+    student: { id: row.student.id, name: row.student.name, systemStudentId: row.student.systemStudentId, legacyStudentId: row.student.studentCode },
     // Only an allowed error code reaches a screen or a file, whatever is stored.
     email: row.email ? { ...row.email, lastError: safeErrorCodeOrNull(row.email.lastError) } : null,
   };
@@ -123,6 +123,8 @@ export function activityWhere(query: ActivityQuery): Prisma.StudentActivityWhere
       ? {
           OR: [
             { student: { name: { contains: q, mode: "insensitive" } } },
+            { student: { systemStudentId: { contains: q, mode: "insensitive" } } },
+            { student: { universityStudentId: { contains: q, mode: "insensitive" } } },
             { student: { studentCode: { contains: q, mode: "insensitive" } } },
             { student: { email: { contains: q, mode: "insensitive" } } },
             { actor: { name: { contains: q, mode: "insensitive" } } },
@@ -182,11 +184,13 @@ export function activityCsvLine(row: ActivityRowDto): string {
     formatCsvTime(new Date(row.at)),
     row.actor.name,
     row.student.name,
-    row.student.studentCode ?? "",
+    row.student.systemStudentId ?? "",
     row.type,
     ACTION_TEXT[row.type],
     row.reason ?? "",
     describeItems(row.items),
+    // The ID the student had before system IDs existed (empty for everyone created since).
+    row.student.legacyStudentId ?? "",
   ]);
 }
 

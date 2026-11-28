@@ -341,7 +341,7 @@ test("the exports download the same data as CSV, with counts only", async () => 
     const text = (await res.text()).replace(/^﻿/, "");
     expect(text.startsWith(expectedStart)).toBe(true);
     // Counts only: no student name, email or ID.
-    expect(text).not.toMatch(/Report (Alice|Bob|Chea)|report-(alice|bob|chea)|@example\.com|BBU-E2E-0701|EXT-\d{4}/);
+    expect(text).not.toMatch(/Report (Alice|Bob|Chea)|report-(alice|bob|chea)|@example\.com|BBU-E2E-0701|EXT-\d{4}|EDU-(BBU|EXT)-\d{4}/);
   }
   const sections = (await (await admin.request.get(`/api/admin/reports/export?report=sections&term=${openId}`)).text()).replace(/^﻿/, "");
   expect(sections).toContain("RPT-OPEN,RPT101,Reports Course One,A,2,2,2,0,100,FULL,no");

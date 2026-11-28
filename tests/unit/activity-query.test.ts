@@ -137,6 +137,11 @@ describe("readable details", () => {
     expect(JSON.stringify(changed)).not.toMatch(/r-1|s-1/);
   });
 
+  it("a creation record shows the EduSchedule ID and the University ID; an older one shows the ID it was made with", () => {
+    expect(describeItems(activityDetailItems("STUDENT_CREATED", { systemStudentId: "EDU-BBU-2026-000001", universityStudentId: "UNI-1", studentType: "BBU", departmentId: "d-1", departmentName: "Law" }))).toBe("Student ID: EDU-BBU-2026-000001; University student ID: UNI-1; Type: BBU; Department: Law");
+    expect(describeItems(activityDetailItems("STUDENT_CREATED", { systemStudentId: "EDU-EXT-2026-000001", universityStudentId: null, studentType: "EXTERNAL" }))).toBe("Student ID: EDU-EXT-2026-000001; Type: EXTERNAL");
+  });
+
   it("creation, suspension and sessions read plainly; secrets never appear", () => {
     expect(describeItems(activityDetailItems("STUDENT_CREATED", { studentCode: "EXT-2026-0001", studentType: "EXTERNAL", departmentId: "d-1", departmentName: "Law" }))).toBe("Student ID: EXT-2026-0001; Type: EXTERNAL; Department: Law");
     expect(describeItems(activityDetailItems("ACCOUNT_SUSPENDED", { note: "n", sessionsRevoked: 2 }))).toBe("Note: n; Sessions revoked: 2");
