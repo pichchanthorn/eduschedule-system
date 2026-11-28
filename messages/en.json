@@ -243,7 +243,8 @@
       "students": "Students",
       "departments": "Departments",
       "announcements": "Announcements",
-      "activity": "Activity"
+      "activity": "Activity",
+      "reports": "Reports"
     },
     "account": "My account"
   },
@@ -1231,5 +1232,187 @@
     "noFixedTimeHint": "You are registered in these sections, but they have no weekly meeting times yet.",
     "listLabel": "Weekly timetable",
     "section": "Section {code}"
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "Enrollment, seats and registration trends, counted from the registration records.",
+    "notAvailable": "not available",
+    "dashboardLink": "View reports",
+    "filters": {
+      "label": "Report filters",
+      "term": "Term",
+      "allTerms": "All terms",
+      "type": "Student type",
+      "allTypes": "All students",
+      "bbu": "BBU",
+      "external": "External",
+      "department": "Department",
+      "allDepartments": "All departments",
+      "noDepartment": "No department",
+      "inactive": "inactive",
+      "course": "Course",
+      "allCourses": "All courses",
+      "apply": "Apply filters",
+      "reset": "Reset"
+    },
+    "context": {
+      "allTerms": "All terms",
+      "registration": "Registration"
+    },
+    "window": {
+      "OPEN": "open",
+      "NOT_OPEN_YET": "not open yet",
+      "CLOSED": "closed"
+    },
+    "empty": {
+      "noTerms": "There are no terms yet, so there is nothing to report.",
+      "noTermsHint": "Create a term and its sections first. The reports fill in as students register.",
+      "createTerm": "Create a term",
+      "noRegistrations": "No registrations match these filters yet."
+    },
+    "kpi": {
+      "heading": "Key figures",
+      "students": "Students",
+      "studentsDetail": "{registered} registered ({percent})",
+      "studentsDetailNone": "{registered} registered",
+      "active": "Active registrations",
+      "activeDetail": "Registrations that are not cancelled",
+      "suspendedNote": "Includes students whose accounts are suspended: {count}",
+      "cancelled": "Cancelled registrations",
+      "cancelledDetail": "{percent} of all new registrations",
+      "cancelledDetailNone": "No registrations yet",
+      "utilization": "Seat utilization",
+      "utilizationDetail": "{filled} of {capacity} seats taken",
+      "utilizationGroup": "{filled} of {capacity} seats taken. The selected students hold {percent} of the seats.",
+      "noSeats": "No published sections",
+      "sections": "Published sections",
+      "sectionsDetail": "Only published sections have seats",
+      "full": "Full sections",
+      "fullDetail": "{count} more are nearly full",
+      "seatsLeft": "Seats left",
+      "seatsLeftDetail": "In published sections",
+      "unscheduled": "Sections with no schedule",
+      "unscheduledDetail": "No weekly days and times yet"
+    },
+    "attention": {
+      "heading": "Sections needing attention",
+      "hint": "Select one to see those sections in the table below."
+    },
+    "flags": {
+      "label": "Show sections",
+      "ALL": "All",
+      "FULL": "Full",
+      "NEARLY_FULL": "Nearly full",
+      "AVAILABLE": "Seats available",
+      "EMPTY": "Empty",
+      "UNSCHEDULED": "No schedule"
+    },
+    "seatStatus": {
+      "FULL": "Full",
+      "NEARLY_FULL": "Nearly full",
+      "AVAILABLE": "Seats available",
+      "EMPTY": "Empty"
+    },
+    "charts": {
+      "heading": "Charts",
+      "viewTable": "View as a table",
+      "empty": "Nothing to show for these filters.",
+      "course": {
+        "title": "Seat utilization by course",
+        "description": "Share of seats taken in each course's published sections.",
+        "descriptionTop": "The {count} fullest courses. The table has all of them.",
+        "tooltip": "{course}: {filled} of {capacity} seats"
+      },
+      "type": {
+        "title": "BBU and external students",
+        "description": "Active registrations by student type."
+      },
+      "status": {
+        "title": "Active and cancelled registrations",
+        "description": "Who cancelled, and how many are still active. Moved means the administrator changed the student's section; it is not a cancellation.",
+        "sources": "New registrations: {self} made by the student, {admin} made by an administrator."
+      },
+      "department": {
+        "title": "Registrations by department",
+        "description": "Active registrations by the student's current department.",
+        "tooltip": "{department}: {active} active registrations from {students} students"
+      }
+    },
+    "status": {
+      "active": "Active",
+      "cancelledByStudent": "Cancelled by the student",
+      "cancelledByAdmin": "Cancelled by an administrator",
+      "cancelledBySection": "Section cancelled",
+      "moved": "Moved to another section"
+    },
+    "trend": {
+      "heading": "Registration trend",
+      "hint": "Days are Cambodia days. A section change moves a registration; it counts as neither new nor cancelled.",
+      "empty": "No registrations in this selection yet, so there is no trend to draw.",
+      "range": "{from} to {to}, {unit}",
+      "perDay": "per day",
+      "perWeek": "per week",
+      "markersNote": "The vertical lines mark when registration opened and closed.",
+      "windowOpens": "Registration opened",
+      "windowCloses": "Registration closed",
+      "weekOf": "Week of {date}",
+      "pointTitle": "{name}: {registrations} new, {cancellations} cancelled, {running} active in total",
+      "columnsTitle": "New and cancelled registrations {unit}",
+      "columnsAria": "Column chart of new and cancelled registrations, {range}",
+      "lineTitle": "Active registrations over time",
+      "lineDescription": "The running total: new registrations minus cancellations.",
+      "lineAria": "Line chart of active registrations over time, now {total}, {range}",
+      "lineTableNote": "The running total of each day or week is the last column of the first chart's table.",
+      "newRegistrations": "New registrations",
+      "cancellations": "Cancellations",
+      "runningTotal": "Active in total",
+      "day": "Day",
+      "weekStarting": "Week starting"
+    },
+    "tables": {
+      "term": "Term",
+      "window": "Registration",
+      "sections": "Sections",
+      "capacity": "Seats",
+      "active": "Active registrations",
+      "utilization": "Seats used",
+      "cancelled": "Cancelled",
+      "registeredStudents": "Registered students",
+      "course": "Course",
+      "department": "Department",
+      "students": "Students",
+      "type": "Student type",
+      "status": "Status",
+      "registrations": "Registrations",
+      "section": "Section",
+      "registered": "Registered",
+      "inGroup": "Selected students",
+      "seatsLeft": "Seats left",
+      "schedule": "Schedule",
+      "scheduled": "Scheduled",
+      "notScheduled": "No schedule",
+      "termsHeading": "Terms compared",
+      "termsHint": "Every term, whatever term is selected above. The other filters apply.",
+      "coursesHeading": "Enrollment by course",
+      "sectionsHeading": "Sections and seats",
+      "sectionsHint": "Published sections. Registered counts every active registration.",
+      "sectionsHintGroup": "Published sections. Registered counts every active registration; Selected students counts only the students you filtered.",
+      "sectionsEmptyFiltered": "No sections match this view.",
+      "sortedAsc": "sorted ascending",
+      "sortedDesc": "sorted descending"
+    },
+    "pagination": {
+      "label": "Sections pages",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {page} of {count}"
+    },
+    "export": {
+      "heading": "Export",
+      "hint": "CSV files with counts only: no student names, emails or IDs. They use the filters above.",
+      "sections": "Sections and seats (CSV)",
+      "courses": "Enrollment by course (CSV)",
+      "trend": "Registration trend (CSV)"
+    }
   }
 }

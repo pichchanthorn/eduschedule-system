@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Armchair, BookOpen, CalendarRange, Layers, ListChecks, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Armchair, BarChart3, BookOpen, CalendarRange, Layers, ListChecks, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { AdminStatCard } from "@/components/layout/admin-stat-card";
@@ -37,6 +37,7 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
 
   const t = await getTranslations("admin");
   const tcat = await getTranslations("catalog");
+  const treports = await getTranslations("reports");
   // Every figure below is counted from the database (see getAdminOverview for what each one means).
   const overview = await getAdminOverview(admin.id);
 
@@ -84,9 +85,17 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
       <AdminPageHeader eyebrow={t("welcome", { name: admin.name })} title={t("title")} description={t("subtitle")} />
 
       <section aria-labelledby="admin-stats-heading" className="space-y-3">
-        <h2 id="admin-stats-heading" className="text-lg font-semibold">
-          {t("stats.heading")}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="admin-stats-heading" className="text-lg font-semibold">
+            {t("stats.heading")}
+          </h2>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/reports" data-testid="admin-reports-link">
+              <BarChart3 aria-hidden="true" />
+              {treports("dashboardLink")}
+            </Link>
+          </Button>
+        </div>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="admin-stats">
           {stats.map(({ key, icon, label, value, detail }) => (
             <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`admin-stat-${key}`} />

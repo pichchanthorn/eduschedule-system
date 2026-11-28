@@ -1,6 +1,6 @@
-import { BookOpen, CalendarRange, History, Layers, LayoutDashboard, Megaphone, Network, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, CalendarRange, History, Layers, LayoutDashboard, Megaphone, Network, Users, type LucideIcon } from "lucide-react";
 
-export type AdminNavKey = "dashboard" | "courses" | "terms" | "sections" | "students" | "departments" | "announcements" | "activity";
+export type AdminNavKey = "dashboard" | "reports" | "courses" | "terms" | "sections" | "students" | "departments" | "announcements" | "activity";
 export type AdminNavGroupKey = "overview" | "catalog" | "people" | "system";
 
 export interface AdminNavItem {
@@ -20,7 +20,13 @@ export interface AdminNavGroup {
  * student's profile.) "Students" is the student directory; adding a student is its button.
  */
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
-  { key: "overview", items: [{ key: "dashboard", href: "/admin", icon: LayoutDashboard }] },
+  {
+    key: "overview",
+    items: [
+      { key: "dashboard", href: "/admin", icon: LayoutDashboard },
+      { key: "reports", href: "/admin/reports", icon: BarChart3 },
+    ],
+  },
   {
     key: "catalog",
     items: [
@@ -47,6 +53,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
 
 /** Where each section of the admin area lives. "Students" owns everything under /admin/students. */
 const AREAS: readonly { key: AdminNavKey; prefix: string }[] = [
+  { key: "reports", prefix: "/admin/reports" },
   { key: "courses", prefix: "/admin/courses" },
   { key: "terms", prefix: "/admin/terms" },
   { key: "sections", prefix: "/admin/sections" },

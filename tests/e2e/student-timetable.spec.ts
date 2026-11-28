@@ -305,7 +305,8 @@ test("a student with no registrations sees an empty state with a way to browse",
   const { context, page } = await firstLogin(browser, fresh);
   await page.goto("/en/timetable");
   await expect(page.getByTestId("timetable-empty")).toContainText("You have no registered sections yet");
-  await page.getByRole("link", { name: "Browse sections" }).click();
+  // The student menu has a link with the same name, so the way to browse is looked for inside the empty state.
+  await page.getByTestId("timetable-empty").getByRole("link", { name: "Browse sections" }).click();
   await expect(page).toHaveURL(/\/en\/sections/);
   await context.close();
 });

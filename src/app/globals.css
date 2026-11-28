@@ -32,9 +32,22 @@
   /* Form-control borders need 3:1 contrast against the background (WCAG 1.4.11). */
   --input: #64748b;
   --ring: #1d4ed8;
+  /* Chart colours, in a fixed order (never cycled): the first five slots of the validated categorical palette. Used only by the
+     admin reports' charts. Three of them (aqua, yellow, magenta) are below 3:1 against white, so every chart also prints its values
+     in the legend and offers a table view. */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
 }
 
 @theme inline {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
