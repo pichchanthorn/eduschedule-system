@@ -18,7 +18,7 @@ Administrators (all administrators have the same permissions) can:
 - read the **activity log** per student and globally (`/admin/activity`), and export the filtered log as CSV (`/api/admin/activity/export`);
 - write, schedule, publish, edit and archive **announcements** (`/admin/announcements`), to All students, BBU students, external learners and/or departments. A student who matches several audiences is notified once. Editing a published announcement keeps a numbered revision and notifies the original recipients only (in the app, no email).
 
-Students get a **Notification Center** (`/notifications`, with a bell and unread count in the top bar) and a read-only **My profile** card on `/account`. Notifications are mandatory and in-app only, are shown High, then Medium, then Low priority and newest first, are kept 90 days, and opening one does not mark it as read.
+Students get a **Notification Center** (`/notifications`, with a bell and unread count in the top bar) and a read-only **My profile** card on `/account` (only the photo can be changed there, by the student: see "Profile photos"). Notifications are mandatory and in-app only, are shown High, then Medium, then Low priority and newest first, are kept 90 days, and opening one does not mark it as read.
 
 ## Suspension
 
@@ -50,9 +50,13 @@ It publishes announcements that are due, archives announcements that expired, re
 
 ## Profile photos
 
-JPEG, PNG or WebP up to 5 MB, checked in the browser and again on the server by reading the real bytes. The server re-encodes every photo to a 512 x 512 WebP, so metadata and anything hidden in the file are dropped. Files are stored on local disk under a random UUID name (path traversal is impossible: only `<uuid>.webp` is ever read or written, and the resolved path must stay inside the folder) and only the file name is saved in the database. When a photo is replaced the order is: validate, write the new file, update the database, then delete the old file.
+**Who can change a photo.** A student and an administrator each manage their **own** photo from **My account** (`/account`, the **Profile photo** card): choose a picture, see a preview, save it, change it or remove it. No administrator approval is needed. The picture is sent to `POST /api/account/photo`, which has no id in the address or the body: the account it changes is always the signed-in one, read again from the database, so it cannot be used for anyone else's photo. It needs an active account that has replaced any temporary password. An administrator can still set, replace and remove a **student's** photo from that student's profile (Personal information tab; `POST /api/admin/students/<id>/photo`), and those changes are recorded in the student's activity history. A person's own change is not recorded there, because that history lists what administrators did.
 
-The folder is `./storage/student-photos` unless `STUDENT_PHOTO_DIR` is set. `/storage/` is git-ignored. **In production this folder must be on persistent storage** (a mounted volume, not the container's own disk or a serverless filesystem), and it must be included in backups. Photos are only served to signed-in users: an administrator may see any, a student only their own.
+**Where it shows.** The same avatar (the photo, or the person's initials) appears in the top bar of the student and administrator pages next to the name (it links to My account), on My account, on the student's profile and in the student list for administrators, and next to each student's name in a section roster. A photo's file name changes with every new photo and is part of the picture's address, so after a save or a removal the page refreshes and the new picture shows at once, with no need to sign out.
+
+**The file.** JPEG, PNG or WebP up to 5 MB, checked in the browser and again on the server by reading the real bytes. The server re-encodes every photo to a 512 x 512 WebP, so metadata and anything hidden in the file are dropped. Files are stored on local disk under a random UUID name (path traversal is impossible: only `<uuid>.webp` is ever read or written, and the resolved path must stay inside the folder) and only the file name is saved in the database. When a photo is replaced the order is: validate, write the new file, update the database, then delete the old file.
+
+The folder is `./storage/student-photos` unless `STUDENT_PHOTO_DIR` is set. `/storage/` is git-ignored. **In production this folder must be on persistent storage** (a mounted volume, not the container's own disk or a serverless filesystem), and it must be included in backups. Photos are only served to signed-in users through `GET /api/students/<id>/photo` (the route's name dates from when only students had photos): everyone may see their own, and an administrator may also see any student's. An administrator's photo is visible to that administrator only, and to nobody else.
 
 ## Student IDs
 
@@ -96,6 +100,7 @@ Searches match text literally and ignore letter case. The student directory and 
 - Announcements have one title and text (not separate Khmer and English versions): the text is shown as written.
 - Audience is decided once, when an announcement is published, and is then fixed.
 - Photos on local disk do not work with several servers unless the folder is shared.
+- There is no crop or rotate tool: a photo is centred and cut to a square. Uploads are not rate-limited beyond the 5 MB and 25-megapixel limits.
 - Passwords are reset by an administrator only; there is no self-service "forgotten password".
 - The section roster is a read-only page without paging or export, and lists one section at a time. There is no page that compares enrollment across sections (the Reports page does that) and no student picker for adding a student from a section.
 

@@ -130,6 +130,8 @@
     "eligible": "Eligible",
     "notEligible": "Not eligible",
     "discountNote": "Eligibility depends on administrator verification, never on your email address.",
+    "photoTitle": "Profile photo",
+    "photoDescription": "Your photo appears in the top bar and on your account. You can change or remove it at any time; no approval is needed.",
     "adminTools": "Administrator tools",
     "addStudent": "Add a BBU student",
     "openAdmin": "Open administration",
@@ -412,6 +414,7 @@
     "browse": "Browse sections",
     "registrations": "My registrations",
     "account": "Overview",
+    "myAccount": "My account",
     "timetable": "Timetable"
   },
   "browse": {
@@ -686,7 +689,10 @@
       "rules": "JPG, PNG or WebP, up to 5 MB.",
       "unsupported": "Only JPG, PNG or WebP pictures can be used.",
       "tooLarge": "The picture is larger than 5 MB.",
-      "unreadable": "This picture could not be read. Please choose another one."
+      "unreadable": "This picture could not be read. Please choose another one.",
+      "saved": "Your photo was saved.",
+      "removed": "The photo was removed.",
+      "removing": "Removing…"
     },
     "profile": {
       "title": "Student profile",

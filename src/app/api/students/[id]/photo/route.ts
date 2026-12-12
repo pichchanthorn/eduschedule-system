@@ -1,10 +1,11 @@
 import { jsonError } from "@/features/catalog/poster-upload/http";
-import { readStudentPhoto } from "@/features/students/photos";
+import { readUserPhoto } from "@/features/students/photos";
 import { getCurrentUser } from "@/server/session";
 
 /**
- * GET /api/students/<id>/photo: a student's profile photo as WebP. Only for a signed-in user: an administrator may see
- * any student's photo, a student only their own. Anything else (including no photo) is a plain 404.
+ * GET /api/students/<id>/photo: a profile photo as WebP (the name is from when only students had a photo; the route also serves
+ * an administrator's own). Only for a signed-in user: everyone may see their own photo, and an administrator may see any
+ * student's. Anything else (including no photo) is a plain 404.
  */
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
@@ -13,7 +14,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     if (user.mustChangePassword) return jsonError("FORBIDDEN");
     const { id } = await context.params;
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) return jsonError("NOT_FOUND");
-    const bytes = await readStudentPhoto(user.id, id);
+    const bytes = await readUserPhoto(user.id, id);
     if (!bytes) return jsonError("NOT_FOUND");
     return new Response(new Uint8Array(bytes), {
       status: 200,

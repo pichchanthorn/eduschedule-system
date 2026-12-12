@@ -5,8 +5,8 @@ import { adminCancelRegistration, adminChangeSection, adminRegisterStudent } fro
 import { reactivateStudent, resetStudentPassword, suspendStudent, type PasswordResetResult } from "./account";
 import { createDepartment, renameDepartment, setDepartmentActive, type DepartmentDto } from "./departments";
 import { attemptDelivery, retryEmailDelivery, type AttemptOutcome } from "./email-delivery";
-import { removeStudentPhoto } from "./photos";
-import { entityId, runAsAdmin, type ActionResult } from "./run";
+import { removeOwnPhoto, removeStudentPhoto } from "./photos";
+import { entityId, runAsAdmin, runAsSelf, type ActionResult } from "./run";
 import { createStudent, updateStudent, type CreatedStudent, type StudentProfileDto } from "./students";
 
 // The server actions of student management. Each one is a thin shell: the session check and the typed reply come from
@@ -68,6 +68,14 @@ export async function retryEmailAction(deliveryId: unknown): Promise<ActionResul
 export async function removePhotoAction(studentId: unknown): Promise<ActionResult<{ removed: true }>> {
   return runAsAdmin("removePhotoAction", async (actorId) => {
     await removeStudentPhoto(actorId, entityId(studentId));
+    return { removed: true as const };
+  });
+}
+
+/** A signed-in student or administrator removes their own photo. The account is the session's; no id is accepted. */
+export async function removeOwnPhotoAction(): Promise<ActionResult<{ removed: true }>> {
+  return runAsSelf("removeOwnPhotoAction", async (userId) => {
+    await removeOwnPhoto(userId);
     return { removed: true as const };
   });
 }

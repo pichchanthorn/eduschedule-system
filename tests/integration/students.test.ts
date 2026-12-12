@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDepartment, listDepartments, listSelectableDepartments, renameDepartment, setDepartmentActive } from "@/features/students/departments";
 import { StudentError } from "@/features/students/errors";
-import { isSafePhotoName, photoPath, processPhoto, readStudentPhoto, removeStudentPhoto, setStudentPhoto } from "@/features/students/photos";
+import { isSafePhotoName, photoPath, processPhoto, readUserPhoto, removeOwnPhoto, removeStudentPhoto, setOwnPhoto, setStudentPhoto } from "@/features/students/photos";
 import { parseStudentListQuery } from "@/features/students/schemas";
 import { createStudent, getMyProfile, getStudentProfile, listDepartmentHistory, listStudents, updateStudent } from "@/features/students/students";
 import { auth } from "@/server/auth";
@@ -476,14 +476,14 @@ describe("profile photos", () => {
     expect(isSafePhotoName(photoFile)).toBe(true);
     expect(existsSync(photoPath(photoFile)!)).toBe(true);
     expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBe(photoFile);
-    expect(await readStudentPhoto("admin-2", id)).not.toBeNull();
-    expect(await readStudentPhoto(id, id)).not.toBeNull();
+    expect(await readUserPhoto("admin-2", id)).not.toBeNull();
+    expect(await readUserPhoto(id, id)).not.toBeNull();
     const other = await student();
-    expect(await readStudentPhoto(other, id)).toBeNull(); // another student: nothing
-    expect(await readStudentPhoto("ghost", id)).toBeNull();
+    expect(await readUserPhoto(other, id)).toBeNull(); // another student: nothing
+    expect(await readUserPhoto("ghost", id)).toBeNull();
     // A suspended student sees nothing at all.
     await prisma.user.update({ where: { id }, data: { accountStatus: "SUSPENDED", suspendedAt: new Date(), suspensionReason: "OTHER" } });
-    expect(await readStudentPhoto(id, id)).toBeNull();
+    expect(await readUserPhoto(id, id)).toBeNull();
   });
 
   it("replacing: the new file is saved, the database updated, and only then the old file deleted", async () => {
@@ -551,5 +551,138 @@ describe("searching treats % and _ as ordinary characters", () => {
     expect((await listDepartments("admin-1", { q: "_" })).map((d) => d.name)).toEqual(["Arts_and_Design"]);
     expect((await listDepartments("admin-1", { q: "arts_and" })).map((d) => d.name)).toEqual(["Arts_and_Design"]);
     expect((await listDepartments("admin-1", { q: "Law" })).map((d) => d.name)).toEqual(["Law"]);
+  });
+});
+
+describe("a person's own profile photo", () => {
+  const user = async (id: string, over: Record<string, unknown> = {}) => {
+    await createExternalStudent(id);
+    await prisma.user.update({ where: { id }, data: { mustChangePassword: false, ...over } });
+    return id;
+  };
+  const photoOf = async (id: string) => (await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile;
+  const files = () => readdir(photoRoot);
+  // These tests count the files in the folder, so each starts with an empty one.
+  beforeEach(async () => {
+    for (const name of await readdir(photoRoot)) await rm(path.join(photoRoot, name), { force: true });
+  });
+
+  it("a student uploads their own photo: no administrator is involved, and only they (and an administrator) can see it", async () => {
+    const id = await user("own-1");
+    await user("own-2");
+    const { photoFile } = await setOwnPhoto(id, await makePng(800, 800));
+    expect(isSafePhotoName(photoFile)).toBe(true);
+    expect(existsSync(photoPath(photoFile)!)).toBe(true);
+    expect(await photoOf(id)).toBe(photoFile);
+    expect((await sharp(await readFile(photoPath(photoFile)!)).metadata()).width).toBe(512);
+    expect(await readUserPhoto(id, id)).not.toBeNull();
+    expect(await readUserPhoto("admin-1", id)).not.toBeNull();
+    expect(await readUserPhoto("own-2", id)).toBeNull(); // another student sees nothing
+    // A person's own change is not an administrator's action, so it is not added to the activity history.
+    expect(await prisma.studentActivity.count({ where: { studentId: id } })).toBe(0);
+  });
+
+  it("a student replaces their own photo: the new one is shown and the old file is deleted", async () => {
+    const id = await user("own-1");
+    const first = (await setOwnPhoto(id, await makePng(600, 600))).photoFile;
+    const second = (await setOwnPhoto(id, await makeJpeg(700, 500))).photoFile;
+    expect(second).not.toBe(first); // a new name, so every browser fetches the new picture
+    expect(existsSync(photoPath(first)!)).toBe(false);
+    expect(existsSync(photoPath(second)!)).toBe(true);
+    expect(await photoOf(id)).toBe(second);
+    expect((await files()).length).toBe(1);
+  });
+
+  it("a student removes their own photo: the file is deleted, the initials show again, and removing twice is harmless", async () => {
+    const id = await user("own-1");
+    const { photoFile } = await setOwnPhoto(id, await makePng(600, 600));
+    await removeOwnPhoto(id);
+    expect(existsSync(photoPath(photoFile)!)).toBe(false);
+    expect(await photoOf(id)).toBeNull();
+    expect(await readUserPhoto(id, id)).toBeNull();
+    await expect(removeOwnPhoto(id)).resolves.toBeUndefined();
+  });
+
+  it("an administrator uploads, replaces and removes their own photo, and no other administrator or student can read it", async () => {
+    await user("own-1");
+    const first = (await setOwnPhoto("admin-1", await makePng(600, 600))).photoFile;
+    expect(await photoOf("admin-1")).toBe(first);
+    expect(await readUserPhoto("admin-1", "admin-1")).not.toBeNull();
+    expect(await readUserPhoto("admin-2", "admin-1")).toBeNull();
+    expect(await readUserPhoto("own-1", "admin-1")).toBeNull();
+    const second = (await setOwnPhoto("admin-1", await makeWebp(700, 500))).photoFile;
+    expect(existsSync(photoPath(first)!)).toBe(false);
+    await removeOwnPhoto("admin-1");
+    expect(existsSync(photoPath(second)!)).toBe(false);
+    expect(await photoOf("admin-1")).toBeNull();
+  });
+
+  it("changing one's own photo never touches anyone else's", async () => {
+    const a = await user("own-1");
+    const b = await user("own-2");
+    const bPhoto = (await setOwnPhoto(b, await makePng(600, 600))).photoFile;
+    await setOwnPhoto(a, await makeJpeg(600, 600));
+    await removeOwnPhoto(a);
+    expect(await photoOf(b)).toBe(bPhoto);
+    expect(existsSync(photoPath(bPhoto)!)).toBe(true);
+  });
+
+  it("a student cannot set or remove another person's photo through the administrator functions", async () => {
+    const a = await user("own-1");
+    const b = await user("own-2");
+    const bPhoto = (await setOwnPhoto(b, await makePng(600, 600))).photoFile;
+    expect(await codeOf(setStudentPhoto(a, b, await makePng(600, 600)))).toBe("FORBIDDEN");
+    expect(await codeOf(removeStudentPhoto(a, b))).toBe("FORBIDDEN");
+    expect(await codeOf(setStudentPhoto(a, "admin-1", await makePng(600, 600)))).toBe("FORBIDDEN");
+    expect(await photoOf(b)).toBe(bPhoto);
+    expect(await photoOf("admin-1")).toBeNull();
+  });
+
+  it("refuses invalid files safely: nothing is saved, nothing is left on disk, the old photo stays", async () => {
+    const id = await user("own-1");
+    const old = (await setOwnPhoto(id, await makePng(600, 600))).photoFile;
+    const before = (await files()).sort();
+    const code = async (bytes: Uint8Array) => {
+      try {
+        await setOwnPhoto(id, bytes);
+        return "OK";
+      } catch (e) {
+        return e instanceof StudentError ? (e.fieldErrors?.photo ?? e.code) : "THROWN";
+      }
+    };
+    expect(await code(await makeGif(800, 600))).toBe("photoUnsupported");
+    expect(await code(SVG_FILE)).toBe("photoUnsupported");
+    expect(await code(Buffer.from("not an image at all"))).toBe("photoUnreadable");
+    expect(await code(new Uint8Array())).toBe("photoUnreadable");
+    expect(await code(Buffer.alloc(5 * 1024 * 1024 + 1))).toBe("photoTooLarge");
+    expect((await files()).sort()).toEqual(before);
+    expect(await photoOf(id)).toBe(old);
+  });
+
+  it("is refused for an unknown, suspended or not-yet-activated account, and changes nothing", async () => {
+    const pending = await user("own-pending", { mustChangePassword: true });
+    const suspended = await user("own-suspended", { accountStatus: "SUSPENDED", suspendedAt: new Date(), suspensionReason: "POLICY_VIOLATION" });
+    expect(await codeOf(setOwnPhoto(pending, await makePng(600, 600)))).toBe("FORBIDDEN");
+    expect(await codeOf(setOwnPhoto(suspended, await makePng(600, 600)))).toBe("FORBIDDEN");
+    expect(await codeOf(removeOwnPhoto(pending))).toBe("FORBIDDEN");
+    expect(await codeOf(setOwnPhoto("ghost", await makePng(600, 600)))).toBe("NOT_FOUND");
+    expect(await files()).toEqual([]);
+  });
+
+  it("two uploads at once leave exactly one file, and it is the saved one", async () => {
+    const id = await user("own-1");
+    await Promise.all([setOwnPhoto(id, await makePng(600, 600)), setOwnPhoto(id, await makeJpeg(600, 600)), setOwnPhoto(id, await makeWebp(600, 600))]);
+    const saved = await photoOf(id);
+    expect(saved).not.toBeNull();
+    expect(await files()).toEqual([saved]);
+  });
+
+  it("if the database update fails the old photo is kept and the new file is not left behind", async () => {
+    const id = await user("own-1");
+    const old = (await setOwnPhoto(id, await makePng(600, 600))).photoFile;
+    vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("database down"));
+    await expect(setOwnPhoto(id, await makeJpeg(700, 500))).rejects.toThrow("database down");
+    expect(await files()).toEqual([old]);
+    expect(await photoOf(id)).toBe(old);
   });
 });

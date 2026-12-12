@@ -45,6 +45,21 @@ export async function runAsAdmin<T>(label: string, work: (actorId: string) => Pr
   }
 }
 
+/**
+ * For actions on one's OWN account (a student or an administrator who has replaced any temporary password). The work receives
+ * the signed-in user's id and nothing else: there is no way to name another account.
+ */
+export async function runAsSelf<T>(label: string, work: (userId: string) => Promise<T>): Promise<ActionResult<T>> {
+  const user = await getCurrentUser();
+  if (!user) return failure("UNAUTHENTICATED");
+  if (user.mustChangePassword) return failure("FORBIDDEN");
+  try {
+    return { ok: true, data: await work(user.id) };
+  } catch (error) {
+    return translate(label, error);
+  }
+}
+
 /** For student actions: a signed-in student who has replaced any temporary password. */
 export async function runAsStudent<T>(label: string, work: (studentId: string) => Promise<T>): Promise<ActionResult<T>> {
   const user = await getCurrentUser();

@@ -1,9 +1,9 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { UserAvatar } from "@/components/user-avatar";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import type { StudentProfileDto } from "../students";
 import { AccountStatusBadge, StudentTypeBadge } from "./badges";
-import { StudentAvatar } from "./student-avatar";
 
 /**
  * A student's own profile, read-only: they can see everything the administration holds about them, and cannot change any
@@ -37,7 +37,7 @@ export async function MyProfileCard({ profile, locale }: { profile: StudentProfi
     <Card className="student-card student-rise rounded-2xl border-border/60" data-testid="my-profile">
       <CardHeader>
         <div className="flex items-center gap-4">
-          <StudentAvatar studentId={profile.id} name={profile.name} hasPhoto={Boolean(profile.photoFile)} size="md" />
+          <UserAvatar userId={profile.id} name={profile.name} photoFile={profile.photoFile} size="md" />
           <div className="min-w-0">
             <CardTitle>
               <h2>{t("title")}</h2>

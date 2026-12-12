@@ -1,30 +1,24 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { UserAvatar } from "@/components/user-avatar";
 import { Link } from "@/i18n/navigation";
+import { getCurrentUser } from "@/server/session";
 import { AdminNav } from "./admin-nav";
 import { BrandLockup } from "./brand-lockup";
 import { LanguageSwitcher } from "./language-switcher";
 import { SignOutButton } from "./sign-out-button";
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-/** The first letter of the first and last word of a name ("Sok Dara" -> "SD"). Whole characters, so Khmer marks stay attached. */
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const firstLetter = (word: string | undefined) => (word ? [...graphemes.segment(word)][0]?.segment ?? "" : "");
-  const letters = words.length > 1 ? firstLetter(words[0]) + firstLetter(words[words.length - 1]) : firstLetter(words[0]);
-  return letters.toLocaleUpperCase() || "?";
-}
-
 /**
  * The frame of every admin page: a white and soft-blue theme (scoped to `.admin-theme`, so no other area is restyled),
  * the grouped menu (sidebar, icon rail or bottom tab bar), a slim top bar with the language switcher, the admin's
- * initials and Sign out, and the one <main> landmark with the skip link that points at it. It only draws the frame:
+ * photo (or initials) and Sign out, and the one <main> landmark with the skip link that points at it. It only draws the frame:
  * every admin page still checks the sign-in and the ADMIN role itself, and so does the admin layout.
  */
 export async function AdminShell({ userName, children }: { userName: string; children: ReactNode }) {
   const t = await getTranslations("common");
   const tn = await getTranslations("adminNav");
+  // Read fresh (and once per request), so a photo changed a moment ago shows here at once.
+  const me = await getCurrentUser();
 
   return (
     <div className="admin-theme min-h-dvh bg-background text-foreground">
@@ -57,9 +51,10 @@ export async function AdminShell({ userName, children }: { userName: string; chi
                 href="/account"
                 title={tn("account")}
                 aria-label={tn("account")}
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-testid="topbar-avatar"
               >
-                <span aria-hidden="true">{initialsOf(userName)}</span>
+                <UserAvatar userId={me?.id ?? ""} name={userName} photoFile={me?.photoFile} />
               </Link>
               {/* The full "Signed in as {name}" is there for screen readers; sighted users see the name alone. */}
               <span className="sr-only">{t("signedInAs", { name: userName })}</span>
