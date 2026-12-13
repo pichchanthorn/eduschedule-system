@@ -20,6 +20,8 @@ export interface CurrentUser {
   universityStudentId: string | null;
   bbuVerifiedAt: Date | null;
   mustChangePassword: boolean;
+  /** The profile photo's file name (also the cache key of its picture), or null when there is none. */
+  photoFile: string | null;
 }
 
 /**
@@ -41,6 +43,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       universityStudentId: true,
       bbuVerifiedAt: true,
       mustChangePassword: true,
+      photoFile: true,
       accountStatus: true,
     },
   });
@@ -56,6 +59,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     universityStudentId: user.universityStudentId,
     bbuVerifiedAt: user.bbuVerifiedAt,
     mustChangePassword: user.mustChangePassword,
+    photoFile: user.photoFile,
   };
 });
 

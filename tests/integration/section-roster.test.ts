@@ -212,12 +212,13 @@ describe("what leaves the server", () => {
 
     expect(Object.keys(view).sort()).toEqual(["history", "section", "students"]);
     expect(Object.keys(view.section).sort()).toEqual(["activeRegistrations", "capacity", "course", "id", "instructorName", "seatsRemaining", "sectionCode", "status", "term"]);
-    const rowKeys = ["cancelReason", "cancelledAt", "department", "name", "registeredAt", "registrationId", "source", "status", "studentId", "studentType", "systemStudentId"];
+    const rowKeys = ["cancelReason", "cancelledAt", "department", "name", "photoFile", "registeredAt", "registrationId", "source", "status", "studentId", "studentType", "systemStudentId"];
     for (const row of [...view.students, ...view.history]) expect(Object.keys(row).sort()).toEqual(rowKeys);
 
     const text = JSON.stringify(view);
     expect(text).not.toMatch(/@example\.com/);
-    expect(text).not.toMatch(/email|password|hash|token|secret|session|phone|address|birth|gender|photo/i);
+    expect(text).not.toMatch(/email|password|hash|token|secret|session|phone|address|birth|gender|photo(?!File)/i);
+    for (const row of [...view.students, ...view.history]) expect(row.photoFile).toBeNull(); // here nobody has a photo; when one has, the field is a bare file name
   });
 
   it("does not write anything", async () => {

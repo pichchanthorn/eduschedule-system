@@ -110,6 +110,8 @@ export interface RosterRowDto {
   /** The EduSchedule student ID (EDU-BBU-YYYY-NNNNNN or EDU-EXT-YYYY-NNNNNN). */
   systemStudentId: string | null;
   name: string;
+  /** The profile photo's file name (the cache key of the picture; never a path), or null when there is none. */
+  photoFile: string | null;
   studentType: "BBU" | "EXTERNAL" | null;
   /** The student's current department, if they have one. */
   department: string | null;
@@ -416,7 +418,7 @@ const rosterRowSelect = {
   registeredAt: true,
   cancelledAt: true,
   cancelReason: true,
-  student: { select: { id: true, name: true, systemStudentId: true, studentType: true, department: { select: { name: true } } } },
+  student: { select: { id: true, name: true, photoFile: true, systemStudentId: true, studentType: true, department: { select: { name: true } } } },
 } as const;
 
 type RosterRow = Prisma.RegistrationGetPayload<{ select: typeof rosterRowSelect }>;
@@ -427,6 +429,7 @@ function toRosterRowDto(row: RosterRow): RosterRowDto {
     studentId: row.student.id,
     systemStudentId: row.student.systemStudentId,
     name: row.student.name,
+    photoFile: row.student.photoFile,
     studentType: row.student.studentType,
     department: row.student.department?.name ?? null,
     status: row.status,

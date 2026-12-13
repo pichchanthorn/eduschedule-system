@@ -25,6 +25,7 @@ import { groupSectionsByTerm, sectionAvailability, termWindowState } from "@/fea
 import { OverviewStat } from "@/features/registration/components/overview-stat";
 import { listBrowsableSections, listMyRegistrations } from "@/features/registration/registrations";
 import { MyProfileCard } from "@/features/students/components/my-profile-card";
+import { PhotoUploader } from "@/features/students/components/photo-uploader";
 import { getMyProfile } from "@/features/students/students";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -245,6 +246,17 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
         </div>
 
         <div className="min-w-0 space-y-6">
+          <Card className="student-card student-rise rounded-2xl border-border/60" style={{ "--i": 2 } as CSSProperties} data-testid="profile-photo-card">
+            <CardHeader>
+              <CardTitle>
+                <h2>{t("photoTitle")}</h2>
+              </CardTitle>
+              <CardDescription>{t("photoDescription")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PhotoUploader mode="own" userId={user.id} name={user.name} photoFile={user.photoFile} />
+            </CardContent>
+          </Card>
           {profile ? <MyProfileCard profile={profile} locale={locale} /> : null}
           <Card className="student-card student-rise rounded-2xl border-border/60" style={{ "--i": 3 } as CSSProperties}>
             <CardHeader>
@@ -313,6 +325,18 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
           </CardHeader>
           <CardContent>
             <AccountFacts user={user} />
+          </CardContent>
+        </Card>
+
+        <Card data-testid="profile-photo-card">
+          <CardHeader>
+            <CardTitle>
+              <h2>{t("photoTitle")}</h2>
+            </CardTitle>
+            <CardDescription>{t("photoDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PhotoUploader mode="own" userId={user.id} name={user.name} photoFile={user.photoFile} />
           </CardContent>
         </Card>
 

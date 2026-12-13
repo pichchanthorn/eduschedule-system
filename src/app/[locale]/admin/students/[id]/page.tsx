@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Pagination } from "@/components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { UserAvatar } from "@/components/user-avatar";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import { listSectionChoices, listStudentRegistrations } from "@/features/registration/admin";
 import { getStudentSecurity } from "@/features/students/account";
@@ -20,7 +21,6 @@ import { EmailRetryButton } from "@/features/students/components/email-retry-but
 import { PhotoUploader } from "@/features/students/components/photo-uploader";
 import { RegistrationPanel } from "@/features/students/components/registration-panel";
 import { StudentActions } from "@/features/students/components/student-actions";
-import { StudentAvatar } from "@/features/students/components/student-avatar";
 import { listEmailDeliveries } from "@/features/students/email-delivery";
 import { getStudentProfile, listDepartmentHistory } from "@/features/students/students";
 import { Link } from "@/i18n/navigation";
@@ -71,7 +71,7 @@ export default async function StudentProfilePage({ params, searchParams }: { par
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <StudentAvatar studentId={profile.id} name={profile.name} hasPhoto={Boolean(profile.photoFile)} size="md" />
+          <UserAvatar userId={profile.id} name={profile.name} photoFile={profile.photoFile} size="md" />
           <div className="min-w-0 space-y-1.5">
             <h1 className="text-2xl font-semibold text-balance [overflow-wrap:anywhere] sm:text-3xl">{profile.name}</h1>
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -156,7 +156,7 @@ export default async function StudentProfilePage({ params, searchParams }: { par
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <PhotoUploader studentId={profile.id} name={profile.name} hasPhoto={Boolean(profile.photoFile)} />
+              <PhotoUploader mode="admin" userId={profile.id} name={profile.name} photoFile={profile.photoFile} />
             </CardContent>
           </Card>
         </div>

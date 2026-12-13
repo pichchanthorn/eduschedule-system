@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { recordActivity } from "./activity";
 import { requireAdmin } from "./authorization";
@@ -58,58 +59,114 @@ async function removeFile(name: string | null | undefined) {
   await unlink(full).catch(() => undefined); // a missing file is fine; nothing else can go wrong worth failing for
 }
 
-/**
- * Sets (or replaces) a student's photo. Order: convert and validate the new picture, write the new file, update the
- * database in one transaction, and only then delete the old file. If the database update fails the new file is deleted
- * and the old photo stays exactly as it was.
- */
-export async function setStudentPhoto(actorId: string, studentId: string, bytes: Uint8Array): Promise<{ photoFile: string }> {
-  await requireAdmin(actorId);
-  const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT" }, select: { photoFile: true } });
-  if (!student) throw new StudentError("NOT_FOUND");
+type Tx = Prisma.TransactionClient;
 
+/**
+ * Stores a new picture for one account and makes it the account's photo. Order: convert and validate the new picture, write
+ * the new file, update the database in one transaction (with the account's row locked, so two uploads at once cannot leave a
+ * file behind), and only then delete the old file. If the database update fails the new file is deleted and the old photo stays
+ * exactly as it was. `log` runs inside the transaction (an activity record, when one is wanted).
+ */
+async function replacePhoto(userId: string, bytes: Uint8Array, log: (tx: Tx, previous: string | null) => Promise<void>): Promise<{ photoFile: string }> {
   const converted = await processPhoto(bytes);
   const name = `${randomUUID()}.webp`;
   const full = photoPath(name)!;
   await mkdir(photoDir(), { recursive: true });
   await writeFile(full, converted, { flag: "wx" });
 
+  let previous: string | null = null;
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: studentId }, data: { photoFile: name } });
-      await recordActivity(tx, { studentId, actorId, type: "PROFILE_UPDATED", details: { changes: { photo: { from: student.photoFile ? "set" : null, to: "set" } } } });
+      await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
+      const row = await tx.user.findUnique({ where: { id: userId }, select: { photoFile: true } });
+      if (!row) throw new StudentError("NOT_FOUND");
+      previous = row.photoFile;
+      await tx.user.update({ where: { id: userId }, data: { photoFile: name } });
+      await log(tx, previous);
     });
   } catch (error) {
     await removeFile(name);
     throw error;
   }
-  await removeFile(student.photoFile);
+  await removeFile(previous);
   return { photoFile: name };
 }
 
-/** Removes a student's photo (the initials avatar shows again). The file is deleted after the database is updated. */
-export async function removeStudentPhoto(actorId: string, studentId: string): Promise<void> {
-  await requireAdmin(actorId);
-  const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT" }, select: { photoFile: true } });
-  if (!student) throw new StudentError("NOT_FOUND");
-  if (!student.photoFile) return;
+/** Clears an account's photo and then deletes the file. Nothing to do when there is none. */
+async function clearPhoto(userId: string, log: (tx: Tx) => Promise<void>): Promise<void> {
+  let previous: string | null = null;
   await prisma.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: studentId }, data: { photoFile: null } });
-    await recordActivity(tx, { studentId, actorId, type: "PROFILE_UPDATED", details: { changes: { photo: { from: "set", to: null } } } });
+    await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
+    const row = await tx.user.findUnique({ where: { id: userId }, select: { photoFile: true } });
+    if (!row) throw new StudentError("NOT_FOUND");
+    previous = row.photoFile;
+    if (!previous) return;
+    await tx.user.update({ where: { id: userId }, data: { photoFile: null } });
+    await log(tx);
   });
-  await removeFile(student.photoFile);
+  await removeFile(previous);
 }
 
 /**
- * The picture for a viewer: an administrator may see any student's; a student only their own. Returns null when there is
- * nothing this viewer may see (no photo, someone else's, a missing file).
+ * Sets (or replaces) a student's photo, for an administrator. The change is recorded in the student's activity history.
  */
-export async function readStudentPhoto(viewerId: string, studentId: string): Promise<Buffer | null> {
+export async function setStudentPhoto(actorId: string, studentId: string, bytes: Uint8Array): Promise<{ photoFile: string }> {
+  await requireAdmin(actorId);
+  const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT" }, select: { id: true } });
+  if (!student) throw new StudentError("NOT_FOUND");
+  return replacePhoto(studentId, bytes, (tx, previous) =>
+    recordActivity(tx, { studentId, actorId, type: "PROFILE_UPDATED", details: { changes: { photo: { from: previous ? "set" : null, to: "set" } } } }).then(() => undefined),
+  );
+}
+
+/** Removes a student's photo, for an administrator (the initials avatar shows again). The file is deleted after the database is updated. */
+export async function removeStudentPhoto(actorId: string, studentId: string): Promise<void> {
+  await requireAdmin(actorId);
+  const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT" }, select: { id: true } });
+  if (!student) throw new StudentError("NOT_FOUND");
+  await clearPhoto(studentId, (tx) =>
+    recordActivity(tx, { studentId, actorId, type: "PROFILE_UPDATED", details: { changes: { photo: { from: "set", to: null } } } }).then(() => undefined),
+  );
+}
+
+/**
+ * Who may change their own photo: a student or an administrator whose account is active and who has replaced any temporary
+ * password (the same bar as every other page). The account is read from the database, never taken from the request.
+ */
+async function requireSelf(userId: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, accountStatus: true, mustChangePassword: true } });
+  if (!user) throw new StudentError("NOT_FOUND");
+  if (user.accountStatus !== "ACTIVE" || user.mustChangePassword) throw new StudentError("FORBIDDEN");
+  if (user.role !== "STUDENT" && user.role !== "ADMIN") throw new StudentError("FORBIDDEN");
+}
+
+/**
+ * A signed-in user sets (or replaces) their own photo. No administrator approval is needed. There is no "whose photo" input:
+ * the only account this can change is `userId`, which callers take from the session. The activity history records
+ * administrators' actions, so a person's own photo change is not added to it.
+ */
+export async function setOwnPhoto(userId: string, bytes: Uint8Array): Promise<{ photoFile: string }> {
+  await requireSelf(userId);
+  return replacePhoto(userId, bytes, async () => undefined);
+}
+
+/** A signed-in user removes their own photo (the initials avatar shows again). */
+export async function removeOwnPhoto(userId: string): Promise<void> {
+  await requireSelf(userId);
+  await clearPhoto(userId, async () => undefined);
+}
+
+/**
+ * The picture for a viewer. Everyone may see their own photo (a student's or an administrator's); an administrator may also see
+ * any student's. Returns null when there is nothing this viewer may see (no photo, someone else's, a missing file).
+ */
+export async function readUserPhoto(viewerId: string, ownerId: string): Promise<Buffer | null> {
   const viewer = await prisma.user.findUnique({ where: { id: viewerId }, select: { role: true, mustChangePassword: true, accountStatus: true } });
   if (!viewer || viewer.mustChangePassword || viewer.accountStatus !== "ACTIVE") return null;
-  if (viewer.role !== "ADMIN" && viewerId !== studentId) return null;
-  const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT" }, select: { photoFile: true } });
-  const full = student?.photoFile ? photoPath(student.photoFile) : null;
+  const own = viewerId === ownerId;
+  if (!own && viewer.role !== "ADMIN") return null;
+  const owner = await prisma.user.findFirst({ where: own ? { id: ownerId } : { id: ownerId, role: "STUDENT" }, select: { photoFile: true } });
+  const full = owner?.photoFile ? photoPath(owner.photoFile) : null;
   if (!full) return null;
   return readFile(full).catch(() => null);
 }

@@ -7,10 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { UserAvatar } from "@/components/user-avatar";
 import { CAMBODIA_TIME_ZONE } from "@/domain/timezone";
 import { AccountStatusBadge, StudentTypeBadge } from "@/features/students/components/badges";
 import { StudentActions } from "@/features/students/components/student-actions";
-import { StudentAvatar } from "@/features/students/components/student-avatar";
 import { listDepartments } from "@/features/students/departments";
 import { ACCOUNT_STATUSES, PAGE_SIZES, parseStudentListQuery, SORT_KEYS, STUDENT_TYPES, type StudentListQuery } from "@/features/students/schemas";
 import { listStudents } from "@/features/students/students";
@@ -205,7 +205,7 @@ export default async function StudentsPage({ params, searchParams }: { params: P
             {result.rows.map((s) => (
               <TableRow key={s.id} data-testid={`student-row-${s.id}`} className="max-md:grid! max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-x-3 md:[&>td]:py-2.5">
                 <TableCell className="w-12 pe-0">
-                  <StudentAvatar studentId={s.id} name={s.name} hasPhoto={Boolean(s.photoFile)} />
+                  <UserAvatar userId={s.id} name={s.name} photoFile={s.photoFile} />
                 </TableCell>
                 <TableCell className="min-w-0 [overflow-wrap:break-word] md:min-w-44">
                   <span className="font-medium leading-snug">{s.name}</span>

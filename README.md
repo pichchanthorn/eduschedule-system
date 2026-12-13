@@ -44,7 +44,7 @@ production-ready.
     filtered by term.
 - **Student management** (administrators only): a student directory with search, filters and paging, student profiles, department management,
   registration management (add, cancel, change section), a **roster** for every section (see "Student registration" below), a system-generated, unchangeable **student ID** for every student (`EDU-BBU-YYYY-NNNNNN` or `EDU-EXT-YYYY-NNNNNN`) with an optional separate University ID, password reset, suspend and reactivate (with a bilingual email that retries and
-  is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center.
+  is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center. Students and administrators manage their own **profile photo** from **My account** (upload with a preview, change, remove; JPG, PNG or WebP up to 5 MB, no approval needed), and the photo shows in the top bar and wherever the person is listed.
   See [docs/student-management.md](docs/student-management.md) for how it works, the settings it needs (email, scheduler, photo
   storage), backups and deployment notes.
 - **Student registration** (students; administrators can act for them):
@@ -257,7 +257,7 @@ administrator terminal).
 | `BBU_STUDENT_ID_PATTERN` | Regular expression a BBU student's official University ID must match **in full** when one is entered (the field is optional) (do not write `^` or `$`). **Unset by default: no BBU ID format is assumed** until the Project Owner confirms the real format. An invalid expression stops the app at startup. |
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`, `SUPPORT_CONTACT` | The suspension and password-reset emails. **Production must set `EMAIL_PROVIDER` explicitly** (`resend`, or `none` on purpose); `resend` also needs `EMAIL_FROM`, `RESEND_API_KEY` and `SUPPORT_CONTACT`, or the server will not start. With `none` nothing is sent and each email is recorded as failed, never as sent, with a warning in the log and on the admin screen. See [docs/email.md](docs/email.md). |
 | `JOBS_SECRET` | At least 32 characters. Turns on `POST /api/jobs/run` for a scheduler (retry emails, publish and expire announcements, remove notifications older than 90 days). **Unset by default: the endpoint is off.** |
-| `STUDENT_PHOTO_DIR` | Where student profile photos are stored. Default `./storage/student-photos`. **Must be persistent storage in production** and part of the backups. |
+| `STUDENT_PHOTO_DIR` | Where profile photos (students' and administrators') are stored. Default `./storage/student-photos`. **Must be persistent storage in production** and part of the backups. |
 
 Khmer is the default language for **all** visitors, regardless of browser language. English is always one click away
 (language switcher, or `/en/...` URLs). Configured in `src/i18n/routing.ts`.

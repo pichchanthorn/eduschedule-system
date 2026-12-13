@@ -6,6 +6,7 @@ import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { AdminStatCard } from "@/components/layout/admin-stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
 import { localizedTitle } from "@/domain/catalog";
 import { seatStatus, type SeatStatus } from "@/domain/reports";
 import { cambodiaMomentFormat } from "@/domain/timezone";
@@ -62,9 +63,12 @@ export default async function SectionRosterPage({ params }: { params: Promise<{ 
 
   const typeBadge = (row: RosterRowDto) => (row.studentType ? <Badge variant="outline">{tstu(`type.${row.studentType}`)}</Badge> : <span className="text-muted-foreground">—</span>);
   const nameLink = (row: RosterRowDto) => (
-    <Link href={`/admin/students/${row.studentId}`} className="underline-offset-2 hover:underline" data-testid="roster-student-link">
-      {row.name}
-    </Link>
+    <span className="flex min-w-0 items-center gap-2.5">
+      <UserAvatar userId={row.studentId} name={row.name} photoFile={row.photoFile} size="xs" />
+      <Link href={`/admin/students/${row.studentId}`} className="min-w-0 underline-offset-2 hover:underline [overflow-wrap:anywhere]" data-testid="roster-student-link">
+        {row.name}
+      </Link>
+    </span>
   );
   const idCell = (row: RosterRowDto) => <span className="font-mono text-sm">{row.systemStudentId ?? "—"}</span>;
   const departmentCell = (row: RosterRowDto) => row.department ?? <span className="text-muted-foreground">{t("noDepartment")}</span>;

@@ -1,22 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { UserAvatar } from "@/components/user-avatar";
 import { countMyUnread } from "@/features/notifications/center";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { StudentNav, type StudentNavItem } from "@/features/registration/components/student-nav";
+import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/server/session";
 import { BrandLockup } from "./brand-lockup";
 import { LanguageSwitcher } from "./language-switcher";
 import { SignOutButton } from "./sign-out-button";
-
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-/** The first letter of the first and last word of a name ("Sok Dara" -> "SD"). Whole characters, so Khmer marks stay attached. */
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const firstLetter = (word: string | undefined) => (word ? [...graphemes.segment(word)][0]?.segment ?? "" : "");
-  const letters = words.length > 1 ? firstLetter(words[0]) + firstLetter(words[words.length - 1]) : firstLetter(words[0]);
-  return letters.toLocaleUpperCase() || "?";
-}
 
 interface StudentShellProps {
   /** Which menu item is the current page ("notifications" is the bell, which is not a menu item). */
@@ -28,18 +20,21 @@ interface StudentShellProps {
 
 /**
  * The frame of every student page: soft-blue background, the menu (sidebar, icon rail or bottom tab bar), a top
- * bar with the language switcher, the student's initials and Sign out, and the <main> landmark. Its theme is
+ * bar with the language switcher, the student's photo (or initials) and Sign out, and the <main> landmark. Its theme is
  * scoped to `.student-theme`, so it cannot restyle the admin, login or change-password pages. It restyles
  * only; sign-in checks stay in each page.
  */
 export async function StudentShell({ current, userName, children }: StudentShellProps) {
   const t = await getTranslations("common");
+  const tn = await getTranslations("studentNav");
 
-  // The bell's number. A failure here must never break the page, so it reads as zero.
+  // The signed-in user, read fresh (and once per request), so a photo changed a moment ago shows here at once. The bell's
+  // number: a failure here must never break the page, so it reads as zero.
   let unread = 0;
+  let me: Awaited<ReturnType<typeof getCurrentUser>> = null;
   if (userName) {
     try {
-      const me = await getCurrentUser();
+      me = await getCurrentUser();
       if (me && me.role === "STUDENT") unread = await countMyUnread(me.id);
     } catch {
       unread = 0;
@@ -84,9 +79,15 @@ export async function StudentShell({ current, userName, children }: StudentShell
             {userName ? (
               <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3 md:ms-0 [&_button]:h-11 [&_button]:min-w-11 md:[&_button]:h-10">
                 <NotificationBell unread={unread} current={current === "notifications"} />
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground ring-2 ring-white">
-                  {initialsOf(userName)}
-                </span>
+                <Link
+                  href="/account"
+                  title={tn("myAccount")}
+                  aria-label={tn("myAccount")}
+                  className="shrink-0 rounded-full ring-2 ring-white outline-none focus-visible:ring-ring"
+                  data-testid="topbar-avatar"
+                >
+                  <UserAvatar userId={me?.id ?? ""} name={userName} photoFile={me?.photoFile} />
+                </Link>
                 {/* The full "Signed in as {name}" is always there for screen readers; sighted users see the name alone, wider than before, with the full name on hover. */}
                 <span className="sr-only">{t("signedInAs", { name: userName })}</span>
                 <span aria-hidden="true" title={userName} className="hidden lg:block lg:max-w-56 lg:truncate lg:text-sm lg:font-medium">
