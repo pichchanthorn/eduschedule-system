@@ -25,7 +25,8 @@ async function main() {
   const password = provided || generateTemporaryPassword();
 
   try {
-    await seedDemoData({ password });
+    console.log("Loading demo data. A database on another continent can take several minutes; please leave this running.");
+    await seedDemoData({ password, onStage: (stage) => console.log(`  Saving ${stage}...`) });
     console.log("Demo data loaded.");
     console.log(`  Administrator:            ${DEMO_ADMIN_EMAIL}`);
     console.log(`  Instructor:               ${DEMO_INSTRUCTOR_EMAIL}`);

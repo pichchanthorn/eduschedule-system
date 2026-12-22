@@ -29,6 +29,7 @@ export default defineConfig({
       // Never inherit a developer's proxy-trust settings: these tests assume "trust nothing".
       TRUSTED_PROXY_HEADER: "",
       TRUSTED_PROXY_HOPS: "",
+      PUBLIC_SIGN_UP: "on",
     },
   },
 });

@@ -16,6 +16,7 @@
   "login": {
     "title": "សូមស្វាគមន៍មកកាន់ EduSchedule",
     "subtitle": "សូមជ្រើសរើសរបៀបដែលអ្នកចង់បន្ត។",
+    "subtitleSignInOnly": "សូមចូលគណនីដើម្បីបន្ត។",
     "pathsLabel": "ជម្រើសចូលប្រើគណនី",
     "tabSignIn": "ចូលគណនី",
     "tabSignUp": "អ្នកសិក្សាខាងក្រៅថ្មី"

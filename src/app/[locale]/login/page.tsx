@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { LoginTabs } from "@/features/auth/components/login-tabs";
+import { LoginTabs, SignInCard } from "@/features/auth/components/login-tabs";
 import { AuthHeader } from "@/components/layout/auth-header";
 import { homePathFor } from "@/domain/account";
 import { redirect } from "@/i18n/navigation";
+import { getEnv } from "@/lib/env";
 import { getCurrentUser } from "@/server/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -26,6 +27,7 @@ export default async function LoginPage({
   const user = await getCurrentUser();
   if (user) redirect({ href: homePathFor(user), locale });
 
+  const signUpOpen = getEnv().PUBLIC_SIGN_UP === "on";
   const t = await getTranslations("login");
   const tc = await getTranslations("common");
 
@@ -49,9 +51,9 @@ export default async function LoginPage({
       <main id="main" className="mx-auto w-full max-w-lg px-4 pt-8 pb-12 sm:pt-12">
         <div className="mb-6 space-y-3 text-center sm:mb-8">
           <h1 className="text-2xl leading-normal font-semibold text-balance sm:text-3xl">{t("title")}</h1>
-          <p className="leading-relaxed text-pretty text-muted-foreground">{t("subtitle")}</p>
+          <p className="leading-relaxed text-pretty text-muted-foreground">{signUpOpen ? t("subtitle") : t("subtitleSignInOnly")}</p>
         </div>
-        <LoginTabs defaultTab={mode === "signup" ? "signup" : "signin"} />
+        {signUpOpen ? <LoginTabs defaultTab={mode === "signup" ? "signup" : "signin"} /> : <SignInCard />}
       </main>
     </div>
   );

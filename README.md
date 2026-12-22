@@ -24,6 +24,7 @@ production-ready.
 ## What exists
 
 - Login page with two paths: **Sign in** (BBU-provisioned accounts and returning external learners) and **New external learner** (sign up with name, email, password).
+  `PUBLIC_SIGN_UP="off"` closes the second one: the form is hidden and the server refuses the request. Administrators can still add external learners.
 - BBU students **cannot self-register**. An admin provisions them at `/admin/students/new`; they receive a one-time temporary password and must change it at first sign-in.
 - Only admin-verified BBU student accounts are eligible for the BBU student discount (`isBbuDiscountEligible` in `src/domain/account.ts`). The email address, including a BBU-looking domain, is never used. No discount is calculated.
 - Three roles: **administrator**, **student** (a BBU student or an external learner) and **instructor**. An account has one role. All administrators have the same permissions. Every
@@ -366,7 +367,7 @@ These are deliberate scope decisions for the demo, not oversights. "Project Owne
 requirements. Not built, on purpose: waitlists, payments or prices, prerequisites and credit limits.
 
 1. **External learners' email addresses are not verified** (the Project Owner deferred this for the demo). Anyone can register an
-   address they do not own. Before production: add email verification (Better Auth supports it; an email
+   address they do not own. On a public site, close sign-up with `PUBLIC_SIGN_UP="off"` until this is solved. Before production: add email verification (Better Auth supports it; an email
    provider is needed) and require a verified email before an external learner can register for or pay for anything.
 2. **No admin "upgrade to BBU" flow yet** (the Project Owner deferred this for the demo). If an external learner already registered an
    email, provisioning a BBU account for that email fails with "an account with this email already exists", and the

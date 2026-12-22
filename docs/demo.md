@@ -21,6 +21,9 @@ Use a database of its own, so your normal one is not touched.
    pnpm start
    ```
 
+   `demo:seed` takes under a minute on your own computer, but several minutes on a hosted database far away (about 4 minutes at 200 ms per
+   round trip). It names each part as it saves it, so leave it running until it prints "Demo data loaded."
+
 4. Open <http://localhost:3000> in **two browser windows**, one of them private: the student in one, the administrator in the other.
 
 Practising changes the data (a seat is taken, the draft is published). To start again, create another empty database (for example
@@ -89,5 +92,6 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 | Sign-in fails with the right password | The address must be exactly `http://localhost:3000`, the same as `BETTER_AUTH_URL`. |
 | "Too many attempts" | Wait 15 minutes, or start again with a new empty database. |
 | `demo:seed` says the database already holds data | `DATABASE_URL` points at a database in use. Create a new empty one; nothing was changed. |
+| `demo:seed` was stopped before "Demo data loaded." | The data is incomplete, and running it again is refused. Start again with a new empty database. |
 | `pnpm start` stops with an email message | Set `EMAIL_PROVIDER="none"` in `.env`. |
 | Pages look unstyled, or buttons do nothing | The app was rebuilt while an old `pnpm start` was still running. Stop it with Ctrl+C and start it again. |

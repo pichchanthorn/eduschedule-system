@@ -19,6 +19,13 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v && v.trim() !== "" ? Number(v.trim()) : undefined)),
+  // Optional. Whether anybody may create an external learner account at the sign-in page. Unset = "on". Any other word is an
+  // error, not "on": a typing mistake must never leave sign-up open on a public site.
+  PUBLIC_SIGN_UP: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().toLowerCase() || "on")
+    .pipe(z.enum(["on", "off"], { error: 'PUBLIC_SIGN_UP must be "on" or "off"' })),
   // Optional. Unset until the Project Owner confirms the real BBU student ID format.
   BBU_STUDENT_ID_PATTERN: z
     .string()

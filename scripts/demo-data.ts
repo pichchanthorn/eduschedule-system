@@ -51,11 +51,15 @@ const COURSES = {
   programming: { code: "PRG102", titleEn: "Programming Fundamentals", titleKm: "មូលដ្ឋានគ្រឹះនៃការសរសេរកម្មវិធី", credits: 4, imageKey: "programming" },
 } as const;
 
-/** Fills an EMPTY database with the demo data. Refuses when there is any account or course: it never deletes or changes anything. */
-export async function seedDemoData(options: { password: string; now?: Date }): Promise<void> {
+/**
+ * Fills an EMPTY database with the demo data. Refuses when there is any account or course: it never deletes or changes anything.
+ * `onStage` is told what is about to be saved: on a database far away the whole load takes minutes.
+ */
+export async function seedDemoData(options: { password: string; now?: Date; onStage?: (stage: string) => void }): Promise<void> {
   const [users, courses] = await Promise.all([prisma.user.count(), prisma.course.count()]);
   if (users > 0 || courses > 0) throw new DemoSeedRefused("This database already holds data. Demo data is only ever loaded into an empty database.");
 
+  const stage = options.onStage ?? (() => {});
   const now = options.now ?? new Date();
   const today = cambodiaToday(now);
   const day = (offset: number) => addDays(today, offset);
@@ -63,6 +67,7 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
   const at = (offset: number) => ({ clock: () => new Date(now.getTime() + offset * DAY_MS) });
 
   // --- People ---
+  stage("accounts");
   const { userId: admin } = await createAdminAccount({ name: "Demo Administrator", email: DEMO_ADMIN_EMAIL, password: options.password, mustChangePassword: false });
   const departments = {
     it: (await createDepartment(admin, { name: "Information Technology" })).id,
@@ -80,6 +85,7 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
   }
 
   // --- Catalog ---
+  stage("courses, classrooms and instructors");
   const course = {} as Record<keyof typeof COURSES, string>;
   for (const key of Object.keys(COURSES) as (keyof typeof COURSES)[]) course[key] = (await createCourse(admin, COURSES[key])).id;
 
@@ -108,6 +114,7 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
     next: (await createTerm(admin, { code: "SEM-3", nameEn: "Next semester", nameKm: "ឆមាសបន្ទាប់", startDate: day(125), endDate: day(240), registrationOpensAt: moment(100), registrationClosesAt: moment(130) })).id,
   };
 
+  stage("class sections");
   const meets = (weekday: number, startTime: string, endTime: string, classroomId: string) => ({ day: weekday, startTime, endTime, classroomId });
   const section = async (courseId: string, termId: string, sectionCode: string, capacity: number, instructorId: string | null, meetings: ReturnType<typeof meets>[], publish = true) => {
     const { id } = await createSection(admin, { courseId, termId, sectionCode, capacity, instructorId, meetings });
@@ -132,6 +139,7 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
   await section(course.web, term.next, "A", 25, teacher.piseth, [meets(3, "08:00", "11:00", room.lab)]);
 
   // --- Registrations: spread over days, so the trend in the reports has a shape ---
+  stage("registrations");
   const register = (who: StudentKey, sectionId: string, offset: number) => adminRegisterStudent(admin, { studentId: students[who], sectionId }, at(offset));
   for (const [i, who] of (["sophea", "dara", "bopha", "rithy", "kunthea"] as const).entries()) await register(who, past.english, -160 + i * 2);
   for (const [i, who] of (["sophea", "dara", "rithy", "malis"] as const).entries()) await register(who, past.programming, -158 + i * 3);
@@ -152,6 +160,7 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
   const changedMind = await register("sovann", current.networkMonday, -3);
   await adminCancelRegistration(admin, changedMind.id, at(-1));
 
+  stage("announcement");
   const { id: announcement } = await createAnnouncement(admin, {
     title: "Registration is open for the current semester",
     content: "ការចុះឈ្មោះសម្រាប់ឆមាសបច្ចុប្បន្នបានបើកហើយ។ សូមពិនិត្យកាលវិភាគរបស់អ្នកមុនពេលជ្រើសរើសថ្នាក់។\n\nRegistration for the current semester is open. Please check your timetable before you choose a section.",

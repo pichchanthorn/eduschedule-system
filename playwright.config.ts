@@ -47,6 +47,7 @@ export default defineConfig({
       BETTER_AUTH_URL: baseURL,
       NEXT_TELEMETRY_DISABLED: "1",
       STUDENT_PHOTO_DIR: process.env.E2E_PHOTO_DIR,
+      PUBLIC_SIGN_UP: "on",
       // Email is always OFF in the E2E server, whatever the developer's shell holds: no test can ever send a real email.
       EMAIL_PROVIDER: "none",
       EMAIL_FROM: "",
