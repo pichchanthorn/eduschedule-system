@@ -36,9 +36,9 @@ describe("Profile photo messages", () => {
     expect(asked.filter((key) => !used.includes(key))).toEqual([]);
   });
 
-  it("says the rules the server enforces: 5 MB, and JPG, PNG or WebP", () => {
+  it("says the rules the server enforces: 4 MB, and JPG, PNG or WebP", () => {
     for (const locale of ["en", "km"] as const) {
-      expect(lookup(locale, "students.photo.rules")).toMatch(/5 MB/);
+      expect(lookup(locale, "students.photo.rules")).toMatch(/4 MB/);
       expect(lookup(locale, "students.photo.rules")).toMatch(/JPG/);
       expect(lookup(locale, "students.photo.rules")).toMatch(/WebP/);
     }

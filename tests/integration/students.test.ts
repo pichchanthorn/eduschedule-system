@@ -1,13 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import sharp from "sharp";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDepartment, listDepartments, listSelectableDepartments, renameDepartment, setDepartmentActive } from "@/features/students/departments";
 import { StudentError } from "@/features/students/errors";
-import { isSafePhotoName, photoPath, processPhoto, readUserPhoto, removeOwnPhoto, removeStudentPhoto, setOwnPhoto, setStudentPhoto } from "@/features/students/photos";
+import { processPhoto, readUserPhoto, removeOwnPhoto, removeStudentPhoto, setOwnPhoto, setStudentPhoto } from "@/features/students/photos";
 import { parseStudentListQuery } from "@/features/students/schemas";
 import { createStudent, getMyProfile, getStudentProfile, listDepartmentHistory, listStudents, updateStudent } from "@/features/students/students";
 import { auth } from "@/server/auth";
@@ -18,15 +14,8 @@ import { makeAnimatedWebp, makeGif, makeJpeg, makePng, makeTiff, makeWebp, SVG_F
 
 // Student management against the real eduschedule_test database (Better Auth hashing, Prisma, PostgreSQL).
 
-let photoRoot = "";
 beforeAll(async () => {
   await assertConnectedToTestDatabase(prisma);
-  photoRoot = await mkdtemp(path.join(os.tmpdir(), "eduschedule-photos-"));
-  process.env.STUDENT_PHOTO_DIR = photoRoot;
-});
-afterAll(async () => {
-  delete process.env.STUDENT_PHOTO_DIR;
-  await rm(photoRoot, { recursive: true, force: true });
 });
 beforeEach(async () => {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE "department" RESTART IDENTITY CASCADE');
@@ -46,6 +35,9 @@ async function codeOf(promise: Promise<unknown>): Promise<string> {
     return error instanceof StudentError ? error.code : `THROWN:${error instanceof Error ? error.message : String(error)}`;
   }
 }
+const PHOTO_NAME = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/;
+/** The stored picture of an account, straight from the table. */
+const storedPhoto = async (userId: string) => (await prisma.userPhoto.findUnique({ where: { userId } }))?.bytes ?? null;
 const dept = (name: string) => createDepartment("admin-1", { name });
 const bbuInput = (over: Record<string, unknown> = {}) => ({ type: "BBU", name: "Sok Dara", email: "dara@example.com", universityStudentId: "BBU-001", ...over });
 const extInput = (over: Record<string, unknown> = {}) => ({ type: "EXTERNAL", name: "Vann Ratha", email: "ratha@example.com", ...over });
@@ -441,9 +433,8 @@ describe("profile photos", () => {
     await prisma.user.update({ where: { id: created.id }, data: { mustChangePassword: false } });
     return created.id;
   }
-  const files = () => readdir(photoRoot);
 
-  it("accept JPEG, PNG and WebP up to 5 MB, convert to a 512 x 512 WebP and drop all metadata", async () => {
+  it("accept JPEG, PNG and WebP up to 4 MB, convert to a 512 x 512 WebP and drop all metadata", async () => {
     for (const make of [makeJpeg, makePng, makeWebp]) {
       const out = await processPhoto(await make(900, 600));
       const meta = await sharp(out).metadata();
@@ -452,7 +443,7 @@ describe("profile photos", () => {
     }
   });
 
-  it("refuse other types, animated images, empty files, damaged files and anything over 5 MB", async () => {
+  it("refuse other types, animated images, empty files, damaged files and anything over 4 MB", async () => {
     const code = async (bytes: Uint8Array) => {
       try {
         await processPhoto(bytes);
@@ -467,14 +458,14 @@ describe("profile photos", () => {
     expect(await code(await makeAnimatedWebp())).toBe("photoUnsupported");
     expect(await code(new Uint8Array())).toBe("photoUnreadable");
     expect(await code(Buffer.from("not an image at all"))).toBe("photoUnreadable");
-    expect(await code(Buffer.alloc(5 * 1024 * 1024 + 1))).toBe("photoTooLarge");
+    expect(await code(Buffer.alloc(4 * 1024 * 1024 + 1))).toBe("photoTooLarge");
   });
 
-  it("are stored under a UUID file name, shown only to an administrator or the student themself", async () => {
+  it("are stored under a UUID name, shown only to an administrator or the student themself", async () => {
     const id = await student();
     const { photoFile } = await setStudentPhoto("admin-1", id, await makePng(800, 800));
-    expect(isSafePhotoName(photoFile)).toBe(true);
-    expect(existsSync(photoPath(photoFile)!)).toBe(true);
+    expect(photoFile).toMatch(PHOTO_NAME);
+    expect(await storedPhoto(id)).not.toBeNull();
     expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBe(photoFile);
     expect(await readUserPhoto("admin-2", id)).not.toBeNull();
     expect(await readUserPhoto(id, id)).not.toBeNull();
@@ -486,32 +477,32 @@ describe("profile photos", () => {
     expect(await readUserPhoto(id, id)).toBeNull();
   });
 
-  it("replacing: the new file is saved, the database updated, and only then the old file deleted", async () => {
+  it("replacing: the new picture takes the old one's place, under a new name", async () => {
     const id = await student();
     const first = (await setStudentPhoto("admin-1", id, await makePng(600, 600))).photoFile;
-    const second = (await setStudentPhoto("admin-1", id, await makeJpeg(700, 500))).photoFile;
+    const firstBytes = await storedPhoto(id);
+    const second = (await setStudentPhoto("admin-1", id, await makeJpeg(700, 500, { r: 200, g: 60, b: 60 }))).photoFile;
     expect(second).not.toBe(first);
-    expect(existsSync(photoPath(first)!)).toBe(false);
-    expect(existsSync(photoPath(second)!)).toBe(true);
+    expect(await storedPhoto(id)).not.toEqual(firstBytes);
+    expect(await prisma.userPhoto.count({ where: { userId: id } })).toBe(1);
     expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBe(second);
   });
 
-  it("if the database update fails the old photo is kept and the new file is not left behind", async () => {
+  it("if the database update fails the old photo is kept", async () => {
     const id = await student();
     const old = (await setStudentPhoto("admin-1", id, await makePng(600, 600))).photoFile;
-    const before = (await files()).sort();
+    const before = await storedPhoto(id);
     vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("database down"));
     await expect(setStudentPhoto("admin-1", id, await makeJpeg(700, 500))).rejects.toThrow("database down");
-    expect((await files()).sort()).toEqual(before);
-    expect(existsSync(photoPath(old)!)).toBe(true);
+    expect(await storedPhoto(id)).toEqual(before);
     expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBe(old);
   });
 
-  it("removing deletes the file and the initials avatar shows again; removing twice is harmless", async () => {
+  it("removing deletes the picture and the initials avatar shows again; removing twice is harmless", async () => {
     const id = await student();
-    const { photoFile } = await setStudentPhoto("admin-1", id, await makePng(600, 600));
+    await setStudentPhoto("admin-1", id, await makePng(600, 600));
     await removeStudentPhoto("admin-1", id);
-    expect(existsSync(photoPath(photoFile)!)).toBe(false);
+    expect(await storedPhoto(id)).toBeNull();
     expect((await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile).toBeNull();
     await expect(removeStudentPhoto("admin-1", id)).resolves.toBeUndefined();
   });
@@ -524,11 +515,11 @@ describe("profile photos", () => {
     expect(await codeOf(removeStudentPhoto("stu-1", id))).toBe("FORBIDDEN");
   });
 
-  it("file names that could escape the photo folder are never used", () => {
-    for (const bad of ["../secret.webp", "..\\secret.webp", "/etc/passwd", "a.webp", "3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11.png", "3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11.webp/../x", "", "3b1f8f9e-6d0a-4c5e-9d57-2f1f0c5a7b11.webp\n"]) {
-      expect(isSafePhotoName(bad), bad).toBe(false);
-      expect(photoPath(bad), bad).toBeNull();
-    }
+  it("the database refuses an empty or oversized picture, and one without an account", async () => {
+    const id = await student();
+    await expect(prisma.userPhoto.create({ data: { userId: id, bytes: new Uint8Array() } })).rejects.toThrow(/user_photo_bytes_chk/);
+    await expect(prisma.userPhoto.create({ data: { userId: id, bytes: new Uint8Array(1024 * 1024 + 1) } })).rejects.toThrow(/user_photo_bytes_chk/);
+    await expect(prisma.userPhoto.create({ data: { userId: "ghost", bytes: new Uint8Array([1]) } })).rejects.toThrow();
   });
 });
 
@@ -561,20 +552,15 @@ describe("a person's own profile photo", () => {
     return id;
   };
   const photoOf = async (id: string) => (await prisma.user.findUniqueOrThrow({ where: { id } })).photoFile;
-  const files = () => readdir(photoRoot);
-  // These tests count the files in the folder, so each starts with an empty one.
-  beforeEach(async () => {
-    for (const name of await readdir(photoRoot)) await rm(path.join(photoRoot, name), { force: true });
-  });
 
   it("a student uploads their own photo: no administrator is involved, and only they (and an administrator) can see it", async () => {
     const id = await user("own-1");
     await user("own-2");
     const { photoFile } = await setOwnPhoto(id, await makePng(800, 800));
-    expect(isSafePhotoName(photoFile)).toBe(true);
-    expect(existsSync(photoPath(photoFile)!)).toBe(true);
+    expect(photoFile).toMatch(PHOTO_NAME);
+    expect(await storedPhoto(id)).not.toBeNull();
     expect(await photoOf(id)).toBe(photoFile);
-    expect((await sharp(await readFile(photoPath(photoFile)!)).metadata()).width).toBe(512);
+    expect((await sharp((await storedPhoto(id))!).metadata()).width).toBe(512);
     expect(await readUserPhoto(id, id)).not.toBeNull();
     expect(await readUserPhoto("admin-1", id)).not.toBeNull();
     expect(await readUserPhoto("own-2", id)).toBeNull(); // another student sees nothing
@@ -582,22 +568,22 @@ describe("a person's own profile photo", () => {
     expect(await prisma.studentActivity.count({ where: { studentId: id } })).toBe(0);
   });
 
-  it("a student replaces their own photo: the new one is shown and the old file is deleted", async () => {
+  it("a student replaces their own photo: the new one is shown and the old one is gone", async () => {
     const id = await user("own-1");
     const first = (await setOwnPhoto(id, await makePng(600, 600))).photoFile;
-    const second = (await setOwnPhoto(id, await makeJpeg(700, 500))).photoFile;
+    const firstBytes = await storedPhoto(id);
+    const second = (await setOwnPhoto(id, await makeJpeg(700, 500, { r: 200, g: 60, b: 60 }))).photoFile;
     expect(second).not.toBe(first); // a new name, so every browser fetches the new picture
-    expect(existsSync(photoPath(first)!)).toBe(false);
-    expect(existsSync(photoPath(second)!)).toBe(true);
     expect(await photoOf(id)).toBe(second);
-    expect((await files()).length).toBe(1);
+    expect(await storedPhoto(id)).not.toEqual(firstBytes);
+    expect(await prisma.userPhoto.count()).toBe(1);
   });
 
-  it("a student removes their own photo: the file is deleted, the initials show again, and removing twice is harmless", async () => {
+  it("a student removes their own photo: the picture is deleted, the initials show again, and removing twice is harmless", async () => {
     const id = await user("own-1");
-    const { photoFile } = await setOwnPhoto(id, await makePng(600, 600));
+    await setOwnPhoto(id, await makePng(600, 600));
     await removeOwnPhoto(id);
-    expect(existsSync(photoPath(photoFile)!)).toBe(false);
+    expect(await storedPhoto(id)).toBeNull();
     expect(await photoOf(id)).toBeNull();
     expect(await readUserPhoto(id, id)).toBeNull();
     await expect(removeOwnPhoto(id)).resolves.toBeUndefined();
@@ -611,9 +597,9 @@ describe("a person's own profile photo", () => {
     expect(await readUserPhoto("admin-2", "admin-1")).toBeNull();
     expect(await readUserPhoto("own-1", "admin-1")).toBeNull();
     const second = (await setOwnPhoto("admin-1", await makeWebp(700, 500))).photoFile;
-    expect(existsSync(photoPath(first)!)).toBe(false);
+    expect(second).not.toBe(first);
     await removeOwnPhoto("admin-1");
-    expect(existsSync(photoPath(second)!)).toBe(false);
+    expect(await storedPhoto("admin-1")).toBeNull();
     expect(await photoOf("admin-1")).toBeNull();
   });
 
@@ -624,7 +610,7 @@ describe("a person's own profile photo", () => {
     await setOwnPhoto(a, await makeJpeg(600, 600));
     await removeOwnPhoto(a);
     expect(await photoOf(b)).toBe(bPhoto);
-    expect(existsSync(photoPath(bPhoto)!)).toBe(true);
+    expect(await storedPhoto(b)).not.toBeNull();
   });
 
   it("a student cannot set or remove another person's photo through the administrator functions", async () => {
@@ -638,10 +624,10 @@ describe("a person's own profile photo", () => {
     expect(await photoOf("admin-1")).toBeNull();
   });
 
-  it("refuses invalid files safely: nothing is saved, nothing is left on disk, the old photo stays", async () => {
+  it("refuses invalid files safely: nothing is saved and the old photo stays", async () => {
     const id = await user("own-1");
     const old = (await setOwnPhoto(id, await makePng(600, 600))).photoFile;
-    const before = (await files()).sort();
+    const before = await storedPhoto(id);
     const code = async (bytes: Uint8Array) => {
       try {
         await setOwnPhoto(id, bytes);
@@ -654,8 +640,8 @@ describe("a person's own profile photo", () => {
     expect(await code(SVG_FILE)).toBe("photoUnsupported");
     expect(await code(Buffer.from("not an image at all"))).toBe("photoUnreadable");
     expect(await code(new Uint8Array())).toBe("photoUnreadable");
-    expect(await code(Buffer.alloc(5 * 1024 * 1024 + 1))).toBe("photoTooLarge");
-    expect((await files()).sort()).toEqual(before);
+    expect(await code(Buffer.alloc(4 * 1024 * 1024 + 1))).toBe("photoTooLarge");
+    expect(await storedPhoto(id)).toEqual(before);
     expect(await photoOf(id)).toBe(old);
   });
 
@@ -666,23 +652,23 @@ describe("a person's own profile photo", () => {
     expect(await codeOf(setOwnPhoto(suspended, await makePng(600, 600)))).toBe("FORBIDDEN");
     expect(await codeOf(removeOwnPhoto(pending))).toBe("FORBIDDEN");
     expect(await codeOf(setOwnPhoto("ghost", await makePng(600, 600)))).toBe("NOT_FOUND");
-    expect(await files()).toEqual([]);
+    expect(await prisma.userPhoto.count()).toBe(0);
   });
 
-  it("two uploads at once leave exactly one file, and it is the saved one", async () => {
+  it("uploads at the same moment all succeed and leave exactly one photo", async () => {
     const id = await user("own-1");
     await Promise.all([setOwnPhoto(id, await makePng(600, 600)), setOwnPhoto(id, await makeJpeg(600, 600)), setOwnPhoto(id, await makeWebp(600, 600))]);
-    const saved = await photoOf(id);
-    expect(saved).not.toBeNull();
-    expect(await files()).toEqual([saved]);
+    expect(await photoOf(id)).toMatch(PHOTO_NAME);
+    expect(await prisma.userPhoto.count()).toBe(1);
   });
 
-  it("if the database update fails the old photo is kept and the new file is not left behind", async () => {
+  it("if the database update fails the old photo is kept", async () => {
     const id = await user("own-1");
     const old = (await setOwnPhoto(id, await makePng(600, 600))).photoFile;
+    const before = await storedPhoto(id);
     vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("database down"));
     await expect(setOwnPhoto(id, await makeJpeg(700, 500))).rejects.toThrow("database down");
-    expect(await files()).toEqual([old]);
+    expect(await storedPhoto(id)).toEqual(before);
     expect(await photoOf(id)).toBe(old);
   });
 });

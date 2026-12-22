@@ -54,9 +54,9 @@ It publishes announcements that are due, archives announcements that expired, re
 
 **Where it shows.** The same avatar (the photo, or the person's initials) appears in the top bar of the student and administrator pages next to the name (it links to My account), on My account, on the student's profile and in the student list for administrators, and next to each student's name in a section roster. A photo's file name changes with every new photo and is part of the picture's address, so after a save or a removal the page refreshes and the new picture shows at once, with no need to sign out.
 
-**The file.** JPEG, PNG or WebP up to 5 MB, checked in the browser and again on the server by reading the real bytes. The server re-encodes every photo to a 512 x 512 WebP, so metadata and anything hidden in the file are dropped. Files are stored on local disk under a random UUID name (path traversal is impossible: only `<uuid>.webp` is ever read or written, and the resolved path must stay inside the folder) and only the file name is saved in the database. When a photo is replaced the order is: validate, write the new file, update the database, then delete the old file.
+**The file.** JPEG, PNG or WebP up to 4 MB, checked in the browser and again on the server by reading the real bytes. The server re-encodes every photo to a 512 x 512 WebP, so metadata and anything hidden in the file are dropped. The picture is stored in the database, one row per account in the table `user_photo`, so it needs no disk on the server and works on a serverless host. `user.photo_file` holds only the photo's name, which is new for every picture. The picture, the name and the activity record are saved in one transaction: if anything fails, the old photo stays.
 
-The folder is `./storage/student-photos` unless `STUDENT_PHOTO_DIR` is set. `/storage/` is git-ignored. **In production this folder must be on persistent storage** (a mounted volume, not the container's own disk or a serverless filesystem), and it must be included in backups. Photos are only served to signed-in users through `GET /api/students/<id>/photo` (the route's name dates from when only students had photos): everyone may see their own, and an administrator may also see any student's. An administrator's photo is visible to that administrator only, and to nobody else.
+The limit is 4 MB because Vercel refuses a request over 4.5 MB by default, before the application can explain why. Photos uploaded by a version that kept them on disk (`./storage/student-photos`) are not copied: upload them again. Photos are only served to signed-in users through `GET /api/students/<id>/photo` (the route's name dates from when only students had photos): everyone may see their own, and an administrator may also see any student's. An administrator's photo is visible to that administrator only, and to nobody else.
 
 ## Student IDs
 
@@ -88,7 +88,7 @@ The activity log, department-change history, email attempts and announcement rev
 
 ## Backups
 
-Back up together: the PostgreSQL database (for example `pg_dump` on a schedule, and before every migration) and the photo folder. A database backup without the photos leaves students with initials instead of pictures; photos without the database are unreadable. Test a restore from time to time. The `.env` file (secrets) is not in the repository and must be backed up separately and securely.
+Back up the PostgreSQL database (for example `pg_dump` on a schedule, and before every migration). It holds everything, including the profile photos and course posters. Test a restore from time to time. The `.env` file (secrets) is not in the repository and must be backed up separately and securely.
 
 ## Search
 
@@ -99,8 +99,7 @@ Searches match text literally and ignore letter case. The student directory and 
 - One email provider (Resend) is supported; others can be added behind `src/server/email/provider.ts`.
 - Announcements have one title and text (not separate Khmer and English versions): the text is shown as written.
 - Audience is decided once, when an announcement is published, and is then fixed.
-- Photos on local disk do not work with several servers unless the folder is shared.
-- There is no crop or rotate tool: a photo is centred and cut to a square. Uploads are not rate-limited beyond the 5 MB and 25-megapixel limits.
+- There is no crop or rotate tool: a photo is centred and cut to a square. Uploads are not rate-limited beyond the 4 MB and 25-megapixel limits.
 - Passwords are reset by an administrator only; there is no self-service "forgotten password".
 - The section roster is a read-only page without paging or export, and lists one section at a time. There is no page that compares enrollment across sections (the Reports page does that) and no student picker for adding a student from a section.
 

@@ -1,7 +1,5 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
@@ -11,25 +9,10 @@ import { StudentError } from "./errors";
 import { PHOTO_MAX_BYTES } from "./schemas";
 
 /**
- * Profile photos are stored on the local disk of the server, in PHOTO_DIR (default: ./storage/student-photos, outside
- * the public folder, so a file is only reachable through the signed-in photo route). The database keeps only the file
- * name. For production the folder must be on persistent storage: see README "Student photos".
+ * Profile photos are stored in the database, one row per account in "user_photo", so they work on a host without a disk of its own
+ * and are part of every database backup. "user"."photo_file" holds the photo's name: a new one for every new picture, which is what
+ * tells a browser to fetch it again. The bytes are only reachable through the signed-in photo route.
  */
-export function photoDir(): string {
-  return path.resolve(process.env.STUDENT_PHOTO_DIR?.trim() || path.join(process.cwd(), "storage", "student-photos"));
-}
-
-/** A stored photo's name: a UUID and .webp. Anything else is never used as a file name. */
-const SAFE_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;
-export const isSafePhotoName = (name: unknown): name is string => typeof name === "string" && SAFE_NAME.test(name);
-
-/** The full path of a stored photo, only if the name is safe and the path stays inside the photo folder. */
-export function photoPath(name: string): string | null {
-  if (!isSafePhotoName(name)) return null;
-  const dir = photoDir();
-  const full = path.resolve(dir, name);
-  return full.startsWith(dir + path.sep) ? full : null;
-}
 
 const ALLOWED = new Set(["jpeg", "png", "webp"]);
 
@@ -53,58 +36,41 @@ export async function processPhoto(bytes: Uint8Array): Promise<Buffer> {
   }
 }
 
-async function removeFile(name: string | null | undefined) {
-  const full = name ? photoPath(name) : null;
-  if (!full) return;
-  await unlink(full).catch(() => undefined); // a missing file is fine; nothing else can go wrong worth failing for
-}
-
 type Tx = Prisma.TransactionClient;
 
-/**
- * Stores a new picture for one account and makes it the account's photo. Order: convert and validate the new picture, write
- * the new file, update the database in one transaction (with the account's row locked, so two uploads at once cannot leave a
- * file behind), and only then delete the old file. If the database update fails the new file is deleted and the old photo stays
- * exactly as it was. `log` runs inside the transaction (an activity record, when one is wanted).
- */
-async function replacePhoto(userId: string, bytes: Uint8Array, log: (tx: Tx, previous: string | null) => Promise<void>): Promise<{ photoFile: string }> {
-  const converted = await processPhoto(bytes);
-  const name = `${randomUUID()}.webp`;
-  const full = photoPath(name)!;
-  await mkdir(photoDir(), { recursive: true });
-  await writeFile(full, converted, { flag: "wx" });
-
-  let previous: string | null = null;
-  try {
-    await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
-      const row = await tx.user.findUnique({ where: { id: userId }, select: { photoFile: true } });
-      if (!row) throw new StudentError("NOT_FOUND");
-      previous = row.photoFile;
-      await tx.user.update({ where: { id: userId }, data: { photoFile: name } });
-      await log(tx, previous);
-    });
-  } catch (error) {
-    await removeFile(name);
-    throw error;
-  }
-  await removeFile(previous);
-  return { photoFile: name };
+/** Locks the account's row, so changes to one photo happen one after the other, and returns the current photo's name. */
+async function lockPhoto(tx: Tx, userId: string): Promise<string | null> {
+  await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
+  const row = await tx.user.findUnique({ where: { id: userId }, select: { photoFile: true } });
+  if (!row) throw new StudentError("NOT_FOUND");
+  return row.photoFile;
 }
 
-/** Clears an account's photo and then deletes the file. Nothing to do when there is none. */
-async function clearPhoto(userId: string, log: (tx: Tx) => Promise<void>): Promise<void> {
-  let previous: string | null = null;
+/**
+ * Stores a new picture for one account and makes it the account's photo. The picture is converted and validated first; the picture,
+ * its name and `log` (an activity record, when one is wanted) are then saved in one transaction, so a failure leaves the old photo
+ * exactly as it was.
+ */
+async function replacePhoto(userId: string, bytes: Uint8Array, log: (tx: Tx, previous: string | null) => Promise<void>): Promise<{ photoFile: string }> {
+  const converted = new Uint8Array(await processPhoto(bytes));
+  const photoFile = `${randomUUID()}.webp`;
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${userId} FOR UPDATE`;
-    const row = await tx.user.findUnique({ where: { id: userId }, select: { photoFile: true } });
-    if (!row) throw new StudentError("NOT_FOUND");
-    previous = row.photoFile;
-    if (!previous) return;
+    const previous = await lockPhoto(tx, userId);
+    await tx.userPhoto.upsert({ where: { userId }, create: { userId, bytes: converted }, update: { bytes: converted } });
+    await tx.user.update({ where: { id: userId }, data: { photoFile } });
+    await log(tx, previous);
+  });
+  return { photoFile };
+}
+
+/** Deletes an account's photo. Nothing to do when there is none. */
+async function clearPhoto(userId: string, log: (tx: Tx) => Promise<void>): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    if (!(await lockPhoto(tx, userId))) return;
+    await tx.userPhoto.deleteMany({ where: { userId } });
     await tx.user.update({ where: { id: userId }, data: { photoFile: null } });
     await log(tx);
   });
-  await removeFile(previous);
 }
 
 /**
@@ -119,7 +85,7 @@ export async function setStudentPhoto(actorId: string, studentId: string, bytes:
   );
 }
 
-/** Removes a student's photo, for an administrator (the initials avatar shows again). The file is deleted after the database is updated. */
+/** Removes a student's photo, for an administrator (the initials avatar shows again). */
 export async function removeStudentPhoto(actorId: string, studentId: string): Promise<void> {
   await requireAdmin(actorId);
   const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT" }, select: { id: true } });
@@ -158,15 +124,13 @@ export async function removeOwnPhoto(userId: string): Promise<void> {
 
 /**
  * The picture for a viewer. Everyone may see their own photo (a student's or an administrator's); an administrator may also see
- * any student's. Returns null when there is nothing this viewer may see (no photo, someone else's, a missing file).
+ * any student's. Returns null when there is nothing this viewer may see (no photo, someone else's).
  */
-export async function readUserPhoto(viewerId: string, ownerId: string): Promise<Buffer | null> {
+export async function readUserPhoto(viewerId: string, ownerId: string): Promise<Uint8Array | null> {
   const viewer = await prisma.user.findUnique({ where: { id: viewerId }, select: { role: true, mustChangePassword: true, accountStatus: true } });
   if (!viewer || viewer.mustChangePassword || viewer.accountStatus !== "ACTIVE") return null;
   const own = viewerId === ownerId;
   if (!own && viewer.role !== "ADMIN") return null;
-  const owner = await prisma.user.findFirst({ where: own ? { id: ownerId } : { id: ownerId, role: "STUDENT" }, select: { photoFile: true } });
-  const full = owner?.photoFile ? photoPath(owner.photoFile) : null;
-  if (!full) return null;
-  return readFile(full).catch(() => null);
+  const owner = await prisma.user.findFirst({ where: own ? { id: ownerId } : { id: ownerId, role: "STUDENT" }, select: { photo: { select: { bytes: true } } } });
+  return owner?.photo?.bytes ?? null;
 }

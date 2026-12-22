@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import sharp from "sharp";
 import {
@@ -216,8 +214,8 @@ test("profile photo: a wrong file is refused, a picture can be previewed, saved,
   await input.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a picture") });
   await expect(uploader.getByText("Only JPG, PNG or WebP pictures can be used.")).toBeVisible();
   await expect(admin.getByTestId("photo-upload")).toHaveCount(0);
-  await input.setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
-  await expect(uploader.getByText("The picture is larger than 5 MB.")).toBeVisible();
+  await input.setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: Buffer.alloc(4 * 1024 * 1024 + 1) });
+  await expect(uploader.getByText("The picture is larger than 4 MB.")).toBeVisible();
   await expect(admin.getByTestId("photo-upload")).toHaveCount(0);
 
   // ...and the server judges the real bytes: a file that only CLAIMS to be a PNG is refused.
@@ -273,7 +271,7 @@ test("profile photo: a wrong file is refused, a picture can be previewed, saved,
   await expect(admin.getByTestId("photo-uploader")).toContainText("PD");
   expect((await admin.request.get(`/api/students/${dara.id}/photo`)).status()).toBe(404);
   expect((await userByEmail(DARA.email)).photo_file).toBeNull();
-  if (process.env.E2E_PHOTO_DIR) expect(fs.existsSync(path.join(process.env.E2E_PHOTO_DIR, stored!))).toBe(false);
+  expect(await db(async (client) => (await client.query('SELECT 1 FROM "user_photo" WHERE user_id = $1', [dara.id])).rowCount)).toBe(0);
 
   // The photo's activity is not a "sensitive" record: but the page still shows no ID anywhere.
   await admin.goto(`/en/admin/students/${dara.id}?tab=activity`);

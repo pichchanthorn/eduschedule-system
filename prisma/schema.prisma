@@ -53,8 +53,10 @@ model User {
   gender      Gender?
   dateOfBirth DateTime? @map("date_of_birth") @db.Date
   address     String?
-  // File name (a UUID plus an extension) of the profile photo in local storage. Never a path from the client.
+  // The name of the current profile photo (a UUID plus ".webp", new for every picture; it is part of the picture's address). Null when
+  // there is none. The picture itself is in UserPhoto.
   photoFile   String?   @map("photo_file")
+  photo       UserPhoto?
 
   // The LEGACY student ID: for students that existed before system IDs, their BBU ID or generated EXT-YYYY-NNNN, kept exactly as it
   // was (a frozen copy: it was a generated column and is now an ordinary one that the database never lets anyone change). Null for
@@ -185,6 +187,17 @@ model Course {
   sections Section[]
 
   @@map("course")
+}
+
+/// A person's profile photo, converted to a 512 x 512 WebP. One row per account. The bytes live in their own table so that no query on
+/// "user" can fetch them by accident. The database checks that they are 1 byte to 1 MiB (user_photo_bytes_chk, in the migration).
+model UserPhoto {
+  userId    String   @id @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bytes     Bytes
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("user_photo")
 }
 
 /// A custom course poster that an administrator uploaded: the picture converted to two WebP files (a large one and a

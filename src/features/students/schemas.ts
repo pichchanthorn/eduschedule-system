@@ -17,7 +17,8 @@ export const ADDRESS_MAX = 500;
 export const NOTE_MAX = 500;
 export const REASON_TEXT_MAX = 200;
 export const BBU_STUDENT_ID_MAX = 64;
-export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+// Below the 4.5 MB that Vercel accepts by default for a request, so that a file that is too large always gets our own message.
+export const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 
 const email = z
   .string({ error: "required" })
