@@ -262,6 +262,15 @@ test("week navigation stays inside the term, and 'This week' brings the student 
   await expect(student.getByTestId("timetable-week-range")).toHaveText(before);
   await expect(student.getByTestId("week-this")).toHaveCount(0);
 
+  // The month calendar opens the week of the day that is chosen, and marks today.
+  const month = student.getByTestId("timetable-month");
+  await expect(month.locator('[aria-current="date"]')).toHaveCount(1);
+  const thisMonday = await student.getByTestId("timetable-day-1").getAttribute("data-date");
+  await month.locator(`a:not([href*="week=${thisMonday}"])`).first().click();
+  await expect(student.getByTestId("week-this")).toBeVisible();
+  await student.getByTestId("week-this").click();
+  await expect(student.getByTestId("timetable-week-range")).toHaveText(before);
+
   // The term started last week: one step back is the first week, and no further.
   await student.getByTestId("week-previous").click();
   await expect(student.getByTestId("week-previous")).toHaveAttribute("aria-disabled", "true");
@@ -435,19 +444,17 @@ for (const [name, size] of [["phone", { width: 390, height: 844 }], ["tablet", {
       await student.goto(`/${locale}/timetable?term=${await termIdOf(T1.code)}`);
       await expect(student.getByTestId("timetable")).toBeVisible();
       expect(await pageOverflow(student)).toBeLessThanOrEqual(0);
-      if (name !== "tablet") expect(await contentOverflow(student)).toBeLessThanOrEqual(0);
+      expect(await contentOverflow(student)).toBeLessThanOrEqual(0);
       const days = student.locator('[data-testid^="timetable-day-"]');
       await expect(days).toHaveCount(7);
       const boxes = await days.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
-      if (name === "phone") {
-        // One day under another: every day uses the full width, in order.
-        expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(1);
-        for (let i = 1; i < boxes.length; i += 1) expect(boxes[i]!.top).toBeGreaterThan(boxes[i - 1]!.top);
-      } else {
-        // Seven columns side by side (the tablet's box scrolls inside itself).
-        expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
-        expect(boxes[0]!.width).toBeGreaterThan(100);
-      }
+      // One day under another on every screen: every day uses the full width, in order.
+      expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(1);
+      for (let i = 1; i < boxes.length; i += 1) expect(boxes[i]!.top).toBeGreaterThan(boxes[i - 1]!.top);
+      // The month calendar is beside the week where there is room for both, and below it elsewhere.
+      const month = (await student.getByTestId("timetable-month").boundingBox())!;
+      if (name === "desktop") expect(month.x).toBeGreaterThan(boxes[0]!.right);
+      else expect(month.y).toBeGreaterThan(boxes[6]!.bottom);
       await shot(student, `75-timetable-${name}-${locale}`);
     }
     // The admin form and list fit too.

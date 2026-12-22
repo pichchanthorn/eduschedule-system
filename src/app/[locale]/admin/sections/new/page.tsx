@@ -46,7 +46,7 @@ export default async function NewSectionPage({
   const defaultTermId = terms.find((term) => term.id === requestedTerm)?.id;
 
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="mx-auto w-full max-w-3xl">
       <Card>
         <CardHeader>
           <CardTitle>

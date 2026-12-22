@@ -166,12 +166,12 @@ describe("fallback designs (single source of truth)", () => {
 
   it("keeps the six approved looks, in order (a change here changes how every course looks)", () => {
     expect(FALLBACK_DESIGNS.map((d) => [d.from, d.to])).toEqual([
-      ["#F8FBFF", "#D6E6FF"],
-      ["#F4FAFF", "#CFE8FF"],
-      ["#F6F7FF", "#D9DEFF"],
-      ["#F3FBFF", "#D2EEF8"],
-      ["#F8FAFF", "#DCE4F7"],
-      ["#F5F9FF", "#CCE0FF"],
+      ["#EEF0FD", "#D5D9FB"],
+      ["#FDF7EA", "#FBECCB"],
+      ["#ECF8F1", "#CFEEDD"],
+      ["#FCEFED", "#F8D8D2"],
+      ["#F1F9FE", "#DCF0FC"],
+      ["#F3EFFD", "#E2D8FA"],
     ]);
     expect(FALLBACK_DESIGNS.map((d) => [d.ring, d.halo, d.dots])).toEqual([
       [[26, 12, 30], [118, 70, 40], [112, 52]],

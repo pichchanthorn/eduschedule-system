@@ -176,13 +176,14 @@ export default async function SectionRosterPage({ params }: { params: Promise<{ 
 
         <dl className="grid gap-3 sm:grid-cols-3" data-testid="roster-stats">
           <AdminStatCard icon={Armchair} label={tcat("fields.capacity")} value={count(section.capacity)} testId="roster-stat-capacity" />
-          <AdminStatCard icon={Users} label={t("activeRegistrations")} value={count(section.activeRegistrations)} detail={t("activeHint")} testId="roster-stat-active" />
+          <AdminStatCard icon={Users} label={t("activeRegistrations")} value={count(section.activeRegistrations)} detail={t("activeHint")} testId="roster-stat-active" index={1} />
           <AdminStatCard
             icon={CircleCheck}
             label={t("seatsLeft")}
             value={published ? count(section.seatsRemaining) : "—"}
             detail={published ? undefined : section.status === "DRAFT" ? t("noSeatsDraft") : t("noSeatsCancelled")}
             testId="roster-stat-remaining"
+            index={2}
           />
         </dl>
 

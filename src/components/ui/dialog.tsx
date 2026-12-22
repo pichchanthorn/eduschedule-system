@@ -51,7 +51,7 @@ export function Dialog({ open, onClose, title, description, closeLabel, dismissi
         if (dismissible && event.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/50",
+        "m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/50",
         wide ? "max-w-3xl" : "max-w-lg",
       )}
     >
@@ -73,7 +73,7 @@ export function Dialog({ open, onClose, title, description, closeLabel, dismissi
               onClick={onClose}
               disabled={!dismissible}
               aria-label={closeLabel}
-              className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               <X aria-hidden="true" className="size-5" />
             </button>

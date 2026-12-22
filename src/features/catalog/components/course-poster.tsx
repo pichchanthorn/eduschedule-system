@@ -47,13 +47,13 @@ function Fallback({ courseCode }: { courseCode: string }) {
     <div className="absolute inset-0" style={{ backgroundImage: `linear-gradient(135deg, ${v.from}, ${v.to})` }} aria-hidden="true">
       <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="size-full">
         <circle cx={v.halo[0]} cy={v.halo[1]} r={v.halo[2]} fill="#FFFFFF" opacity="0.5" />
-        <circle cx={v.ring[0]} cy={v.ring[1]} r={v.ring[2]} fill="none" stroke="#BFD4FA" strokeWidth="9" opacity="0.8" />
+        <circle cx={v.ring[0]} cy={v.ring[1]} r={v.ring[2]} fill="none" stroke="#FFFFFF" strokeWidth="9" opacity="0.6" />
         {[0, 1, 2, 3, 4].flatMap((col) =>
-          [0, 1, 2].map((row) => <circle key={`${col}-${row}`} cx={v.dots[0] + col * 8} cy={v.dots[1] + row * 8} r="1.3" fill="#A9C4F5" />),
+          [0, 1, 2].map((row) => <circle key={`${col}-${row}`} cx={v.dots[0] + col * 8} cy={v.dots[1] + row * 8} r="1.3" fill="#FFFFFF" />),
         )}
         {/* A graduation cap: the university, not a subject. */}
-        <path d="M80 26 L114 41 L80 56 L46 41 Z" fill="#2563EB" />
-        <path d="M62 50 V62 C72 70 88 70 98 62 V50 L80 58 Z" fill="#1E3A8A" />
+        <path d="M80 26 L114 41 L80 56 L46 41 Z" fill="#292524" />
+        <path d="M62 50 V62 C72 70 88 70 98 62 V50 L80 58 Z" fill="#18181B" />
         <path d="M114 41 V62" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" />
         <circle cx="114" cy="64" r="3.4" fill="#F59E0B" />
       </svg>

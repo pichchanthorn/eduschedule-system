@@ -14,7 +14,7 @@ export default async function Loading() {
         <p role="status" className="text-muted-foreground">
           {t("loading")}
         </p>
-        <div aria-hidden="true" className="h-64 rounded-2xl border border-border/60 bg-card motion-safe:animate-pulse" />
+        <div aria-hidden="true" className="h-64 rounded-2xl border border-border/60 bg-card motion-safe:animate-pulse md:bg-muted" />
       </div>
     </TeachingShell>
   );

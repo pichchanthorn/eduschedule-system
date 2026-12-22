@@ -238,6 +238,14 @@ export function weekDates(monday: string): string[] {
   return WEEKDAYS.map((_, index) => addDays(monday, index));
 }
 
+/** The weeks (Monday first) that hold the days of this date's month. Days of the months around it fill the first and last week. */
+export function monthWeeks(date: string): string[][] {
+  const month = date.slice(0, 7);
+  const weeks: string[][] = [];
+  for (let monday = mondayOf(`${month}-01`); monday.slice(0, 7) <= month; monday = addDays(monday, 7)) weeks.push(weekDates(monday));
+  return weeks;
+}
+
 /** The Mondays of the first and the last week of a term (the weeks that hold its start date and its end date). */
 export function termWeekBounds(termStart: string, termEnd: string): { first: string; last: string } {
   const first = mondayOf(termStart);

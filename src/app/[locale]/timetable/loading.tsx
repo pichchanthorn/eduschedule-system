@@ -17,7 +17,7 @@ export default async function Loading() {
         </p>
         <div aria-hidden="true" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2, 3].map((n) => (
-            <div key={n} className="h-44 rounded-2xl border border-border/60 bg-card motion-safe:animate-pulse" />
+            <div key={n} className="h-44 rounded-2xl border border-border/60 bg-card motion-safe:animate-pulse md:bg-muted" />
           ))}
         </div>
       </div>

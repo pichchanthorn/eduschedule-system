@@ -29,7 +29,7 @@ export function UserAvatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const box = cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-accent font-semibold text-accent-foreground", SIZES[size], className);
+  const box = cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-tone-1 font-semibold text-foreground", SIZES[size], className);
   if (photoFile) {
     return (
       <span className={box} data-testid="user-avatar" data-has-photo="true">

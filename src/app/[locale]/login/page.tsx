@@ -31,21 +31,14 @@ export default async function LoginPage({
   const t = await getTranslations("login");
   const tc = await getTranslations("common");
 
-  // The soft-blue theme is scoped to this wrapper (`.student-theme`), so no other page is restyled.
   return (
-    <div className="student-theme student-bg relative isolate min-h-dvh overflow-x-clip">
+    <div className="student-theme student-bg min-h-dvh overflow-x-clip">
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         {tc("skipToContent")}
       </a>
-
-      {/* Decoration only, hidden from assistive technology. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden lg:block">
-        <div className="absolute start-[3%] top-32 size-64 rounded-full border-[24px] border-blue-300/40" />
-        <div className="student-dots absolute end-[8%] top-48 h-40 w-28 opacity-50" />
-      </div>
 
       <AuthHeader />
       <main id="main" className="mx-auto w-full max-w-lg px-4 pt-8 pb-12 sm:pt-12">

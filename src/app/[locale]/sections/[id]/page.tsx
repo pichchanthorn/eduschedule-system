@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { localizedTitle } from "@/domain/catalog";
 import { systemClock, type RegistrationWindowState } from "@/domain/registration";
 import { cambodiaMomentFormat, parseDateOnly } from "@/domain/timezone";
+import { CourseCode } from "@/features/catalog/components/course-code";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
 import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
 import { sectionAvailability, sectionWindowState, type SectionAvailability } from "@/features/registration/browse";
@@ -103,7 +104,7 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
 
       <header className="student-rise space-y-3">
         <h1 className="text-2xl font-semibold text-balance [overflow-wrap:anywhere] sm:text-3xl">
-          <span className="text-primary">{section.course.code}</span>{" "}
+          <CourseCode code={section.course.code} />{" "}
           <span className="font-normal text-muted-foreground">
             {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
           </span>

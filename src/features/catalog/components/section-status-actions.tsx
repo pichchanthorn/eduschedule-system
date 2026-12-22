@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ type Pending = "publish" | "cancel";
  * Publish and cancel buttons for one section. Both are final, so each needs a second, explicit click:
  * the first click only opens a confirmation, and the safe choice ("Keep as is") has the focus.
  * Which buttons appear comes from the same transition table the server enforces; the server still
- * checks every request on its own.
+ * checks every request on its own. The block has its own heading and quieter buttons, so neither is mistaken for "Save changes".
  */
 export function SectionStatusActions({ section }: { section: SectionDto }) {
   const t = useTranslations("catalog");
@@ -51,7 +51,10 @@ export function SectionStatusActions({ section }: { section: SectionDto }) {
   }
 
   return (
-    <div className="space-y-4" data-testid="section-status-actions">
+    <section aria-labelledby="section-status-heading" className="space-y-4 border-t border-border pt-6" data-testid="section-status-actions">
+      <h2 id="section-status-heading" className="text-base font-semibold">
+        {t("fields.status")}
+      </h2>
       {error ? (
         <Alert variant="destructive">
           <AlertCircle aria-hidden="true" />
@@ -87,17 +90,18 @@ export function SectionStatusActions({ section }: { section: SectionDto }) {
       ) : (
         <div className="flex flex-wrap gap-3">
           {canPublish ? (
-            <Button type="button" onClick={() => setPending("publish")}>
+            <Button type="button" variant="outline" onClick={() => setPending("publish")}>
+              <Send aria-hidden="true" />
               {t("actions.publish")}
             </Button>
           ) : null}
           {canCancel ? (
-            <Button type="button" variant="outline" onClick={() => setPending("cancel")}>
+            <Button type="button" variant="ghost" className="text-destructive hover:bg-red-50" onClick={() => setPending("cancel")}>
               {t("actions.cancelSection")}
             </Button>
           ) : null}
         </div>
       )}
-    </div>
+    </section>
   );
 }

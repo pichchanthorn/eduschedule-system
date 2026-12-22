@@ -4,34 +4,47 @@
 @import "@fontsource-variable/noto-sans-khmer";
 
 /*
- * EduSchedule design tokens (proposed palette, pending design approval).
+ * EduSchedule design tokens: a warm light-grey page, white surfaces, black actions and six soft tones.
  * Status colours are always paired with an icon and a text label in the UI.
+ * Contrast (WCAG AA): --muted-foreground is at least 5.5:1 on every surface and tone below, --foreground at least 12.6:1.
  */
 :root {
-  --radius: 0.5rem;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --radius: 0.75rem;
+  --background: #eeede9;
+  --foreground: #1c1917;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #1c1917;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #1d4ed8;
+  --popover-foreground: #1c1917;
+  --primary: #18181b;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --accent: #e0f2f1;
-  --accent-foreground: #0f766e;
+  --secondary: #f5f4f1;
+  --secondary-foreground: #1c1917;
+  --muted: #f5f4f1;
+  --muted-foreground: #57534e;
+  --accent: #e9e7e2;
+  --accent-foreground: #1c1917;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --success: #15803d;
-  --warning: #b45309;
-  --info: #0369a1;
-  --border: #e2e8f0;
+  --success: #166534;
+  --warning: #92400e;
+  --info: #075985;
+  --border: #e5e3de;
+  /* The outline of a secondary button, whose label already identifies it. */
+  --border-strong: #cfccc5;
   /* Form-control borders need 3:1 contrast against the background (WCAG 1.4.11). */
-  --input: #64748b;
-  --ring: #1d4ed8;
+  --input: #78716c;
+  --ring: #18181b;
+  /* Decorative tones for class blocks, course codes and icon tiles (src/lib/tone.ts). Text on them stays dark. */
+  --tone-1: #d5d9fb;
+  --tone-2: #fbeccb;
+  --tone-3: #cfeedd;
+  --tone-4: #f8d8d2;
+  --tone-5: #dcf0fc;
+  --tone-6: #e2d8fa;
+  --shadow-soft: 0 1px 2px rgb(28 25 23 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(28 25 23 / 0.06), 0 14px 28px -14px rgb(28 25 23 / 0.22);
+  --shadow-admin: var(--shadow-soft);
   /* Chart colours, in a fixed order (never cycled): the first five slots of the validated categorical palette. Used only by the
      admin reports' charts. Three of them (aqua, yellow, magenta) are below 3:1 against white, so every chart also prints its values
      in the legend and offers a table view. */
@@ -43,6 +56,12 @@
 }
 
 @theme inline {
+  --color-tone-1: var(--tone-1);
+  --color-tone-2: var(--tone-2);
+  --color-tone-3: var(--tone-3);
+  --color-tone-4: var(--tone-4);
+  --color-tone-5: var(--tone-5);
+  --color-tone-6: var(--tone-6);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -68,6 +87,7 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --radius-sm: calc(var(--radius) - 2px);
@@ -95,36 +115,12 @@
   }
 }
 
-/*
- * Student area theme: soft blue and white. Everything below is scoped to `.student-theme` (applied only by
- * StudentShell), so the admin, login and change-password pages keep the base palette above.
- * Contrast (WCAG AA): white on --primary 5.17:1, --muted-foreground on the light blue 6.68:1,
- * --accent-foreground on --accent 5.49:1. Colour is never the only signal: statuses keep their icon and text.
- */
-.student-theme {
-  --radius: 0.75rem;
-  --primary: #2563eb;
-  --ring: #2563eb;
-  --secondary: #eaf1ff;
-  --muted: #eef4ff;
-  --accent: #dbeafe;
-  --accent-foreground: #1d4ed8;
-  --border: #dbe6fb;
-  --shadow-soft: 0 1px 2px rgb(30 64 175 / 0.06), 0 10px 28px -10px rgb(37 99 235 / 0.22);
-  --shadow-lift: 0 2px 4px rgb(30 64 175 / 0.08), 0 18px 36px -12px rgb(37 99 235 / 0.32);
-}
-
+/* The pages without a menu (sign-in, not found, errors): the page grey with two faint washes of colour. */
 .student-bg {
-  background-color: #eaf1ff;
+  background-color: var(--background);
   background-image:
-    radial-gradient(52rem 34rem at 100% -8%, #cfe0ff 0%, rgb(207 224 255 / 0) 65%),
-    radial-gradient(44rem 32rem at -8% 108%, #d6e5ff 0%, rgb(214 229 255 / 0) 60%),
-    linear-gradient(180deg, #fbfdff 0%, #eaf1ff 100%);
-}
-
-.student-dots {
-  background-image: radial-gradient(#9db9ec 1.6px, transparent 1.6px);
-  background-size: 16px 16px;
+    radial-gradient(52rem 34rem at 100% -8%, rgb(213 217 251 / 0.7) 0%, rgb(213 217 251 / 0) 65%),
+    radial-gradient(44rem 32rem at -8% 108%, rgb(251 236 203 / 0.8) 0%, rgb(251 236 203 / 0) 60%);
 }
 
 .student-card {
@@ -166,23 +162,4 @@
   .student-theme a[data-slot="button"]:active {
     transform: scale(0.98);
   }
-}
-
-/*
- * Admin area theme: white and soft blue, flatter than the student area (no decoration, no lift animation, only a
- * hairline shadow). Scoped to `.admin-theme` (applied only by AdminShell), so the student, login and change-password
- * pages are unchanged. It uses the student theme's accent pair, whose contrast is already checked (accent-foreground on
- * accent 5.49:1, white on --primary 5.17:1); the page background and borders are only lighter blues.
- */
-.admin-theme {
-  --radius: 0.75rem;
-  --background: #f4f7fc;
-  --primary: #2563eb;
-  --ring: #2563eb;
-  --secondary: #eef3fc;
-  --muted: #eef3fc;
-  --accent: #dbeafe;
-  --accent-foreground: #1d4ed8;
-  --border: #dce5f4;
-  --shadow-admin: 0 1px 2px rgb(15 23 42 / 0.05);
 }

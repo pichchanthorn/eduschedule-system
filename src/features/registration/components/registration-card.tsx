@@ -4,9 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
 import { cambodiaMomentFormat } from "@/domain/timezone";
+import { CourseCode } from "@/features/catalog/components/course-code";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
 import type { RegistrationDto } from "@/features/registration/registrations";
 import { Link } from "@/i18n/navigation";
+import { courseTone } from "@/lib/tone";
+import { cn } from "@/lib/utils";
 import { CancelRegistrationButton } from "./cancel-registration-button";
 
 interface RegistrationCardProps {
@@ -59,14 +62,14 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
 
       <div className="relative flex flex-1 flex-col gap-4 p-5">
       {/* A coloured edge backs up the status badge; the badge text is what carries the meaning. */}
-      <span aria-hidden="true" className={active ? "absolute inset-y-0 start-0 w-1.5 bg-primary" : "absolute inset-y-0 start-0 w-1.5 bg-border"} />
+      <span aria-hidden="true" className={active ? cn("absolute inset-y-0 start-0 w-1.5", courseTone(section.course.code)) : "absolute inset-y-0 start-0 w-1.5 bg-border"} />
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 basis-40 text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
-          <span className={active ? "text-primary" : "text-muted-foreground"}>{section.course.code}</span>{" "}
+        <h2 className="min-w-0 flex-1 basis-40 text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
+          <CourseCode code={section.course.code} />{" "}
           <span className="font-normal text-muted-foreground">
             {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
           </span>
-        </h3>
+        </h2>
         <Badge variant={active ? "success" : "secondary"} data-testid="registration-status">
           {t(`status.${registration.status}`)}
         </Badge>

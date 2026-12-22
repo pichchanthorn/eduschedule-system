@@ -13,6 +13,11 @@
     "bbuLogoAlt": "Build Bright University logo",
     "myAccount": "My account"
   },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This page does not exist, or it has moved. Check the address, or go back to the start.",
+    "home": "Go to the start page"
+  },
   "login": {
     "title": "Welcome to EduSchedule",
     "subtitle": "Choose how you want to continue.",
