@@ -166,7 +166,7 @@
 }
 
 /*
- * Glass, for the student and instructor pages only (.student-theme is on their frame; the administrator's frame does not have it).
+ * Glass, for the signed-in pages (.student-theme is on every frame; the administrator's also has .admin-theme, further down).
  * Surfaces are translucent and blurred over a soft wash of colour, like the panels on a recent iPhone. Text stays dark: every
  * surface is at least 62% white over pale colour, so --muted-foreground keeps more than 5.5:1. People who ask their system for less
  * transparency, and browsers without backdrop-filter, get solid white.
@@ -274,5 +274,87 @@ html:has(.student-theme) {
 @media (max-width: 767px) {
   .student-theme nav.glass-bar {
     background: rgb(255 255 255 / 0.93);
+  }
+}
+
+/*
+ * Administrator pages (the frame has .student-theme for the glass, and .admin-theme for this): plain panels become glass too,
+ * lists read as separate rounded rows, and the form controls are softer. Only looks: no element is moved or hidden.
+ */
+.admin-theme main :is(.rounded-lg, .rounded-xl, .rounded-2xl).bg-card:is(.border, .border-border) {
+  background: var(--glass);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  border-radius: 1.5rem;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.admin-theme main a.bg-card:hover {
+  background: #fff;
+}
+
+.admin-theme main div[data-slot="table-container"].border.bg-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.admin-theme main [data-slot="table"] {
+  border-collapse: separate;
+  border-spacing: 0 0.5rem;
+}
+.admin-theme main thead[data-slot="table-header"] {
+  background: transparent;
+}
+.admin-theme main thead th {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.admin-theme main thead th.sticky {
+  background: transparent;
+}
+/* Where a wide table scrolls sideways, the pinned header cell fades over the headings that pass under it. */
+@media (max-width: 1023px) {
+  .admin-theme main thead th.sticky {
+    background: linear-gradient(90deg, transparent, #e9edfb 35%);
+  }
+}
+.admin-theme main tbody td {
+  background: rgb(255 255 255 / 0.84);
+}
+.admin-theme main tbody td.sticky {
+  background: #fff;
+}
+.admin-theme main tbody tr:hover td {
+  background: #fff;
+}
+.admin-theme main tbody td:first-child {
+  border-start-start-radius: 1rem;
+  border-end-start-radius: 1rem;
+}
+.admin-theme main tbody td:last-child {
+  border-start-end-radius: 1rem;
+  border-end-end-radius: 1rem;
+}
+
+.admin-theme main :is([data-slot="input"], [data-slot="select"], textarea) {
+  border-radius: 0.875rem;
+  background-color: rgb(255 255 255 / 0.9);
+}
+
+/* A table that turns into cards on a phone: the card is the row, not each cell. */
+@media (max-width: 767px) {
+  .admin-theme main [data-slot="table"][data-stacked] tbody tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--glass-edge);
+    border-radius: 1.25rem;
+    background: rgb(255 255 255 / 0.84);
+    box-shadow: var(--glass-shadow);
+  }
+  .admin-theme main [data-slot="table"][data-stacked] tbody td {
+    background: transparent;
+    border-radius: 0;
   }
 }

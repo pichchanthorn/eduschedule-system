@@ -10,8 +10,8 @@ import { ADMIN_NAV_GROUPS, ADMIN_TAB_KEYS, activeAdminNavKey } from "./admin-nav
 import { LinkPendingIcon } from "./link-pending-icon";
 
 const TAB_CLASS =
-  "flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
-const CURRENT = "bg-accent font-semibold text-accent-foreground";
+  "flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+const CURRENT = "bg-primary font-semibold text-primary-foreground shadow-sm";
 const OTHER = "text-muted-foreground hover:bg-accent hover:text-foreground";
 
 const ITEMS = ADMIN_NAV_GROUPS.flatMap((group) => group.items);
@@ -42,7 +42,7 @@ export function AdminTabBar() {
       <nav
         aria-label={t("label")}
         data-testid="admin-tab-bar"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-10px_rgb(28_25_23/0.25)] md:hidden"
+        className="glass-bar fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] border px-1.5 md:hidden"
       >
         <ul className="grid auto-cols-fr grid-flow-col gap-0.5 py-1">
           {TABS.map(({ key, href, icon: Icon }) => (

@@ -10,7 +10,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { SignOutButton } from "./sign-out-button";
 
 /**
- * The frame of every admin page: the same grey page and white sheet as the other areas, the grouped menu (sidebar, icon
+ * The frame of every admin page: the same glass page as the other areas, the grouped menu (sidebar, icon
  * rail or bottom tab bar), a slim top bar with the language switcher, the admin's photo (or initials) and Sign out, and
  * the one <main> landmark with the skip link that points at it. It only draws the frame:
  * every admin page still checks the sign-in and the ADMIN role itself, and so does the admin layout.
@@ -22,7 +22,7 @@ export async function AdminShell({ userName, children }: { userName: string; chi
   const me = await getCurrentUser();
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="student-theme admin-theme min-h-dvh overflow-x-clip bg-background text-foreground">
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -35,10 +35,9 @@ export async function AdminShell({ userName, children }: { userName: string; chi
         <AdminNav brand={<BrandLockup variant="sidebar" href="/admin" />} />
         <AdminTabBar />
 
-        {/* From 768px the page is one white sheet on the grey background, beside the menu (as in PortalShell). */}
-        <div className="flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:rounded-3xl md:border md:border-border md:bg-card">
+        <div className="flex min-w-0 flex-1 flex-col">
           {/* One row at every width, as in PortalShell. */}
-          <header className="flex items-center gap-1.5 border-b border-border bg-card px-4 py-2.5 sm:gap-3 md:rounded-t-3xl md:px-6 lg:px-8">
+          <header className="glass-bar sticky top-0 z-30 flex items-center gap-1.5 border-b px-4 py-2.5 sm:gap-3 md:top-2 md:mx-3 md:mt-2 md:rounded-full md:border md:px-5">
             <div className="min-w-0 flex-1 lg:hidden">
               <BrandLockup variant="bar" href="/admin" />
             </div>
@@ -70,7 +69,7 @@ export async function AdminShell({ userName, children }: { userName: string; chi
             </div>
           </header>
 
-          <main id="main" className="min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-12 lg:px-8">
+          <main id="main" className="min-w-0 flex-1 px-4 pt-5 pb-32 sm:px-6 md:pt-7 md:pb-12 lg:px-8">
             <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
           </main>
         </div>

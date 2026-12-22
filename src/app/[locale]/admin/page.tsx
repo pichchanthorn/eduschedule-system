@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Armchair, BarChart3, BookOpen, CalendarRange, Layers, ListChecks, UserPlus, Users, type LucideIcon } from "lucide-react";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { AdminStatCard } from "@/components/layout/admin-stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
 import { CourseCode } from "@/features/catalog/components/course-code";
 import { getAdminOverview } from "@/features/catalog/overview";
+import { Legend, SegmentedBar } from "@/features/reports/components/charts";
 import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
 import { Link } from "@/i18n/navigation";
 import { toneAt } from "@/lib/tone";
@@ -41,6 +42,7 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
   const t = await getTranslations("admin");
   const tcat = await getTranslations("catalog");
   const treports = await getTranslations("reports");
+  const format = await getFormatter();
   // Every figure below is counted from the database (see getAdminOverview for what each one means).
   const overview = await getAdminOverview(admin.id);
 
@@ -83,6 +85,40 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
     },
   ];
 
+  // Each chart splits one of the totals above into its parts, so it needs no query of its own. One with nothing to show is left out.
+  const charts = [
+    {
+      key: "seats",
+      title: t("charts.seats"),
+      parts: [
+        { id: "filled", label: t("charts.filled"), value: overview.seats.filled },
+        { id: "free", label: t("charts.free"), value: Math.max(0, overview.seats.capacity - overview.seats.filled) },
+      ],
+    },
+    {
+      key: "students",
+      title: t("charts.students"),
+      parts: [
+        { id: "bbu", label: treports("filters.bbu"), value: overview.students.bbu },
+        { id: "external", label: treports("filters.external"), value: overview.students.external },
+      ],
+    },
+    {
+      key: "sections",
+      title: t("charts.sections"),
+      parts: [
+        { id: "published", label: tcat("status.PUBLISHED"), value: overview.sections.published },
+        { id: "draft", label: tcat("status.DRAFT"), value: overview.sections.draft },
+        { id: "cancelled", label: tcat("status.CANCELLED"), value: overview.sections.cancelled },
+      ],
+    },
+  ]
+    .map((chart) => ({
+      ...chart,
+      parts: chart.parts.map((part, i) => ({ ...part, slot: (i + 1) as 1 | 2 | 3, valueText: format.number(part.value) })),
+    }))
+    .filter((chart) => chart.parts.some((part) => part.value > 0));
+
   return (
     <div className="space-y-8">
       <AdminPageHeader eyebrow={t("welcome", { name: admin.name })} title={t("title")} description={t("subtitle")} />
@@ -105,6 +141,23 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
           ))}
         </dl>
       </section>
+
+      {charts.length > 0 ? (
+        <section aria-labelledby="admin-charts-heading" className="space-y-3" data-testid="admin-charts">
+          <h2 id="admin-charts-heading" className="text-lg font-semibold">
+            {t("charts.heading")}
+          </h2>
+          <ul className="grid gap-3 lg:grid-cols-3">
+            {charts.map((chart) => (
+              <li key={chart.key} className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-4" data-testid={`admin-chart-${chart.key}`}>
+                <h3 className="text-sm font-medium">{chart.title}</h3>
+                <SegmentedBar ariaLabel={`${chart.title}: ${chart.parts.map((p) => `${p.label} ${p.valueText}`).join(", ")}`} segments={chart.parts} />
+                <Legend items={chart.parts} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="admin-actions-heading" className="space-y-3">
         <h2 id="admin-actions-heading" className="text-lg font-semibold">

@@ -37,11 +37,11 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
     <nav
       aria-label={t("label")}
       data-testid="admin-nav"
-      className="sticky top-0 hidden h-dvh w-[4.75rem] shrink-0 flex-col self-start overflow-hidden px-3 py-5 md:flex lg:w-64 lg:px-4"
+      className="glass-bar sticky top-2 my-2 ms-2 hidden h-[calc(100dvh-1rem)] w-[4.75rem] shrink-0 flex-col self-start overflow-hidden rounded-[1.75rem] border px-2.5 py-3 md:flex lg:w-64 lg:px-3"
     >
-      {brand ? <div className="hidden min-w-0 lg:mb-4 lg:flex">{brand}</div> : null}
+      {brand ? <div className="hidden min-w-0 lg:mb-2 lg:flex">{brand}</div> : null}
 
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 py-1 [scrollbar-color:transparent_transparent] [scrollbar-width:thin] focus-within:[scrollbar-color:var(--border-strong)_transparent] hover:[scrollbar-color:var(--border-strong)_transparent] lg:gap-3">
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 py-1 [scrollbar-color:transparent_transparent] [scrollbar-width:thin] focus-within:[scrollbar-color:var(--border-strong)_transparent] hover:[scrollbar-color:var(--border-strong)_transparent] lg:gap-2">
         {ADMIN_NAV_GROUPS.map((group) => {
           const headingId = `${idPrefix}-${group.key}`;
           return (
@@ -63,7 +63,7 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
                         data-testid={`admin-nav-${key}`}
                         className={cn(
                           ITEM_CLASS,
-                          isCurrent ? "bg-card font-semibold text-accent-foreground shadow-sm" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                          isCurrent ? "bg-primary font-semibold text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-white/80 hover:text-foreground",
                         )}
                       >
                         <LinkPendingIcon>
@@ -85,7 +85,7 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
         <Link
           href="/account"
           title={t("account")}
-          className={cn(ITEM_CLASS, "text-muted-foreground hover:bg-accent hover:text-foreground")}
+          className={cn(ITEM_CLASS, "text-muted-foreground hover:bg-white/80 hover:text-foreground")}
           data-testid="admin-nav-account"
         >
           <LinkPendingIcon>

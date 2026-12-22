@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
+import { PeopleTabs } from "@/components/layout/people-tabs";
+import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -39,6 +41,8 @@ export default async function InstructorsPage({ params }: { params: Promise<{ lo
         }
       />
 
+      <PeopleTabs current="instructors" />
+
       {instructors.length === 0 ? (
         <p data-testid="instructors-empty" className="rounded-lg border bg-card px-4 py-8 text-center text-muted-foreground">
           {t("empty")}
@@ -61,7 +65,10 @@ export default async function InstructorsPage({ params }: { params: Promise<{ lo
             {instructors.map((instructor) => (
               <TableRow key={instructor.id}>
                 <TableCell label={t("name")} className="font-medium [overflow-wrap:anywhere]">
-                  {instructor.name}
+                  <span className="flex items-center gap-3">
+                    <UserAvatar userId={instructor.id} name={instructor.name} size="xs" />
+                    <span className="min-w-0">{instructor.name}</span>
+                  </span>
                 </TableCell>
                 <TableCell label={t("email")} className="[overflow-wrap:anywhere]">
                   {instructor.email ?? <span className="text-muted-foreground">{t("notSet")}</span>}
