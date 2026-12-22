@@ -16,6 +16,7 @@
   "login": {
     "title": "Welcome to EduSchedule",
     "subtitle": "Choose how you want to continue.",
+    "subtitleSignInOnly": "Sign in to continue.",
     "pathsLabel": "Account access options",
     "tabSignIn": "Sign in",
     "tabSignUp": "New external learner"

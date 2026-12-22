@@ -20,9 +20,31 @@ const FORM_LOOK =
 // A quiet, compact notice: a soft tint instead of a bordered box, so it informs without outweighing the form.
 const NOTICE = "rounded-xl border-transparent bg-secondary px-3 py-2.5 text-muted-foreground [&>svg]:text-primary";
 
+/** The sign-in form on its own card. Used alone when public sign-up is closed. */
+export async function SignInCard() {
+  const ts = await getTranslations("signIn");
+
+  return (
+    <Card className={CARD}>
+      <CardHeader className={CARD_PADDING}>
+        <CardTitle className="leading-normal">
+          <h2>{ts("title")}</h2>
+        </CardTitle>
+        <CardDescription className="leading-relaxed text-pretty">{ts("description")}</CardDescription>
+      </CardHeader>
+      <CardContent className={`space-y-5 ${CARD_PADDING} ${FORM_LOOK}`}>
+        <Alert variant="info" className={NOTICE}>
+          <Info aria-hidden="true" />
+          <AlertDescription className="leading-relaxed text-pretty text-muted-foreground">{ts("bbuNote")}</AlertDescription>
+        </Alert>
+        <SignInForm />
+      </CardContent>
+    </Card>
+  );
+}
+
 export async function LoginTabs({ defaultTab }: { defaultTab: "signin" | "signup" }) {
   const t = await getTranslations("login");
-  const ts = await getTranslations("signIn");
   const tu = await getTranslations("signUp");
 
   return (
@@ -37,21 +59,7 @@ export async function LoginTabs({ defaultTab }: { defaultTab: "signin" | "signup
       </TabsList>
 
       <TabsContent value="signin">
-        <Card className={CARD}>
-          <CardHeader className={CARD_PADDING}>
-            <CardTitle className="leading-normal">
-              <h2>{ts("title")}</h2>
-            </CardTitle>
-            <CardDescription className="leading-relaxed text-pretty">{ts("description")}</CardDescription>
-          </CardHeader>
-          <CardContent className={`space-y-5 ${CARD_PADDING} ${FORM_LOOK}`}>
-            <Alert variant="info" className={NOTICE}>
-              <Info aria-hidden="true" />
-              <AlertDescription className="leading-relaxed text-pretty text-muted-foreground">{ts("bbuNote")}</AlertDescription>
-            </Alert>
-            <SignInForm />
-          </CardContent>
-        </Card>
+        <SignInCard />
       </TabsContent>
 
       <TabsContent value="signup">
