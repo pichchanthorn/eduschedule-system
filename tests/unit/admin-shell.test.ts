@@ -132,7 +132,7 @@ describe("the shared admin components", () => {
 
   it("a stat card is a term and its figure, with an optional detail, and the icon is hidden from screen readers", () => {
     const html = renderToStaticMarkup(createElement("dl", null, createElement(AdminStatCard, { icon: BookOpen, label: "Courses", value: "12", detail: "3 open", testId: "stat-x" })));
-    expect(html).toMatch(/<dt[^>]*>Courses<\/dt>/);
+    expect(html).toMatch(/<dt[^>]*>.*Courses<\/dt>/);
     expect(html).toMatch(/<dd[^>]*>12<\/dd>/);
     expect(html).toContain("3 open");
     expect(html).toContain('data-testid="stat-x"');

@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAccountKind, isBbuDiscountEligible } from "@/domain/account";
 import { localizedTitle } from "@/domain/catalog";
+import { CourseCode } from "@/features/catalog/components/course-code";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
 import { systemClock } from "@/domain/registration";
 import { cambodiaMomentFormat } from "@/domain/timezone";
@@ -193,7 +194,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                         {/* A small 16:9 poster from 640px up; hidden on phones, where the row has no room for it. */}
                         <CoursePoster posterUploadId={r.section.course.posterUploadId} posterKey={r.section.course.imageKey} courseCode={r.section.course.code} alt={localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
                         <span className="min-w-0 [overflow-wrap:anywhere]">
-                          <span className="font-semibold text-primary">{r.section.course.code}</span>{" "}
+                          <CourseCode code={r.section.course.code} />{" "}
                           {localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)}
                           <span className="block text-sm text-muted-foreground">
                             {tb("fields.term")}: {r.section.term.code} · {tb("fields.section")}: {r.section.sectionCode}
@@ -228,7 +229,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                         <div className="flex min-w-0 items-center gap-3">
                           <CoursePoster posterUploadId={s.course.posterUploadId} posterKey={s.course.imageKey} courseCode={s.course.code} alt={localizedTitle(s.course.titleEn, s.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
                           <span className="min-w-0 [overflow-wrap:anywhere]">
-                            <span className="font-semibold text-primary">{s.course.code}</span>{" "}
+                            <CourseCode code={s.course.code} />{" "}
                             {localizedTitle(s.course.titleEn, s.course.titleKm, locale)}
                             <span className="block text-sm text-muted-foreground">
                               {tb("fields.term")}: {s.term.code} · {tb("fields.section")}: {s.sectionCode}

@@ -16,7 +16,7 @@ export async function AuthHeader() {
   const t = await getTranslations("common");
 
   return (
-    <header className="border-b border-border bg-white/80 backdrop-blur">
+    <header className="border-b border-border bg-card">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"

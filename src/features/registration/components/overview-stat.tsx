@@ -1,5 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
+import { toneAt } from "@/lib/tone";
+import { cn } from "@/lib/utils";
 
 interface OverviewStatProps {
   icon: LucideIcon;
@@ -19,17 +21,18 @@ interface OverviewStatProps {
 export function OverviewStat({ icon: Icon, label, value, index, testId, compact = false }: OverviewStatProps) {
   return (
     <div
-      className="student-rise student-card student-lift flex min-w-0 items-start gap-4 rounded-2xl border border-border/60 bg-card p-5"
+      className="student-rise student-card student-lift relative min-w-0 rounded-2xl border border-border/60 bg-card p-5 ps-20"
       style={{ "--i": index } as CSSProperties}
       data-testid={testId}
     >
-      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-        <Icon className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-sm text-muted-foreground">{label}</dt>
-        <dd className={compact ? "mt-1 text-base font-semibold [overflow-wrap:anywhere]" : "mt-1 text-3xl font-semibold"}>{value}</dd>
-      </div>
+      {/* The icon sits inside the term: a <dl> group may hold only <dt> and <dd>. */}
+      <dt className="text-sm text-muted-foreground">
+        <span aria-hidden="true" className={cn("absolute start-5 top-5 grid size-11 place-items-center rounded-xl text-foreground", toneAt(index))}>
+          <Icon className="size-5" />
+        </span>
+        {label}
+      </dt>
+      <dd className={compact ? "mt-1 text-base font-semibold [overflow-wrap:anywhere]" : "mt-1 text-3xl font-semibold"}>{value}</dd>
     </div>
   );
 }

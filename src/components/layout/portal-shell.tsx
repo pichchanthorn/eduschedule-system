@@ -20,10 +20,9 @@ interface PortalShellProps {
 }
 
 /**
- * The frame of every page that is not an administrator's (student-shell.tsx and teaching-shell.tsx fill it in): soft-blue background, the menu (sidebar, icon rail or bottom tab bar), a top
- * bar with the language switcher, the person's photo (or initials) and Sign out, and the <main> landmark. Its theme is
- * scoped to `.student-theme`, so it cannot restyle the admin, login or change-password pages. It restyles
- * only; sign-in checks stay in each page.
+ * The frame of every page that is not an administrator's (student-shell.tsx and teaching-shell.tsx fill it in): the grey
+ * page, the menu (sidebar, icon rail or bottom tab bar), a top bar with the language switcher, the person's photo (or
+ * initials) and Sign out, and the <main> landmark. It only draws the frame; sign-in checks stay in each page.
  */
 export async function PortalShell({ nav, homeHref, topBar, userName, children }: PortalShellProps) {
   const t = await getTranslations("common");
@@ -33,7 +32,7 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
   const me = userName ? await getCurrentUser().catch(() => null) : null;
 
   return (
-    <div className="student-theme student-bg relative isolate min-h-dvh overflow-x-clip">
+    <div className="student-theme min-h-dvh overflow-x-clip bg-background text-foreground">
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-card px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -45,14 +44,15 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
         {/* The brand sits in the sidebar from 1024px up; below that it moves to the top bar (see the header). */}
         {nav}
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        {/* From 768px the page is one white sheet on the grey background, beside the menu. */}
+        <div className="flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:rounded-3xl md:border md:border-border md:bg-card">
           {/* Phone (under 768px): two rows, not sticky (the tab bar already keeps the menu in reach).
               Row 1: the brand lockup, then the avatar and Sign out. Row 2: the language switcher, on the right.
               Tablet and desktop: one row. The brand lockup shows here only below 1024px; from there the sidebar carries it.
               The language switcher is rendered twice, once per layout, and CSS shows only one (the other is display:none,
               so it is neither focusable nor read out). That is what lets the keyboard order match the drawing order in both:
               phone: lockup, Sign out, language (row 2); tablet and desktop: lockup, language, Sign out. */}
-          <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-white/80 px-4 py-3 backdrop-blur md:flex-nowrap md:border-b-0 md:bg-transparent md:px-6 md:py-4 md:backdrop-blur-none lg:px-8">
+          <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:flex-nowrap md:rounded-t-3xl md:px-6 lg:px-8">
             <div className="min-w-0 lg:hidden">
               <BrandLockup variant="bar" href={homeHref} />
             </div>
@@ -68,7 +68,7 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
                   href="/account"
                   title={t("myAccount")}
                   aria-label={t("myAccount")}
-                  className="shrink-0 rounded-full ring-2 ring-white outline-none focus-visible:ring-ring"
+                  className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   data-testid="topbar-avatar"
                 >
                   <UserAvatar userId={me?.id ?? ""} name={userName} photoFile={me?.photoFile} />
@@ -88,7 +88,7 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
             </div>
           </header>
 
-          <main id="main" className="min-w-0 flex-1 px-4 pb-28 pt-2 sm:px-6 md:pb-12 lg:px-8">
+          <main id="main" className="min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:pt-6 md:pb-12 lg:px-8">
             <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
           </main>
         </div>

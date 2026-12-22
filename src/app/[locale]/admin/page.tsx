@@ -6,9 +6,12 @@ import { AdminStatCard } from "@/components/layout/admin-stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
+import { CourseCode } from "@/features/catalog/components/course-code";
 import { getAdminOverview } from "@/features/catalog/overview";
 import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
 import { Link } from "@/i18n/navigation";
+import { toneAt } from "@/lib/tone";
+import { cn } from "@/lib/utils";
 import { requireAdmin } from "@/server/session";
 
 // The four quick actions. Each one goes to a page that already exists; the description is the tool's own.
@@ -97,8 +100,8 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
           </Button>
         </div>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="admin-stats">
-          {stats.map(({ key, icon, label, value, detail }) => (
-            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`admin-stat-${key}`} />
+          {stats.map(({ key, icon, label, value, detail }, index) => (
+            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`admin-stat-${key}`} index={index} />
           ))}
         </dl>
       </section>
@@ -108,13 +111,13 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
           {t("quickActions.heading")}
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {QUICK_ACTIONS.map(({ key, action, href, icon: Icon }) => (
+          {QUICK_ACTIONS.map(({ key, action, href, icon: Icon }, index) => (
             <li key={key} data-testid={`admin-tool-${key}`}>
               <Link
                 href={href}
                 className="flex h-full min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] outline-none transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+                <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-xl text-foreground", toneAt(index))}>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0">
@@ -143,7 +146,7 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
               <li key={section.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4" data-testid="admin-recent-section">
                 <div className="min-w-0">
                   <p className="font-medium [overflow-wrap:anywhere]">
-                    {section.course.code}{" "}
+                    <CourseCode code={section.course.code} />{" "}
                     <span className="font-normal text-muted-foreground">
                       {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
                     </span>

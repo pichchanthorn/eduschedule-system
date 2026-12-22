@@ -6,6 +6,7 @@ import { TeachingShell } from "@/components/layout/teaching-shell";
 import { localizedTitle } from "@/domain/catalog";
 import { systemClock } from "@/domain/registration";
 import { cambodiaToday } from "@/domain/timezone";
+import { CourseCode } from "@/features/catalog/components/course-code";
 import { parseTimetableParams, TimetableView } from "@/features/registration/components/timetable-view";
 import { getMyTeaching } from "@/features/teaching/teaching";
 import { Link } from "@/i18n/navigation";
@@ -63,7 +64,7 @@ export default async function TeachingPage({
               {sections.map((section) => (
                 <li key={section.id} className="student-card min-w-0 rounded-2xl border border-border/60 bg-card p-4">
                   <p className="font-semibold [overflow-wrap:anywhere]">
-                    {section.course.code} <span className="font-normal text-muted-foreground">{localizedTitle(section.course.titleEn, section.course.titleKm, locale)}</span>
+                    <CourseCode code={section.course.code} /> <span className="font-normal text-muted-foreground">{localizedTitle(section.course.titleEn, section.course.titleKm, locale)}</span>
                   </p>
                   <p className="text-sm text-muted-foreground">{tt("section", { code: section.sectionCode })}</p>
                   <Link

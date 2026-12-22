@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
 import { cambodiaMomentFormat } from "@/domain/timezone";
+import { CourseCode } from "@/features/catalog/components/course-code";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
 import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
 import { sectionAvailability, type SectionAvailability } from "@/features/registration/browse";
@@ -64,7 +65,7 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
       <div className="flex flex-1 flex-col gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 flex-1 basis-40 text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
-          <span className="text-primary">{section.course.code}</span>{" "}
+          <CourseCode code={section.course.code} />{" "}
           <span className="font-normal text-muted-foreground">
             {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
           </span>

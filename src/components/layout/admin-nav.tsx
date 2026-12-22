@@ -10,7 +10,7 @@ import { LinkPendingIcon } from "./link-pending-icon";
 import { SignOutButton } from "./sign-out-button";
 
 const ITEM_CLASS =
-  "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-11 md:flex-row md:gap-3 md:px-2 md:py-2 md:text-sm lg:min-h-10 lg:justify-start lg:px-3 lg:text-start";
+  "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:px-2 md:py-2 md:text-sm lg:min-h-10 lg:justify-start lg:px-3 lg:text-start";
 
 /**
  * The admin menu, rendered ONCE and restyled by screen size, like the student menu: a tab bar fixed to the bottom on
@@ -19,8 +19,7 @@ const ITEM_CLASS =
  * announced and not only coloured. On the icon rail the labels stay for screen readers and as a tooltip.
  *
  * "My account" and Sign out sit at the foot of the sidebar and the rail, always in view: on a short screen only the list
- * above them scrolls. A phone has no room for them in the tab bar,
- * so the top bar carries them there (see AdminShell).
+ * above them scrolls. A phone has no room for them in the tab bar, so the top bar carries them there (see AdminShell).
  */
 export function AdminNav({ brand }: { brand?: ReactNode }) {
   const t = useTranslations("adminNav");
@@ -38,7 +37,7 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
     <nav
       aria-label={t("label")}
       data-testid="admin-nav"
-      className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-border bg-card px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-10px_rgb(15_23_42/0.25)] md:sticky md:inset-auto md:top-0 md:h-dvh md:w-[4.75rem] md:shrink-0 md:flex-col md:self-start md:overflow-hidden md:border-e md:border-t-0 md:px-3 md:py-5 md:shadow-none lg:w-64 lg:px-4"
+      className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-border bg-card px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-10px_rgb(15_23_42/0.25)] md:sticky md:inset-auto md:top-0 md:h-dvh md:w-[4.75rem] md:shrink-0 md:flex-col md:self-start md:overflow-hidden md:border-t-0 md:bg-transparent md:px-3 md:py-5 md:shadow-none lg:w-64 lg:px-4"
     >
       {brand ? <div className="hidden min-w-0 lg:mb-4 lg:flex">{brand}</div> : null}
 
@@ -64,7 +63,7 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
                         data-testid={`admin-nav-${key}`}
                         className={cn(
                           ITEM_CLASS,
-                          isCurrent ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                          isCurrent ? "bg-accent font-semibold text-accent-foreground md:bg-card md:shadow-sm" : "text-muted-foreground hover:bg-accent hover:text-foreground",
                         )}
                       >
                         <LinkPendingIcon>
@@ -86,7 +85,7 @@ export function AdminNav({ brand }: { brand?: ReactNode }) {
         <Link
           href="/account"
           title={t("account")}
-          className={cn(ITEM_CLASS, "text-muted-foreground hover:bg-secondary hover:text-foreground")}
+          className={cn(ITEM_CLASS, "text-muted-foreground hover:bg-accent hover:text-foreground")}
           data-testid="admin-nav-account"
         >
           <LinkPendingIcon>

@@ -17,6 +17,7 @@ import {
   sameSchedule,
   termWeekBounds,
   validateMeetings,
+  monthWeeks,
   weekDates,
   weekdayOf,
   type Meeting,
@@ -148,6 +149,13 @@ describe("weeks", () => {
     expect(addDays("2027-01-02", -3)).toBe("2026-12-30");
     expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
     expect(addDays("2027-02-28", 1)).toBe("2027-03-01");
+    // A month is whole weeks, Monday first: five here, six when the month starts late in a week, four in a short February.
+    const december = monthWeeks("2026-12-22");
+    expect(december).toHaveLength(5);
+    expect(december[0]![0]).toBe("2026-11-30");
+    expect(december[4]![6]).toBe("2027-01-03");
+    expect(monthWeeks("2026-08-31")).toHaveLength(6);
+    expect(monthWeeks("2027-02-01")).toHaveLength(4);
     expect(weekDates("2026-12-28")).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
   });
 

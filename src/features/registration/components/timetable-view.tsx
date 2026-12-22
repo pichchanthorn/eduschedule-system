@@ -6,6 +6,7 @@ import { addDays, clampWeek, defaultWeek, isDateOnly, mondayOf, termWeekBounds, 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { Timetable, TimetableTerm } from "../timetable";
+import { TimetableMonth } from "./timetable-month";
 import { TimetableWeek } from "./timetable-week";
 
 /** Which term and week the address asks for (`?term=…&week=YYYY-MM-DD`). Anything else is ignored. */
@@ -55,7 +56,7 @@ export async function TimetableView({ data, term, weekParam, today, path, sectio
               aria-current={choice.id === term.id ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                choice.id === term.id ? "border-primary bg-accent text-accent-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground",
+                choice.id === term.id ? "border-primary bg-primary text-primary-foreground" : "border-transparent bg-secondary text-muted-foreground hover:text-foreground",
               )}
             >
               {choice.code}
@@ -93,7 +94,10 @@ export async function TimetableView({ data, term, weekParam, today, path, sectio
         </Button>
       </nav>
 
-      <TimetableWeek dates={dates} entries={data.entries} today={today} sectionPath={sectionPath} />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <TimetableWeek dates={dates} entries={data.entries} today={today} sectionPath={sectionPath} />
+        <TimetableMonth week={week} term={term} entries={data.entries} today={today} hrefFor={(date) => href(term.id, date)} />
+      </div>
 
       {data.unscheduled.length > 0 ? (
         <section aria-labelledby="no-fixed-time" className="student-card space-y-3 rounded-2xl border border-border/60 bg-card p-4" data-testid="timetable-unscheduled">

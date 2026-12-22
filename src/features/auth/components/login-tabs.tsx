@@ -16,7 +16,7 @@ const FORM_LOOK =
   "[&_[data-slot=label]]:leading-normal " +
   // The show/hide button sits inside the input's right edge: give it the same rounding, and draw its focus ring inside.
   "[&_[data-slot=input]+button]:rounded-xl [&_[data-slot=input]+button]:focus-visible:ring-inset " +
-  "[&_button[type=submit]]:h-12 [&_button[type=submit]]:rounded-xl [&_button[type=submit]]:text-base [&_button[type=submit]]:shadow-sm";
+  "[&_button[type=submit]]:h-12 [&_button[type=submit]]:text-base [&_button[type=submit]]:shadow-sm";
 // A quiet, compact notice: a soft tint instead of a bordered box, so it informs without outweighing the form.
 const NOTICE = "rounded-xl border-transparent bg-secondary px-3 py-2.5 text-muted-foreground [&>svg]:text-primary";
 

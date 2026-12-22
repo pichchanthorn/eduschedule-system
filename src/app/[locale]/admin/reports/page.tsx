@@ -260,8 +260,8 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           {t("kpi.heading")}
         </h2>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="report-kpis">
-          {kpis.map(({ key, icon, label, value, detail }) => (
-            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`report-kpi-${key}`} />
+          {kpis.map(({ key, icon, label, value, detail }, index) => (
+            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`report-kpi-${key}`} index={index} />
           ))}
         </dl>
         {summary.activeRegistrations === 0 && summary.cancelledRegistrations === 0 ? (
