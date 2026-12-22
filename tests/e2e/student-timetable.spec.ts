@@ -55,7 +55,7 @@ async function createScheduledSection(page: Page, s: { course: { code: string; t
   await page.getByLabel("Term", { exact: true }).selectOption({ label: `${s.term.code} — ${s.term.nameEn}` });
   await page.getByLabel("Section code").fill(s.code);
   await page.getByLabel("Capacity").fill(String(s.capacity));
-  if (s.instructor) await page.getByLabel("Instructor").fill(s.instructor);
+  if (s.instructor) await page.getByLabel("Instructor name").fill(s.instructor);
   for (const [i, m] of s.meetings.entries()) {
     await page.getByTestId("meeting-add").click();
     const row = page.getByTestId(`meeting-row-${i}`);
@@ -154,7 +154,7 @@ test("after publishing, days and times are locked but the room, building and ins
   await expect(admin.getByLabel("Start time")).toHaveCount(0);
   await expect(admin.getByTestId("meeting-add")).toHaveCount(0);
   await admin.getByLabel("Room", { exact: true }).first().fill("305");
-  await admin.getByLabel("Instructor").fill("Dr. Sok Dara Jr.");
+  await admin.getByLabel("Instructor name").fill("Dr. Sok Dara Jr.");
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin).toHaveURL(/\/en\/admin\/sections$/);
   const row = admin.getByRole("row").filter({ has: admin.getByRole("link", { name: `Edit ${C.A.code} A ${T1.code}` }) });

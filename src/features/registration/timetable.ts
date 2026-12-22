@@ -2,6 +2,7 @@ import "server-only";
 import { systemClock, type Clock } from "@/domain/registration";
 import { defaultTerm } from "@/domain/schedule";
 import { cambodiaToday, formatDateOnly } from "@/domain/timezone";
+import { instructorNameSelect, shownInstructorName } from "@/features/catalog/instructor-name";
 import { meetingOrder, meetingSelect, toMeeting } from "@/features/catalog/meetings";
 import { prisma } from "@/server/db";
 import { assertStudent } from "./authorization";
@@ -59,7 +60,7 @@ export async function getMyTimetable(actorId: string, query: { termId?: string |
         select: {
           id: true,
           sectionCode: true,
-          instructorName: true,
+          ...instructorNameSelect,
           course: { select: { code: true, titleEn: true, titleKm: true } },
           term: { select: { id: true, code: true, nameEn: true, nameKm: true, startDate: true, endDate: true } },
           meetings: { select: meetingSelect, orderBy: meetingOrder },
@@ -85,7 +86,7 @@ export async function getMyTimetable(actorId: string, query: { termId?: string |
       registrationId: row.id,
       sectionId: row.section.id,
       sectionCode: row.section.sectionCode,
-      instructorName: row.section.instructorName,
+      instructorName: shownInstructorName(row.section),
       course: row.section.course,
     };
     if (row.section.meetings.length === 0) unscheduled.push(base);

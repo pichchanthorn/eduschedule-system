@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/server/session";
 import { createClassroom, updateClassroom, type ClassroomDto } from "./classrooms";
 import { createCourse, updateCourse, type CourseDto } from "./courses";
 import { CatalogError, type CatalogActionResult } from "./errors";
+import { createInstructor, updateInstructor, type InstructorDto } from "./instructors";
 import { deletePosterUpload } from "./poster-upload/posters";
 import { cancelSection, createSection, publishSection, updateSection, type SectionDto } from "./sections";
 import { createTerm, updateTerm, type TermDto } from "./terms";
@@ -32,6 +33,7 @@ async function runAsAdmin<T>(
           ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
           ...(error.clash ? { clash: error.clash } : {}),
           ...(error.classroomClash ? { classroomClash: error.classroomClash } : {}),
+          ...(error.instructorClash ? { instructorClash: error.instructorClash } : {}),
         },
       };
     }
@@ -90,6 +92,20 @@ export async function updateClassroomAction(id: unknown, input: unknown): Promis
     // Checked after sign-in, so an anonymous caller always learns "UNAUTHENTICATED" and nothing else.
     if (typeof id !== "string" || id === "") throw new CatalogError("NOT_FOUND");
     return updateClassroom(actorId, id, input);
+  });
+}
+
+/** Admin-only: add an instructor to the list. */
+export async function createInstructorAction(input: unknown): Promise<CatalogActionResult<InstructorDto>> {
+  return runAsAdmin("createInstructorAction", (actorId) => createInstructor(actorId, input));
+}
+
+/** Admin-only: update an instructor, or make them active or inactive. */
+export async function updateInstructorAction(id: unknown, input: unknown): Promise<CatalogActionResult<InstructorDto>> {
+  return runAsAdmin("updateInstructorAction", (actorId) => {
+    // Checked after sign-in, so an anonymous caller always learns "UNAUTHENTICATED" and nothing else.
+    if (typeof id !== "string" || id === "") throw new CatalogError("NOT_FOUND");
+    return updateInstructor(actorId, id, input);
   });
 }
 

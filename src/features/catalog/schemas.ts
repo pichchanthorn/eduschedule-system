@@ -150,6 +150,26 @@ export const classroomInputSchema = z.object({
 export type ClassroomFormInput = z.input<typeof classroomInputSchema>;
 export type ClassroomInput = z.output<typeof classroomInputSchema>;
 
+// --- Instructors -------------------------------------------------------------------------------
+
+export const instructorInputSchema = z.object({
+  name: z.string({ error: "required" }).trim().min(1, "required").max(INSTRUCTOR_NAME_MAX, "tooLong"),
+  /** Optional. Stored in lower case, so the same address is never entered twice. */
+  email: z
+    .string({ error: "invalidEmail" })
+    .trim()
+    .toLowerCase()
+    .max(254, "tooLong")
+    .refine((value) => value === "" || z.email().safeParse(value).success, { error: "invalidEmail" })
+    .nullish()
+    .transform((value) => (value ? value : null)),
+  /** An inactive instructor keeps the classes they have and is offered to no new one. */
+  isActive: z.boolean({ error: "invalidChoice" }).default(true),
+});
+
+export type InstructorFormInput = z.input<typeof instructorInputSchema>;
+export type InstructorInput = z.output<typeof instructorInputSchema>;
+
 // --- Sections ----------------------------------------------------------------------------------
 
 /** A reference to a course or term picked from a list: an id, present and not blank. Whether it exists is checked on save. */
@@ -164,7 +184,7 @@ const reference = z.string({ error: "required" }).trim().min(1, "required").max(
 /** "09:30": a time of day. Any other text is refused. */
 const timeOfDay = z.string({ error: "invalidTime" }).trim().regex(TIME_PATTERN, "invalidTime");
 
-/** A classroom picked from the list, or none (blank, null or left out). Whether it exists and is free is checked on save. */
+/** A classroom or an instructor picked from the list, or none (blank, null or left out). Whether it exists and is free is checked on save. */
 const optionalReference = z
   .string({ error: "invalidChoice" })
   .trim()
@@ -193,7 +213,8 @@ export const sectionInputSchema = z
     termId: reference,
     sectionCode: code,
     capacity: wholeNumberFromOne,
-    /** Who teaches it, as free text. Blank means none. */
+    /** Who teaches it: an instructor from the list, or optional text (blank means none). With an instructor, the text is ignored. */
+    instructorId: optionalReference,
     instructorName: optionalText(INSTRUCTOR_NAME_MAX),
     /** When it meets each week. Leaving it out, or empty, means "no fixed time". */
     meetings: z.array(meetingInputSchema).default([]),

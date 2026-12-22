@@ -5,8 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { parseIdFilter } from "@/domain/catalog";
 import { listClassrooms } from "@/features/catalog/classrooms";
 import { listCourses } from "@/features/catalog/courses";
+import { listInstructors } from "@/features/catalog/instructors";
 import { SectionForm } from "@/features/catalog/components/section-form";
-import { classroomOptions, courseOptions, termOptions } from "@/features/catalog/section-options";
+import { classroomOptions, courseOptions, instructorOptions, termOptions } from "@/features/catalog/section-options";
 import { listTerms } from "@/features/catalog/terms";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/session";
@@ -30,14 +31,16 @@ export default async function NewSectionPage({
   const t = await getTranslations("sections");
   const tsch = await getTranslations("schedule");
   const troom = await getTranslations("classrooms");
+  const tinst = await getTranslations("instructors");
 
-  const [courses, terms, classrooms] = await Promise.all([listCourses(admin.id), listTerms(admin.id), listClassrooms(admin.id)]);
+  const [courses, terms, classrooms, instructors] = await Promise.all([listCourses(admin.id), listTerms(admin.id), listClassrooms(admin.id), listInstructors(admin.id)]);
   const classroomChoices = classroomOptions(classrooms, [], {
     building: (building) => tsch("buildingValue", { building }),
     room: (room) => tsch("roomValue", { room }),
     seats: (seats) => troom("seatsValue", { seats }),
     inactive: troom("inactive"),
   });
+  const instructorChoices = instructorOptions(instructors, null, { inactive: tinst("inactive") });
   // A pre-selected term must be one that exists; anything else in the URL is ignored.
   const requestedTerm = parseIdFilter((await searchParams).term);
   const defaultTermId = terms.find((term) => term.id === requestedTerm)?.id;
@@ -69,6 +72,7 @@ export default async function NewSectionPage({
               courses={courseOptions(courses, locale)}
               terms={termOptions(terms, locale)}
               classrooms={classroomChoices}
+              instructors={instructorChoices}
               {...(defaultTermId ? { defaultTermId } : {})}
             />
           )}

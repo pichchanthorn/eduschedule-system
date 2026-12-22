@@ -108,6 +108,7 @@ describe("createSection", () => {
       "course",
       "courseId",
       "id",
+      "instructorId",
       "instructorName",
       "meetings",
       "publishedAt",
@@ -651,7 +652,7 @@ describe("listSections and findSection", () => {
   it("returns only the safe fields, with a short course and term summary", async () => {
     const { admin } = await withDraft();
     const [section] = await listSections(admin.id);
-    expect(Object.keys(section!).sort()).toEqual(["capacity", "course", "courseId", "id", "instructorName", "meetings", "publishedAt", "sectionCode", "status", "term", "termId"]);
+    expect(Object.keys(section!).sort()).toEqual(["capacity", "course", "courseId", "id", "instructorId", "instructorName", "meetings", "publishedAt", "sectionCode", "status", "term", "termId"]);
     expect(Object.keys(section!.course).sort()).toEqual(["code", "titleEn", "titleKm"]);
     expect(Object.keys(section!.term).sort()).toEqual(["code", "nameEn", "nameKm"]);
   });

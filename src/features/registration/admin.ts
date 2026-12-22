@@ -18,6 +18,7 @@ import { assertAdmin } from "@/features/catalog/authorization";
 import { CatalogError } from "@/features/catalog/errors";
 import { fieldErrorsOf } from "@/lib/action-errors";
 import { sectionChangeSchema } from "@/features/students/schemas";
+import { instructorNameSelect, shownInstructorName } from "@/features/catalog/instructor-name";
 import { prisma } from "@/server/db";
 import { parseAdminRegisterInput, parseEntityId, parseStudentQuery } from "./admin-schemas";
 import { RegistrationError } from "./errors";
@@ -456,7 +457,7 @@ export async function getSectionRosterView(actorId: string, sectionId: unknown):
       id: true,
       sectionCode: true,
       status: true,
-      instructorName: true,
+      ...instructorNameSelect,
       capacity: true,
       course: { select: { code: true, titleEn: true, titleKm: true } },
       term: { select: { code: true, nameEn: true, nameKm: true } },
@@ -476,7 +477,7 @@ export async function getSectionRosterView(actorId: string, sectionId: unknown):
       id: section.id,
       sectionCode: section.sectionCode,
       status: section.status,
-      instructorName: section.instructorName,
+      instructorName: shownInstructorName(section),
       capacity: section.capacity,
       activeRegistrations: students.length,
       seatsRemaining: seatsRemaining(section.capacity, students.length),

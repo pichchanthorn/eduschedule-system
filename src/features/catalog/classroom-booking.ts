@@ -1,26 +1,11 @@
 import "server-only";
-import { dateRangesOverlap, findClassroomConflict } from "@/domain/schedule";
-import { formatDateOnly } from "@/domain/timezone";
+import { findClassroomConflict } from "@/domain/schedule";
 import type { Prisma } from "@/generated/prisma/client";
-import { CatalogError, type ClassroomClash } from "./errors";
+import { bookedMeetings, lockTermDates, type TermDates } from "./booking";
+import { CatalogError } from "./errors";
 import { sectionMeetingSelect, toSectionMeeting, type SectionMeetingDto } from "./meetings";
 
-// One classroom, one class at a time.
-//
-// The rule: two sections that are not cancelled never use the same classroom at overlapping times on the same weekday while both of
-// their terms are running. A DRAFT holds its classroom too, so publishing never fails because of a room, and two administrators who
-// plan at the same time find out at once. Cancelling a section frees its classrooms. Terms may overlap, so the rule looks at the
-// DATES of the terms, not only at sections of the same term.
-//
-// Three writes can break it, and each one calls this module in the same transaction: creating a section, updating a section, and
-// moving a term's dates.
-//
-// Locks, always taken in this order (a section's own row lock, where there is one, comes first):
-//  1. the term row. Saving a section takes FOR SHARE, so the term's dates cannot move until it is done; changing a term holds the
-//     row's update lock.
-//  2. the classroom rows, one at a time, sorted by id, FOR NO KEY UPDATE: two writes that want the same classroom run one after the
-//     other, and the second sees what the first committed. (Not FOR UPDATE: that would also wait for the foreign-key lock of a
-//     meeting that is being inserted, for no gain.)
+// One classroom, one class at a time. The rule, who must check it and the order of the locks are described in booking.ts.
 
 interface LockedClassroom {
   id: string;
@@ -36,50 +21,13 @@ async function lockClassrooms(tx: Prisma.TransactionClient, ids: readonly string
   return locked;
 }
 
-const bookingSelect = {
-  ...sectionMeetingSelect,
-  section: {
-    select: {
-      sectionCode: true,
-      course: { select: { code: true, titleEn: true, titleKm: true } },
-      term: { select: { code: true, startDate: true, endDate: true } },
-    },
-  },
-} as const;
-
-/** The first of `meetings` whose classroom another class already has at that time during these dates, described for a message. */
-async function firstClash(
-  tx: Prisma.TransactionClient,
-  meetings: readonly SectionMeetingDto[],
-  dates: { startDate: Date; endDate: Date },
-  others: Prisma.SectionWhereInput,
-): Promise<ClassroomClash | null> {
+/** Refuses when a classroom of `meetings` is used by one of the `others` at that time during these dates. */
+async function assertFree(tx: Prisma.TransactionClient, meetings: readonly SectionMeetingDto[], dates: TermDates, others: Prisma.SectionWhereInput): Promise<void> {
   const classroomIds = [...new Set(meetings.flatMap((m) => m.classroomId ?? []))];
-  const range = { startDate: formatDateOnly(dates.startDate), endDate: formatDateOnly(dates.endDate) };
-  const rows = await tx.sectionMeeting.findMany({
-    where: { classroomId: { in: classroomIds }, section: { AND: [others, { status: { not: "CANCELLED" } }] } },
-    select: bookingSelect,
-    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }, { id: "asc" }],
-  });
-  const existing = rows
-    .filter(({ section: { term } }) => dateRangesOverlap(range, { startDate: formatDateOnly(term.startDate), endDate: formatDateOnly(term.endDate) }))
-    .map((row) => ({ ...toSectionMeeting(row), section: row.section }));
-
-  const clash = findClassroomConflict(meetings, existing);
-  if (!clash) return null;
-  const { other } = clash;
-  return {
-    classroomName: other.room ?? "",
-    classroomBuilding: other.building,
-    courseCode: other.section.course.code,
-    courseTitleEn: other.section.course.titleEn,
-    courseTitleKm: other.section.course.titleKm,
-    sectionCode: other.section.sectionCode,
-    termCode: other.section.term.code,
-    day: other.day,
-    startTime: other.startTime,
-    endTime: other.endTime,
-  };
+  const clash = findClassroomConflict(meetings, await bookedMeetings(tx, { classroomId: { in: classroomIds }, section: others }, dates));
+  if (!clash) return;
+  const { room, building, heldBy } = clash.other;
+  throw new CatalogError("CLASSROOM_CONFLICT", { classroomClash: { classroomName: room ?? "", classroomBuilding: building, ...heldBy } });
 }
 
 /**
@@ -94,11 +42,7 @@ export async function reserveClassrooms(
   const wanted = args.meetings.flatMap((m) => m.classroomId ?? []);
   if (wanted.length === 0) return;
 
-  const terms = await tx.$queryRaw<{ startDate: Date; endDate: Date }[]>`
-    SELECT "start_date" AS "startDate", "end_date" AS "endDate" FROM "term" WHERE "id" = ${args.termId} FOR SHARE`;
-  const term = terms[0];
-  if (!term) throw new CatalogError("VALIDATION", { fieldErrors: { termId: "invalidChoice" } });
-
+  const dates = await lockTermDates(tx, args.termId);
   const classrooms = await lockClassrooms(tx, wanted);
   if (wanted.some((id) => !classrooms.has(id))) throw new CatalogError("VALIDATION", { fieldErrors: { meetings: "invalidChoice" } });
 
@@ -111,8 +55,7 @@ export async function reserveClassrooms(
     if (inactive.some((id) => !keptIds.has(id))) throw new CatalogError("VALIDATION", { fieldErrors: { meetings: "classroomInactive" } });
   }
 
-  const classroomClash = await firstClash(tx, args.meetings, term, args.sectionId ? { id: { not: args.sectionId } } : {});
-  if (classroomClash) throw new CatalogError("CLASSROOM_CONFLICT", { classroomClash });
+  await assertFree(tx, args.meetings, dates, args.sectionId ? { id: { not: args.sectionId } } : {});
 }
 
 /**
@@ -126,8 +69,7 @@ export async function assertTermClassroomsFree(tx: Prisma.TransactionClient, ter
   await lockClassrooms(tx, used.flatMap((row) => row.classroomId ?? []));
 
   // Read only now, with the locks held.
-  const term = await tx.term.findUniqueOrThrow({ where: { id: termId }, select: { startDate: true, endDate: true } });
+  const dates = await tx.term.findUniqueOrThrow({ where: { id: termId }, select: { startDate: true, endDate: true } });
   const meetings = await tx.sectionMeeting.findMany({ where: booked, select: sectionMeetingSelect });
-  const classroomClash = await firstClash(tx, meetings.map(toSectionMeeting), term, { termId: { not: termId } });
-  if (classroomClash) throw new CatalogError("CLASSROOM_CONFLICT", { classroomClash });
+  await assertFree(tx, meetings.map(toSectionMeeting), dates, { termId: { not: termId } });
 }

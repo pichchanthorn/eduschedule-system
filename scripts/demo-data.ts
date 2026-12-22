@@ -4,6 +4,7 @@ import { createAnnouncement, publishAnnouncement } from "@/features/announcement
 import { createAdminAccount } from "@/features/auth/bootstrap";
 import { createClassroom } from "@/features/catalog/classrooms";
 import { createCourse } from "@/features/catalog/courses";
+import { createInstructor } from "@/features/catalog/instructors";
 import { createSection, publishSection } from "@/features/catalog/sections";
 import { createTerm } from "@/features/catalog/terms";
 import { adminCancelRegistration, adminRegisterStudent } from "@/features/registration/admin";
@@ -85,6 +86,15 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
     lab: (await createClassroom(admin, { name: "Lab 1", building: "B", capacity: 25 })).id,
   };
 
+  const instructor = async (name: string) => (await createInstructor(admin, { name })).id;
+  const teacher = {
+    vanna: await instructor("Dr. Sok Vanna"),
+    samnang: await instructor("Mr. Keo Samnang"),
+    piseth: await instructor("Mr. Heng Piseth"),
+    theary: await instructor("Ms. Ros Theary"),
+    lina: await instructor("Ms. Chan Lina"),
+  };
+
   const term = {
     past: (await createTerm(admin, { code: "SEM-1", nameEn: "Previous semester", nameKm: "ឆមាសមុន", startDate: day(-150), endDate: day(-20), registrationOpensAt: moment(-165), registrationClosesAt: moment(-140) })).id,
     // The timetable opens on this one: it is running, and registration stays open for six more weeks.
@@ -93,27 +103,27 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
   };
 
   const meets = (weekday: number, startTime: string, endTime: string, classroomId: string) => ({ day: weekday, startTime, endTime, classroomId });
-  const section = async (courseId: string, termId: string, sectionCode: string, capacity: number, instructorName: string | null, meetings: ReturnType<typeof meets>[], publish = true) => {
-    const { id } = await createSection(admin, { courseId, termId, sectionCode, capacity, instructorName, meetings });
+  const section = async (courseId: string, termId: string, sectionCode: string, capacity: number, instructorId: string | null, meetings: ReturnType<typeof meets>[], publish = true) => {
+    const { id } = await createSection(admin, { courseId, termId, sectionCode, capacity, instructorId, meetings });
     if (publish) await publishSection(admin, id);
     return id;
   };
 
   const past = {
-    english: await section(course.english, term.past, "A", 30, "Ms. Chan Lina", [meets(2, "08:00", "09:30", room.a101)]),
-    programming: await section(course.programming, term.past, "A", 6, "Mr. Keo Samnang", [meets(4, "13:30", "16:30", room.lab)]),
+    english: await section(course.english, term.past, "A", 30, teacher.lina, [meets(2, "08:00", "09:30", room.a101)]),
+    programming: await section(course.programming, term.past, "A", 6, teacher.samnang, [meets(4, "13:30", "16:30", room.lab)]),
   };
   const current = {
-    sad: await section(course.sad, term.current, "A", 30, "Dr. Sok Vanna", [meets(1, "08:00", "09:30", room.a101), meets(4, "08:00", "09:30", room.a101)]),
-    database: await section(course.database, term.current, "A", 25, "Mr. Keo Samnang", [meets(2, "08:00", "09:30", room.lab), meets(5, "08:00", "09:30", room.lab)]),
-    web: await section(course.web, term.current, "A", 3, "Mr. Heng Piseth", [meets(3, "08:00", "11:00", room.lab)]), // three seats, all taken below
-    networkMonday: await section(course.network, term.current, "A", 30, "Ms. Ros Theary", [meets(1, "09:00", "10:30", room.a102)]), // overlaps SAD301 on Monday
-    networkSaturday: await section(course.network, term.current, "B", 30, "Ms. Ros Theary", [meets(6, "08:00", "11:00", room.a102)]),
-    english: await section(course.english, term.current, "A", 30, "Ms. Chan Lina", []),
+    sad: await section(course.sad, term.current, "A", 30, teacher.vanna, [meets(1, "08:00", "09:30", room.a101), meets(4, "08:00", "09:30", room.a101)]),
+    database: await section(course.database, term.current, "A", 25, teacher.samnang, [meets(2, "08:00", "09:30", room.lab), meets(5, "08:00", "09:30", room.lab)]),
+    web: await section(course.web, term.current, "A", 3, teacher.piseth, [meets(3, "08:00", "11:00", room.lab)]), // three seats, all taken below
+    networkMonday: await section(course.network, term.current, "A", 30, teacher.theary, [meets(1, "09:00", "10:30", room.a102)]), // overlaps SAD301 on Monday
+    networkSaturday: await section(course.network, term.current, "B", 30, teacher.theary, [meets(6, "08:00", "11:00", room.a102)]),
+    english: await section(course.english, term.current, "A", 30, teacher.lina, []),
   };
   // Left as a draft with no schedule, for the administrator to complete in the demo.
   await section(course.programming, term.current, "A", 30, null, [], false);
-  await section(course.web, term.next, "A", 25, "Mr. Heng Piseth", [meets(3, "08:00", "11:00", room.lab)]);
+  await section(course.web, term.next, "A", 25, teacher.piseth, [meets(3, "08:00", "11:00", room.lab)]);
 
   // --- Registrations: spread over days, so the trend in the reports has a shape ---
   const register = (who: StudentKey, sectionId: string, offset: number) => adminRegisterStudent(admin, { studentId: students[who], sectionId }, at(offset));

@@ -84,7 +84,9 @@
     "SCHEDULE_CONFLICT": "This section overlaps with {course} (section {section}) on {day}, {start}–{end}. Choose a section at a different time.",
     "STUDENT_SCHEDULE_CONFLICT": "This schedule cannot be saved because it overlaps another class of a registered student. Students affected: {count}. For example, {student} already has {course} (section {section}) on {day}, {start}–{end}.",
     "CLASSROOM_TAKEN": "This building already has a classroom with this name.",
-    "CLASSROOM_CONFLICT": "{classroom} is already used by {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another classroom or another time."
+    "CLASSROOM_CONFLICT": "{classroom} is already used by {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another classroom or another time.",
+    "INSTRUCTOR_TAKEN": "This instructor is already in the list. If this is another person with the same name, add their own email address.",
+    "INSTRUCTOR_CONFLICT": "{instructor} already teaches {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another instructor or another time."
   },
   "validation": {
     "required": "This field is required.",
@@ -112,7 +114,8 @@
     "endTimeAfterStart": "The end time must be after the start time.",
     "meetingOverlap": "This meeting overlaps another meeting of the same section.",
     "tooManyMeetings": "A section can have at most 14 meetings a week.",
-    "classroomInactive": "This classroom is inactive and cannot be chosen."
+    "classroomInactive": "This classroom is inactive and cannot be chosen.",
+    "instructorInactive": "This instructor is inactive and cannot be chosen."
   },
   "account": {
     "title": "My account",
@@ -251,7 +254,8 @@
       "announcements": "Announcements",
       "activity": "Activity",
       "reports": "Reports",
-      "classrooms": "Classrooms"
+      "classrooms": "Classrooms",
+      "instructors": "Instructors"
     },
     "account": "My account"
   },
@@ -356,6 +360,28 @@
     "activeLabel": "Can be chosen for classes",
     "activeHint": "Turn this off when the room is no longer used. Classes that already use it keep it.",
     "backToList": "Back to classrooms",
+    "backToAdmin": "Back to administration"
+  },
+  "instructors": {
+    "title": "Instructors",
+    "description": "The people who teach. An instructor cannot teach two classes at the same time.",
+    "new": "New instructor",
+    "createTitle": "Add an instructor",
+    "createDescription": "You can then choose this instructor in a section. This does not create an account.",
+    "editTitle": "Edit instructor",
+    "editDescription": "A new name shows at once on every section this instructor teaches.",
+    "empty": "No instructors yet. Add the first one.",
+    "listLabel": "List of instructors",
+    "name": "Name",
+    "nameHint": "As students should see it, for example Dr. Sok Vanna.",
+    "email": "Email",
+    "emailHint": "Optional. Only administrators see it. It tells two people with the same name apart.",
+    "notSet": "Not set",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activeLabel": "Can be chosen for sections",
+    "activeHint": "Turn this off when the instructor no longer teaches. Sections that already have this instructor keep them.",
+    "backToList": "Back to instructors",
     "backToAdmin": "Back to administration"
   },
   "sections": {
@@ -1258,7 +1284,10 @@
     "firstScheduleNotice": "This published section has no days and times yet. You can set them once: registered students are checked for clashes first, and after saving, the days and times are locked.",
     "classroom": "Classroom",
     "classroomHint": "A classroom from the list is checked for double booking. A place you type yourself is not.",
-    "classroomOther": "Not in the list (type the place)"
+    "classroomOther": "Not in the list (type the place)",
+    "instructorName": "Instructor name",
+    "instructorListHint": "An instructor from the list is checked for teaching two classes at once. A name you type yourself is not.",
+    "instructorOther": "None, or not in the list (type the name)"
   },
   "timetable": {
     "title": "Timetable",

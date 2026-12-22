@@ -13,7 +13,7 @@ const messageFor = (input: unknown, field: string) => issuesOf(input).find((issu
 
 describe("sectionInputSchema: accepted input", () => {
   it("accepts a complete section (no instructor and no meetings: a section with no fixed time)", () => {
-    expect(sectionInputSchema.parse(good)).toEqual({ ...good, instructorName: null, meetings: [] });
+    expect(sectionInputSchema.parse(good)).toEqual({ ...good, instructorId: null, instructorName: null, meetings: [] });
   });
 
   it("trims the ids and the section code", () => {
@@ -22,7 +22,7 @@ describe("sectionInputSchema: accepted input", () => {
       termId: "t",
       sectionCode: "A",
       capacity: 30,
-      instructorName: null,
+      instructorId: null, instructorName: null,
       meetings: [],
     });
   });
@@ -47,7 +47,7 @@ describe("sectionInputSchema: fields a client must never set", () => {
       createdAt: new Date(0),
       role: "ADMIN",
     });
-    expect(Object.keys(result).sort()).toEqual(["capacity", "courseId", "instructorName", "meetings", "sectionCode", "termId"]);
+    expect(Object.keys(result).sort()).toEqual(["capacity", "courseId", "instructorId", "instructorName", "meetings", "sectionCode", "termId"]);
   });
 });
 

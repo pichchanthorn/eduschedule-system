@@ -17,9 +17,9 @@ import { createSectionAction, updateSectionAction } from "../actions";
 import { sectionInputSchema, type SectionFormInput, type SectionInput } from "../schemas";
 import type { SectionOption } from "../section-options";
 import type { SectionDto } from "../sections";
-import { useClassroomClashText } from "./use-classroom-clash-text";
+import { useClashText } from "./use-clash-text";
 
-const FIELDS = ["courseId", "termId", "sectionCode", "capacity", "instructorName"] as const;
+const FIELDS = ["courseId", "termId", "sectionCode", "capacity", "instructorId", "instructorName"] as const;
 
 interface SectionFormProps {
   /** Present when editing a DRAFT or PUBLISHED section; absent when creating. (A cancelled section has no form.) */
@@ -28,18 +28,20 @@ interface SectionFormProps {
   terms: SectionOption[];
   /** The classrooms that can be chosen for a meeting. With none, a place can only be typed. */
   classrooms: SectionOption[];
+  /** The instructors that can be chosen. With none, a name can only be typed. */
+  instructors: SectionOption[];
   /** Pre-selects a term when creating (for example the one the list was filtered by). */
   defaultTermId?: string;
 }
 
-export function SectionForm({ section, courses, terms, classrooms, defaultTermId }: SectionFormProps) {
+export function SectionForm({ section, courses, terms, classrooms, instructors, defaultTermId }: SectionFormProps) {
   const t = useTranslations("catalog");
   const ts = useTranslations("sections");
   const te = useTranslations("errors");
   const tv = useTranslations("validation");
   const tsc = useTranslations("schedule");
   const locale = useLocale();
-  const classroomClashText = useClassroomClashText();
+  const clashText = useClashText();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   // The form is long and its buttons are at the bottom: a refusal shown at the top is brought into view, and read out.
@@ -72,13 +74,17 @@ export function SectionForm({ section, courses, terms, classrooms, defaultTermId
       termId: section?.termId ?? defaultTermId ?? "",
       sectionCode: section?.sectionCode ?? "",
       capacity: section?.capacity,
-      instructorName: section?.instructorName ?? "",
+      instructorId: section?.instructorId ?? "",
+      instructorName: section?.instructorId ? "" : (section?.instructorName ?? ""),
       meetings: (section?.meetings ?? []).map((m) => ({ day: m.day, startTime: m.startTime, endTime: m.endTime, classroomId: m.classroomId ?? "", room: m.classroomId ? "" : (m.room ?? ""), building: m.classroomId ? "" : (m.building ?? "") })),
     },
   });
   const { fields: meetingRows, append, remove } = useFieldArray({ control, name: "meetings" });
   // Which classroom each row has now: the typed place is offered only while a row has none.
   const watchedMeetings = useWatch({ control, name: "meetings" });
+  // The same for the instructor: a name can be typed only while nobody is chosen from the list.
+  const chosenInstructor = useWatch({ control, name: "instructorId" });
+  const instructorListHint = instructors.length > 0 ? tsc("instructorListHint") : undefined;
   const meetingErrors = errors.meetings as unknown as { root?: { message?: string }; message?: string } | undefined;
 
   // Validation messages are keys under "validation"; one server code is a key under "errors".
@@ -96,7 +102,8 @@ export function SectionForm({ section, courses, terms, classrooms, defaultTermId
     const response = section ? await updateSectionAction(section.id, raw) : await createSectionAction(raw);
 
     if (!response.ok) {
-      const { code, fieldErrors, clash, classroomClash } = response.error;
+      const { code, fieldErrors, clash } = response.error;
+      const clashMessage = clashText(response.error);
       if (code === "STUDENT_SCHEDULE_CONFLICT" && clash) {
         setFormError(
           te("STUDENT_SCHEDULE_CONFLICT", {
@@ -109,8 +116,8 @@ export function SectionForm({ section, courses, terms, classrooms, defaultTermId
             end: clash.endTime,
           }),
         );
-      } else if (code === "CLASSROOM_CONFLICT" && classroomClash) {
-        setFormError(classroomClashText(classroomClash));
+      } else if (clashMessage) {
+        setFormError(clashMessage);
       } else if (code === "SECTION_CODE_TAKEN") {
         setError("sectionCode", { message: "SECTION_CODE_TAKEN" });
       } else if (code === "VALIDATION" && fieldErrors) {
@@ -219,15 +226,29 @@ export function SectionForm({ section, courses, terms, classrooms, defaultTermId
         />
       </Field>
 
-      <Field id="section-instructor" label={tsc("instructor")} hint={tsc("instructorHint")} error={text(errors.instructorName?.message)}>
-        <Input
-          type="text"
-          autoComplete="off"
-          maxLength={100}
-          {...fieldAria("section-instructor", { error: text(errors.instructorName?.message), hint: tsc("instructorHint") })}
-          {...register("instructorName")}
-        />
-      </Field>
+      {instructors.length > 0 ? (
+        <Field id="section-instructor" label={tsc("instructor")} hint={instructorListHint} error={text(errors.instructorId?.message)}>
+          <Select {...fieldAria("section-instructor", { error: text(errors.instructorId?.message), hint: instructorListHint })} {...register("instructorId")}>
+            <option value="">{tsc("instructorOther")}</option>
+            {instructors.map((instructor) => (
+              <option key={instructor.id} value={instructor.id}>
+                {instructor.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
+      {chosenInstructor ? null : (
+        <Field id="section-instructor-name" label={tsc("instructorName")} hint={tsc("instructorHint")} error={text(errors.instructorName?.message)}>
+          <Input
+            type="text"
+            autoComplete="off"
+            maxLength={100}
+            {...fieldAria("section-instructor-name", { error: text(errors.instructorName?.message), hint: tsc("instructorHint") })}
+            {...register("instructorName")}
+          />
+        </Field>
+      )}
 
       <fieldset className="space-y-4 rounded-lg border p-4" data-testid="section-meetings">
         <legend className="px-1 text-base font-semibold">{tsc("heading")}</legend>

@@ -1,6 +1,6 @@
 # Showing the system (demo)
 
-`pnpm demo:seed` fills an **empty** database with invented people, courses, classrooms, sections and registrations. All dates are worked out
+`pnpm demo:seed` fills an **empty** database with invented people, courses, classrooms, instructors, sections and registrations. All dates are worked out
 from the day it runs, so the current semester is always running and open for registration. It refuses a database that already holds accounts or
 courses, and it never deletes anything. Do not load it into a real deployment: the demo administrator has full access.
 
@@ -56,7 +56,8 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 |---|---|---|
 | Look at the **Dashboard** | Students, sections, registrations and seats | ទិន្នន័យទាំងនេះរាប់ចេញពី database ផ្ទាល់។ |
 | **Sections**, edit **PRG102 A** (a draft), **Add a day**: Monday, 08:00 to 09:30, **Building A, Room 101**, then **Save changes** | Refused: SAD301 already uses that classroom | បន្ទប់មួយមិនអាចប្រើដោយថ្នាក់ពីរក្នុងម៉ោងតែមួយបានទេ។ |
-| Change the classroom to **Building B, Room Lab 1** and save | Saved | ប្តូរទៅបន្ទប់ទំនេរ រក្សាទុកបាន។ |
+| Change the classroom to **Building B, Room Lab 1**, choose the instructor **Dr. Sok Vanna**, and save | Refused: Dr. Sok Vanna already teaches SAD301 at that time | សាស្ត្រាចារ្យម្នាក់ក៏មិនអាចបង្រៀនថ្នាក់ពីរក្នុងម៉ោងតែមួយបានដែរ។ |
+| Change the instructor to **Mr. Keo Samnang** and save | Saved | បន្ទប់ និងសាស្ត្រាចារ្យទំនេរ រក្សាទុកបាន។ |
 | Edit it again, **Publish**, **Yes, publish** | Published; students can now see it | ក្រោយផ្សព្វផ្សាយ និស្សិតទើបមើលឃើញ ហើយថ្ងៃម៉ោងត្រូវចាក់សោ។ |
 | **Sections**, **Roster** of NET203 B | Sophea is in the list | អ្នកគ្រប់គ្រងឃើញបញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់។ |
 | **Reports** | Enrollment, seat use and trends, with CSV export | របាយការណ៍សម្រាប់ការសម្រេចចិត្ត អាចទាញយកជា CSV។ |
@@ -67,8 +68,8 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 
 ### If you are asked
 
-- **Can a lecturer sign in?** Not yet. The instructor is a name on the section, and two classes for one instructor at the same time are not refused.
-  Lecturer accounts are the next step.
+- **Can a lecturer sign in?** Not yet. Lecturers are a list that the administrator keeps, and the system refuses two classes for one of them at the
+  same time. Lecturer accounts are the next step.
 - **What if two students take the last seat at once?** One gets it and the other is told that the section is full. Integration tests run this case
   against a real PostgreSQL database.
 - **Is the Khmer wording final?** It is a draft that still needs a review by a native speaker.
