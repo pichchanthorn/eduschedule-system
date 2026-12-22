@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Eye, Pencil, Plus } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
+import { PeopleTabs } from "@/components/layout/people-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -79,6 +80,8 @@ export default async function StudentsPage({ params, searchParams }: { params: P
           </Button>
         }
       />
+
+      <PeopleTabs current="students" />
 
       {/* A plain GET form: the search and the filters live in the address, so a page can be shared and the back button works. */}
       <form method="get" action={`/${locale}/admin/students`} role="search" aria-label={t("searchLabel")} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 lg:grid-cols-4" data-testid="student-filters">

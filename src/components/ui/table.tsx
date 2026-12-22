@@ -17,7 +17,7 @@ const STACK_ON_MOBILE = [
 function Table({ className, stackOnMobile = false, ...props }: React.ComponentProps<"table"> & { stackOnMobile?: boolean }) {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto rounded-lg border bg-card">
-      <table data-slot="table" className={cn("w-full caption-bottom text-sm", stackOnMobile && STACK_ON_MOBILE, className)} {...props} />
+      <table data-slot="table" data-stacked={stackOnMobile || undefined} className={cn("w-full caption-bottom text-sm", stackOnMobile && STACK_ON_MOBILE, className)} {...props} />
     </div>
   );
 }

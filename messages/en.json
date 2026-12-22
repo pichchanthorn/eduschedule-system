@@ -247,6 +247,14 @@
     "recent": {
       "heading": "Recent sections",
       "viewAll": "View all sections"
+    },
+    "charts": {
+      "heading": "At a glance",
+      "seats": "Seats in published sections",
+      "filled": "Filled",
+      "free": "Free",
+      "students": "Students by type",
+      "sections": "Sections by status"
     }
   },
   "adminNav": {
