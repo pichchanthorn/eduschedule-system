@@ -4,6 +4,7 @@ import { createAnnouncement, publishAnnouncement } from "@/features/announcement
 import { createAdminAccount } from "@/features/auth/bootstrap";
 import { createClassroom } from "@/features/catalog/classrooms";
 import { createCourse } from "@/features/catalog/courses";
+import { createInstructorAccount } from "@/features/catalog/instructor-accounts";
 import { createInstructor } from "@/features/catalog/instructors";
 import { createSection, publishSection } from "@/features/catalog/sections";
 import { createTerm } from "@/features/catalog/terms";
@@ -20,6 +21,8 @@ import { prisma } from "@/server/db";
 export const DEMO_ADMIN_EMAIL = "admin@eduschedule.example";
 /** The student the demo signs in as: two classes already, and one of everything left to try. */
 export const DEMO_STUDENT_EMAIL = "sophea@eduschedule.example";
+/** The instructor of SAD301, who can sign in. */
+export const DEMO_INSTRUCTOR_EMAIL = "vanna@eduschedule.example";
 /** A student who has never signed in, to show the forced change of a temporary password. */
 export const DEMO_NEW_STUDENT_EMAIL = "visal@eduschedule.example";
 
@@ -86,14 +89,17 @@ export async function seedDemoData(options: { password: string; now?: Date }): P
     lab: (await createClassroom(admin, { name: "Lab 1", building: "B", capacity: 25 })).id,
   };
 
-  const instructor = async (name: string) => (await createInstructor(admin, { name })).id;
+  const instructor = async (name: string, email?: string) => (await createInstructor(admin, { name, email })).id;
   const teacher = {
-    vanna: await instructor("Dr. Sok Vanna"),
+    vanna: await instructor("Dr. Sok Vanna", DEMO_INSTRUCTOR_EMAIL),
     samnang: await instructor("Mr. Keo Samnang"),
     piseth: await instructor("Mr. Heng Piseth"),
     theary: await instructor("Ms. Ros Theary"),
     lina: await instructor("Ms. Chan Lina"),
   };
+  await createInstructorAccount(admin, teacher.vanna);
+  await prisma.account.updateMany({ where: { user: { email: DEMO_INSTRUCTOR_EMAIL }, providerId: "credential" }, data: { password: passwordHash } });
+  await prisma.user.update({ where: { email: DEMO_INSTRUCTOR_EMAIL }, data: { mustChangePassword: false } });
 
   const term = {
     past: (await createTerm(admin, { code: "SEM-1", nameEn: "Previous semester", nameKm: "ឆមាសមុន", startDate: day(-150), endDate: day(-20), registrationOpensAt: moment(-165), registrationClosesAt: moment(-140) })).id,

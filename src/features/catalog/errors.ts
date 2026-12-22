@@ -25,6 +25,12 @@ export type CatalogErrorCode =
   | "INSTRUCTOR_TAKEN"
   /** The change would give one instructor two classes at the same time. */
   | "INSTRUCTOR_CONFLICT"
+  /** This instructor already has an account. */
+  | "INSTRUCTOR_HAS_ACCOUNT"
+  /** An account needs an email address to sign in with, and this instructor has none. */
+  | "INSTRUCTOR_EMAIL_REQUIRED"
+  /** Another account (a student, an administrator or another instructor) already signs in with this email address. */
+  | "ACCOUNT_EMAIL_TAKEN"
   /** Lowering a published section's capacity below the number of its ACTIVE registrations. */
   | "CAPACITY_BELOW_ENROLLMENT"
   /** Retryable contention: waiting for the section lock timed out. Nothing was written. */

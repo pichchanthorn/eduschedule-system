@@ -29,12 +29,13 @@ Practising changes the data (a seat is taken, the draft is published). To start 
 | Account | Email | What it is for |
 |---|---|---|
 | Administrator | `admin@eduschedule.example` | Everything under Administration |
+| Instructor | `vanna@eduschedule.example` | Dr. Sok Vanna, who teaches SAD301 |
 | Student | `sophea@eduschedule.example` | Has two classes; registers during the demo |
 | New student | `visal@eduschedule.example` | Optional: must replace a temporary password at the first sign-in |
 
 All of them have the same password (`DEMO_PASSWORD`, or the one that was printed).
 
-## Script (about seven minutes)
+## Script (about eight minutes)
 
 ### 1. The problem (30 seconds)
 
@@ -62,14 +63,21 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 | **Sections**, **Roster** of NET203 B | Sophea is in the list | អ្នកគ្រប់គ្រងឃើញបញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់។ |
 | **Reports** | Enrollment, seat use and trends, with CSV export | របាយការណ៍សម្រាប់ការសម្រេចចិត្ត អាចទាញយកជា CSV។ |
 
-### 4. Close (30 seconds)
+### 4. The instructor (1 minute): sign out, then sign in as Dr. Sok Vanna
 
-> **និយាយ៖** ច្បាប់ទាំងអស់ត្រូវបានពិនិត្យនៅលើ server ក្នុង transaction តែមួយ ដូច្នេះទោះនិស្សិតច្រើននាក់ចុចក្នុងពេលតែមួយ ក៏មិនលើសចំនួន ឬជាន់ម៉ោងដែរ។ ជំហានបន្ទាប់គឺគណនីសម្រាប់សាស្ត្រាចារ្យ។
+| Do | Expect | និយាយ |
+|---|---|---|
+| Look at **My teaching** | SAD301 on Monday and Thursday | សាស្ត្រាចារ្យឃើញតែថ្នាក់ដែលខ្លួនបង្រៀនប៉ុណ្ណោះ។ |
+| Under **My sections**, open the students of SAD301 | Four students, with their student ID and department | បញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់ ដោយគ្មានលេខទូរស័ព្ទ ឬអ៊ីមែល ដើម្បីការពារព័ត៌មានផ្ទាល់ខ្លួន។ |
+
+### 5. Close (30 seconds)
+
+> **និយាយ៖** ច្បាប់ទាំងអស់ត្រូវបានពិនិត្យនៅលើ server ក្នុង transaction តែមួយ ដូច្នេះទោះនិស្សិតច្រើននាក់ចុចក្នុងពេលតែមួយ ក៏មិនលើសចំនួន ឬជាន់ម៉ោងដែរ។
 
 ### If you are asked
 
-- **Can a lecturer sign in?** Not yet. Lecturers are a list that the administrator keeps, and the system refuses two classes for one of them at the
-  same time. Lecturer accounts are the next step.
+- **Can a lecturer change anything?** No. A lecturer sees their own timetable and class lists. Administrators plan the sections, and create a
+  lecturer's account from **Instructors**.
 - **What if two students take the last seat at once?** One gets it and the other is told that the section is full. Integration tests run this case
   against a real PostgreSQL database.
 - **Is the Khmer wording final?** It is a draft that still needs a review by a native speaker.

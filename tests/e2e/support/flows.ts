@@ -161,7 +161,8 @@ export async function openAdmin(browser: Browser, locale: Locale = "en"): Promis
   const context = await browser.newContext({ locale: locale === "km" ? "km-KH" : "en-US" });
   const page = await context.newPage();
   await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD, locale);
-  await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`));
+  // Often the first pages of a run: the dev server compiles them now, which takes longer than the usual timeout on a cold cache.
+  await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`), { timeout: 60_000 });
   return { context, page };
 }
 

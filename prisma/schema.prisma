@@ -14,6 +14,7 @@ datasource db {
 enum Role {
   ADMIN
   STUDENT
+  INSTRUCTOR
 }
 
 enum StudentType {
@@ -31,7 +32,7 @@ model User {
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
   role        Role         @default(STUDENT)
-  // Null for admins. BBU or EXTERNAL for students.
+  // BBU or EXTERNAL for students. Null for everyone else.
   studentType StudentType? @map("student_type")
 
   // BBU verification: set ONLY when an admin provisions a BBU student.
@@ -95,6 +96,9 @@ model User {
 
   sessions Session[]
   accounts Account[]
+
+  // The entry in the list of instructors that this account belongs to (role INSTRUCTOR only).
+  instructor Instructor?
 
   // Course registrations: as the student, as the person who registered them, as the person who cancelled.
   registrations          Registration[] @relation("RegistrationStudent")
@@ -274,14 +278,17 @@ model Section {
   @@map("section")
 }
 
-// Someone who teaches. Not an account: nobody signs in with it. Never deleted, only made inactive.
-// Written by hand in the migration, not expressible here: instructor_name_chk, instructor_email_chk (lower case) and the unique index
-// instructor_name_email_key (the same name twice only when the email addresses differ).
+// Someone who teaches. Never deleted, only made inactive. They sign in only if an administrator gave them an account (user_id).
+// Written by hand in the migrations, not expressible here: instructor_name_chk, instructor_email_chk (lower case), the unique index
+// instructor_name_email_key (the same name twice only when the email addresses differ) and instructor_account_email_chk (an instructor
+// with an account has an email address).
 model Instructor {
   id        String   @id @default(uuid())
   name      String
   email     String?  @unique
   isActive  Boolean  @default(true) @map("is_active")
+  userId    String?  @unique @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 

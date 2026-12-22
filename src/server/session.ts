@@ -5,7 +5,7 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { auth } from "@/server/auth";
 import { prisma } from "@/server/db";
-import type { Role, StudentType } from "@/domain/account";
+import { homePathFor, type Role, type StudentType } from "@/domain/account";
 import { selfRegistrationEligibility } from "@/domain/registration";
 
 export interface CurrentUser {
@@ -14,7 +14,7 @@ export interface CurrentUser {
   email: string;
   role: Role;
   studentType: StudentType | null;
-  /** The EduSchedule student ID (null for administrators). */
+  /** The EduSchedule student ID (null for everyone but students). */
   systemStudentId: string | null;
   /** The official university ID of a BBU student, when they have one. */
   universityStudentId: string | null;
@@ -87,16 +87,24 @@ export async function requireAdmin(): Promise<CurrentUser> {
   return user;
 }
 
+/** For an instructor's pages: signed in, password changed, and role INSTRUCTOR. Everyone else goes to their own area. */
+export async function requireInstructor(): Promise<CurrentUser> {
+  const locale = await getLocale();
+  const user = await requireUser();
+  if (user.role !== "INSTRUCTOR") return redirect({ href: homePathFor(user), locale });
+  return user;
+}
+
 /**
  * For student pages: signed in, password changed, and an account that may register itself. Signed-out
  * users go to login, users with a temporary password to change-password (both through requireUser), and
- * administrators to their own area. Eligibility is the domain's own rule, the one the registration data
+ * administrators and instructors to their own area. Eligibility is the domain's own rule, the one the registration data
  * layer applies, so a page never lets through an account the actions would refuse.
  */
 export async function requireStudent(): Promise<CurrentUser> {
   const locale = await getLocale();
   const user = await requireUser();
-  if (user.role === "ADMIN") return redirect({ href: "/admin", locale });
+  if (user.role !== "STUDENT") return redirect({ href: homePathFor(user), locale });
   if (!selfRegistrationEligibility(user).eligible) return redirect({ href: "/account", locale });
   return user;
 }

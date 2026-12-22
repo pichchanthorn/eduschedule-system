@@ -10,7 +10,8 @@
     "signedInAs": "Signed in as {name}",
     "loading": "Loading…",
     "retry": "Try again",
-    "bbuLogoAlt": "Build Bright University logo"
+    "bbuLogoAlt": "Build Bright University logo",
+    "myAccount": "My account"
   },
   "login": {
     "title": "Welcome to EduSchedule",
@@ -86,11 +87,15 @@
     "CLASSROOM_TAKEN": "This building already has a classroom with this name.",
     "CLASSROOM_CONFLICT": "{classroom} is already used by {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another classroom or another time.",
     "INSTRUCTOR_TAKEN": "This instructor is already in the list. If this is another person with the same name, add their own email address.",
-    "INSTRUCTOR_CONFLICT": "{instructor} already teaches {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another instructor or another time."
+    "INSTRUCTOR_CONFLICT": "{instructor} already teaches {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another instructor or another time.",
+    "INSTRUCTOR_HAS_ACCOUNT": "This instructor already has an account.",
+    "INSTRUCTOR_EMAIL_REQUIRED": "Add an email address first. The instructor signs in with it.",
+    "ACCOUNT_EMAIL_TAKEN": "Another account already signs in with this email address. Use a different address."
   },
   "validation": {
     "required": "This field is required.",
     "invalidEmail": "Enter a valid email address.",
+    "emailNeededToSignIn": "This instructor signs in with their email address, so it cannot be empty.",
     "tooLong": "This is too long.",
     "passwordTooShort": "Use at least {min} characters.",
     "passwordTooLong": "This password is too long.",
@@ -125,6 +130,7 @@
     "accountType": "Account type",
     "kind": {
       "ADMIN": "Administrator",
+      "INSTRUCTOR": "Instructor",
       "BBU_STUDENT": "BBU student",
       "EXTERNAL_LEARNER": "External learner"
     },
@@ -157,7 +163,8 @@
     "preview": {
       "availableTitle": "Open for registration",
       "availableEmpty": "No sections are available to register in right now."
-    }
+    },
+    "keptByAdministrators": "An administrator keeps your name and email address up to date."
   },
   "changePassword": {
     "title": "Set a new password",
@@ -367,7 +374,7 @@
     "description": "The people who teach. An instructor cannot teach two classes at the same time.",
     "new": "New instructor",
     "createTitle": "Add an instructor",
-    "createDescription": "You can then choose this instructor in a section. This does not create an account.",
+    "createDescription": "You can then choose this instructor in a section, and give them an account to sign in with.",
     "editTitle": "Edit instructor",
     "editDescription": "A new name shows at once on every section this instructor teaches.",
     "empty": "No instructors yet. Add the first one.",
@@ -375,14 +382,48 @@
     "name": "Name",
     "nameHint": "As students should see it, for example Dr. Sok Vanna.",
     "email": "Email",
-    "emailHint": "Optional. Only administrators see it. It tells two people with the same name apart.",
+    "emailHint": "Optional. Students do not see it. An instructor who signs in does so with this address.",
     "notSet": "Not set",
     "active": "Active",
     "inactive": "Inactive",
     "activeLabel": "Can be chosen for sections",
     "activeHint": "Turn this off when the instructor no longer teaches. Sections that already have this instructor keep them.",
     "backToList": "Back to instructors",
-    "backToAdmin": "Back to administration"
+    "backToAdmin": "Back to administration",
+    "account": {
+      "title": "Account",
+      "description": "With an account, the instructor signs in to see their own timetable and class lists.",
+      "status": {
+        "none": "No account",
+        "on": "Can sign in",
+        "waiting": "Has not chosen a password yet",
+        "off": "Sign-in is off"
+      },
+      "needsEmail": "Add an email address above and save. The instructor signs in with it.",
+      "signsInWith": "Signs in with",
+      "passwordTitle": "Temporary password",
+      "passwordDescription": "Give it to the instructor yourself. No email is sent.",
+      "create": {
+        "button": "Create account",
+        "title": "Create an account for {name}?",
+        "description": "A temporary password is created. The instructor must choose a new one at the first sign-in."
+      },
+      "reset": {
+        "button": "Reset password",
+        "title": "Reset the password of {name}?",
+        "description": "A new temporary password is created. The old password stops working and the instructor is signed out everywhere."
+      },
+      "turnOff": {
+        "button": "Turn sign-in off",
+        "title": "Turn sign-in off for {name}?",
+        "description": "The instructor is signed out everywhere and cannot sign in. Their sections do not change."
+      },
+      "turnOn": {
+        "button": "Turn sign-in on",
+        "title": "Turn sign-in on for {name}?",
+        "description": "The instructor can sign in again with the password they had."
+      }
+    }
   },
   "sections": {
     "title": "Sections",
@@ -468,7 +509,6 @@
     "browse": "Browse sections",
     "registrations": "My registrations",
     "account": "Overview",
-    "myAccount": "My account",
     "timetable": "Timetable"
   },
   "browse": {
@@ -683,7 +723,7 @@
       "copy": "Copy",
       "copied": "Copied",
       "copyFailed": "It could not be copied automatically. Select the password and copy it by hand.",
-      "once": "This password is shown only once and is not saved anywhere, so copy it now. The student must change it at the first sign-in."
+      "once": "This password is shown only once and is not saved anywhere, so copy it now. It must be changed at the first sign-in."
     },
     "form": {
       "createTitle": "Add a student",
@@ -1306,6 +1346,20 @@
     "noFixedTimeHint": "You are registered in these sections, but they have no weekly meeting times yet.",
     "listLabel": "Weekly timetable",
     "section": "Section {code}"
+  },
+  "teaching": {
+    "title": "My teaching",
+    "menuLabel": "Instructor menu",
+    "description": "The classes you teach, for each week of the term.",
+    "empty": "No published section has you as its instructor yet. An administrator assigns sections.",
+    "noFixedTimeHint": "You teach these sections, but they have no weekly meeting times yet.",
+    "sectionsTitle": "My sections",
+    "studentsOf": "{count} of {capacity} students",
+    "classListTitle": "Registered students",
+    "noStudents": "No students are registered in this section yet.",
+    "back": "Back to my teaching",
+    "notFoundTitle": "Section not found",
+    "notFoundDescription": "There is no such section among the ones you teach."
   },
   "reports": {
     "title": "Reports",

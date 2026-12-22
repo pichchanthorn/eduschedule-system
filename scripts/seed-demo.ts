@@ -13,7 +13,7 @@ import "dotenv/config";
 import { generateTemporaryPassword } from "../src/features/auth/password";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../src/features/auth/schemas";
 import { prisma } from "../src/server/db";
-import { DEMO_ADMIN_EMAIL, DEMO_NEW_STUDENT_EMAIL, DEMO_STUDENT_EMAIL, DemoSeedRefused, seedDemoData } from "./demo-data";
+import { DEMO_ADMIN_EMAIL, DEMO_INSTRUCTOR_EMAIL, DEMO_NEW_STUDENT_EMAIL, DEMO_STUDENT_EMAIL, DemoSeedRefused, seedDemoData } from "./demo-data";
 
 async function main() {
   const provided = process.env.DEMO_PASSWORD;
@@ -28,6 +28,7 @@ async function main() {
     await seedDemoData({ password });
     console.log("Demo data loaded.");
     console.log(`  Administrator:            ${DEMO_ADMIN_EMAIL}`);
+    console.log(`  Instructor:               ${DEMO_INSTRUCTOR_EMAIL}`);
     console.log(`  Student:                  ${DEMO_STUDENT_EMAIL}`);
     console.log(`  Student, first sign-in:   ${DEMO_NEW_STUDENT_EMAIL}`);
     console.log(provided ? "  Password for all of them: the DEMO_PASSWORD you set" : `  Password for all of them (shown ONCE): ${password}`);
