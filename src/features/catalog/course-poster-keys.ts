@@ -42,7 +42,7 @@ export function toPosterKey(value: unknown): CoursePosterKey | null {
 // --- Neutral fallback -------------------------------------------------------------------------------------------
 
 /**
- * One neutral fallback design: a soft-blue gradient, a ring, a halo and a dot grid, all in the 160 x 90 units of the
+ * One neutral fallback design: a soft gradient, a ring, a halo and a dot grid, all in the 160 x 90 units of the
  * fallback drawing (see course-poster.tsx, which draws them with a graduation cap). The designs are about the
  * university in general and imply no subject. Every value is a constant; none comes from a course.
  */
@@ -58,18 +58,18 @@ export interface FallbackDesign {
 }
 
 /**
- * The six designs, and the single source of truth for how many there are: the count below is this list's length,
- * so the two can never disagree. The type says the list has at least one design, which is what lets
- * {@link fallbackDesign} always return one without a non-null assertion. To add a design, add it here (and its
- * pinned entry in the unit test); nothing else needs to change.
+ * The six designs, in the six course colours of `globals.css` (`--tone-1` to `--tone-6`), and the single source of
+ * truth for how many there are: the count below is this list's length, so the two can never disagree. The type says
+ * the list has at least one design, which is what lets {@link fallbackDesign} always return one without a non-null
+ * assertion. To add a design, add it here (and its pinned entry in the unit test); nothing else needs to change.
  */
 export const FALLBACK_DESIGNS: readonly [FallbackDesign, ...FallbackDesign[]] = [
-  { from: "#F8FBFF", to: "#D6E6FF", ring: [26, 12, 30], halo: [118, 70, 40], dots: [112, 52] },
-  { from: "#F4FAFF", to: "#CFE8FF", ring: [140, 82, 30], halo: [34, 24, 36], dots: [10, 8] },
-  { from: "#F6F7FF", to: "#D9DEFF", ring: [136, 14, 28], halo: [30, 72, 38], dots: [14, 56] },
-  { from: "#F3FBFF", to: "#D2EEF8", ring: [18, 76, 30], halo: [128, 22, 34], dots: [114, 56] },
-  { from: "#F8FAFF", to: "#DCE4F7", ring: [30, 20, 24], halo: [128, 74, 30], dots: [100, 8] },
-  { from: "#F5F9FF", to: "#CCE0FF", ring: [128, 76, 26], halo: [30, 66, 40], dots: [10, 10] },
+  { from: "#EEF0FD", to: "#D5D9FB", ring: [26, 12, 30], halo: [118, 70, 40], dots: [112, 52] },
+  { from: "#FDF7EA", to: "#FBECCB", ring: [140, 82, 30], halo: [34, 24, 36], dots: [10, 8] },
+  { from: "#ECF8F1", to: "#CFEEDD", ring: [136, 14, 28], halo: [30, 72, 38], dots: [14, 56] },
+  { from: "#FCEFED", to: "#F8D8D2", ring: [18, 76, 30], halo: [128, 22, 34], dots: [114, 56] },
+  { from: "#F1F9FE", to: "#DCF0FC", ring: [30, 20, 24], halo: [128, 74, 30], dots: [100, 8] },
+  { from: "#F3EFFD", to: "#E2D8FA", ring: [128, 76, 26], halo: [30, 66, 40], dots: [10, 10] },
 ];
 
 /** How many neutral fallback designs exist: always the length of {@link FALLBACK_DESIGNS}. */
