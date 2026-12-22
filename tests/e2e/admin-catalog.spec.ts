@@ -238,6 +238,33 @@ test("Courses: a poster can be chosen, is kept by a save that does not touch it,
 test("Courses: an unknown course id is a real 404", async () => {
   const response = await page.goto("/en/admin/courses/no-such-course");
   expect(response?.status()).toBe(404);
+  // The page explains itself inside the admin frame, so the menu is still there.
+  await expect(page.getByTestId("page-not-found")).toContainText("Page not found");
+  await expect(page.getByTestId("admin-nav")).toBeVisible();
+});
+
+test("an address that leads nowhere is a translated 404 with a way back", async () => {
+  for (const [locale, title, home] of [["en", "Page not found", "Go to the start page"], ["km", "រកមិនឃើញទំព័រ", "ទៅទំព័រដើម"]] as const) {
+    const response = await page.goto(`/${locale}/no/such/page`);
+    expect(response?.status()).toBe(404);
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole("link", { name: home })).toBeVisible();
+  }
+  await page.getByRole("link", { name: "ទៅទំព័រដើម" }).click();
+  await expect(page).toHaveURL(/\/km\/admin$/);
+});
+
+test("a short laptop screen: Sign out and the current menu item are in view without scrolling", async ({ browser }) => {
+  const laptop = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 1366, height: 620 }, locale: "en-US" });
+  const p = await laptop.newPage();
+  for (const locale of ["km", "en"]) {
+    await p.goto(`/${locale}/admin/activity`);
+    const nav = p.getByTestId("admin-nav");
+    await expect(nav.getByRole("button")).toBeInViewport({ ratio: 1 });
+    await expect(p.getByTestId("admin-nav-activity")).toBeInViewport({ ratio: 1 });
+  }
+  await laptop.close();
 });
 
 test("Terms: the list starts empty, the form validates, and a term is created in Cambodia time", async () => {

@@ -168,87 +168,89 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
         </Alert>
       ) : null}
 
-      {locked("courseId") && section ? (
-        // Locked fields are plain text, not disabled inputs: a disabled control would not be submitted, and
-        // there is nothing to edit. The server enforces the lock regardless of what a browser sends.
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[10rem_1fr]" data-testid="section-locked-fields">
-          <dt className="text-sm text-muted-foreground">{t("fields.course")}</dt>
-          <dd className="font-medium">{courses.find((c) => c.id === section.courseId)?.label ?? section.course.code}</dd>
-          <dt className="text-sm text-muted-foreground">{t("fields.term")}</dt>
-          <dd className="font-medium">{terms.find((x) => x.id === section.termId)?.label ?? section.term.code}</dd>
-          <dt className="text-sm text-muted-foreground">{t("fields.sectionCode")}</dt>
-          <dd className="font-medium">{section.sectionCode}</dd>
-        </dl>
-      ) : (
-        <>
-          <Field id="section-course" label={t("fields.course")} error={text(errors.courseId?.message)}>
-            <Select {...fieldAria("section-course", { error: text(errors.courseId?.message) })} {...register("courseId")}>
-              <option value="">{ts("choose")}</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.label}
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        {locked("courseId") && section ? (
+          // Locked fields are plain text, not disabled inputs: a disabled control would not be submitted, and
+          // there is nothing to edit. The server enforces the lock regardless of what a browser sends.
+          <dl className="grid gap-x-6 sm:col-span-2 gap-y-3 sm:grid-cols-[10rem_1fr]" data-testid="section-locked-fields">
+            <dt className="text-sm text-muted-foreground">{t("fields.course")}</dt>
+            <dd className="font-medium">{courses.find((c) => c.id === section.courseId)?.label ?? section.course.code}</dd>
+            <dt className="text-sm text-muted-foreground">{t("fields.term")}</dt>
+            <dd className="font-medium">{terms.find((x) => x.id === section.termId)?.label ?? section.term.code}</dd>
+            <dt className="text-sm text-muted-foreground">{t("fields.sectionCode")}</dt>
+            <dd className="font-medium">{section.sectionCode}</dd>
+          </dl>
+        ) : (
+          <>
+            <Field id="section-course" label={t("fields.course")} error={text(errors.courseId?.message)}>
+              <Select {...fieldAria("section-course", { error: text(errors.courseId?.message) })} {...register("courseId")}>
+                <option value="">{ts("choose")}</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field id="section-term" label={t("fields.term")} error={text(errors.termId?.message)}>
+              <Select {...fieldAria("section-term", { error: text(errors.termId?.message) })} {...register("termId")}>
+                <option value="">{ts("choose")}</option>
+                {terms.map((term) => (
+                  <option key={term.id} value={term.id}>
+                    {term.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field id="section-code" label={t("fields.sectionCode")} error={text(errors.sectionCode?.message)}>
+              <Input
+                type="text"
+                autoComplete="off"
+                {...fieldAria("section-code", { error: text(errors.sectionCode?.message) })}
+                {...register("sectionCode")}
+              />
+            </Field>
+          </>
+        )}
+
+        <Field id="section-capacity" label={t("fields.capacity")} error={text(errors.capacity?.message)}>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            autoComplete="off"
+            {...fieldAria("section-capacity", { error: text(errors.capacity?.message) })}
+            {...register("capacity", { valueAsNumber: true })}
+          />
+        </Field>
+
+        {instructors.length > 0 ? (
+          <Field id="section-instructor" label={tsc("instructor")} hint={instructorListHint} error={text(errors.instructorId?.message)}>
+            <Select {...fieldAria("section-instructor", { error: text(errors.instructorId?.message), hint: instructorListHint })} {...register("instructorId")}>
+              <option value="">{tsc("instructorOther")}</option>
+              {instructors.map((instructor) => (
+                <option key={instructor.id} value={instructor.id}>
+                  {instructor.label}
                 </option>
               ))}
             </Select>
           </Field>
-
-          <Field id="section-term" label={t("fields.term")} error={text(errors.termId?.message)}>
-            <Select {...fieldAria("section-term", { error: text(errors.termId?.message) })} {...register("termId")}>
-              <option value="">{ts("choose")}</option>
-              {terms.map((term) => (
-                <option key={term.id} value={term.id}>
-                  {term.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field id="section-code" label={t("fields.sectionCode")} error={text(errors.sectionCode?.message)}>
+        ) : null}
+        {chosenInstructor ? null : (
+          <Field id="section-instructor-name" label={tsc("instructorName")} hint={tsc("instructorHint")} error={text(errors.instructorName?.message)}>
             <Input
               type="text"
               autoComplete="off"
-              {...fieldAria("section-code", { error: text(errors.sectionCode?.message) })}
-              {...register("sectionCode")}
+              maxLength={100}
+              {...fieldAria("section-instructor-name", { error: text(errors.instructorName?.message), hint: tsc("instructorHint") })}
+              {...register("instructorName")}
             />
           </Field>
-        </>
-      )}
-
-      <Field id="section-capacity" label={t("fields.capacity")} error={text(errors.capacity?.message)}>
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
-          autoComplete="off"
-          {...fieldAria("section-capacity", { error: text(errors.capacity?.message) })}
-          {...register("capacity", { valueAsNumber: true })}
-        />
-      </Field>
-
-      {instructors.length > 0 ? (
-        <Field id="section-instructor" label={tsc("instructor")} hint={instructorListHint} error={text(errors.instructorId?.message)}>
-          <Select {...fieldAria("section-instructor", { error: text(errors.instructorId?.message), hint: instructorListHint })} {...register("instructorId")}>
-            <option value="">{tsc("instructorOther")}</option>
-            {instructors.map((instructor) => (
-              <option key={instructor.id} value={instructor.id}>
-                {instructor.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      ) : null}
-      {chosenInstructor ? null : (
-        <Field id="section-instructor-name" label={tsc("instructorName")} hint={tsc("instructorHint")} error={text(errors.instructorName?.message)}>
-          <Input
-            type="text"
-            autoComplete="off"
-            maxLength={100}
-            {...fieldAria("section-instructor-name", { error: text(errors.instructorName?.message), hint: tsc("instructorHint") })}
-            {...register("instructorName")}
-          />
-        </Field>
-      )}
+        )}
+      </div>
 
       <fieldset className="space-y-4 rounded-lg border p-4" data-testid="section-meetings">
         <legend className="px-1 text-base font-semibold">{tsc("heading")}</legend>

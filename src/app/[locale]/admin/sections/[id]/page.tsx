@@ -63,7 +63,7 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
   const readOnly = section.status === "CANCELLED";
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center justify-between gap-2">

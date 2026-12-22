@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { LinkPendingIcon } from "./link-pending-icon";
 
 export interface PortalNavItem {
   key: string;
@@ -52,7 +53,9 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
-                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                <LinkPendingIcon>
+                  <Icon className="size-5" />
+                </LinkPendingIcon>
                 <span className="min-w-0 md:max-lg:sr-only">{text}</span>
               </Link>
             </li>

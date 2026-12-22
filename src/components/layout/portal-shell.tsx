@@ -41,12 +41,6 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
         {t("skipToContent")}
       </a>
 
-      {/* Decoration only: a ring and a dot grid, like the reference. Hidden from assistive technology. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden lg:block">
-        <div className="absolute -top-28 start-[28%] size-72 rounded-full border-[28px] border-blue-300/40" />
-        <div className="student-dots absolute start-72 top-44 h-40 w-28 opacity-50" />
-      </div>
-
       <div className="mx-auto flex min-h-dvh w-full max-w-[1440px]">
         {/* The brand sits in the sidebar from 1024px up; below that it moves to the top bar (see the header). */}
         {nav}
