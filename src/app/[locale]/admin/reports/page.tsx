@@ -320,7 +320,8 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
             )}
           </ChartFigure>
 
-          <div className="grid min-w-0 gap-4">
+          {/* Beside both of the bar charts, so no hole is left under the shorter one. */}
+          <div className="grid min-w-0 gap-4 xl:row-span-2">
             <ChartFigure
               testId="chart-type"
               title={t("charts.type.title")}
