@@ -119,7 +119,7 @@ export function PhotoUploader({ mode, userId, name, photoFile }: { mode: "admin"
       <div className="flex flex-wrap items-center gap-4">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element -- a temporary local preview (blob:) of the chosen file; nothing to optimise
-          <img src={preview} alt={t("previewAlt")} className="size-24 rounded-full border object-cover" data-testid="photo-preview" />
+          <img src={preview} alt={t("previewAlt")} className="size-24 rounded-full border object-cover object-top" data-testid="photo-preview" />
         ) : (
           <UserAvatar userId={userId} name={name} photoFile={photoFile} size="lg" />
         )}

@@ -443,6 +443,21 @@ describe("profile photos", () => {
     }
   });
 
+  it("cut a tall picture from the top, so a portrait keeps the head", async () => {
+    // Red top third, blue below: a centred cut would lose most of the red.
+    const red = await sharp({ create: { width: 600, height: 300, channels: 3, background: "#ff0000" } }).png().toBuffer();
+    const tall = await sharp({ create: { width: 600, height: 900, channels: 3, background: "#0000ff" } })
+      .composite([{ input: red, top: 0, left: 0 }])
+      .png()
+      .toBuffer();
+    const { data, info } = await sharp(await processPhoto(tall)).raw().toBuffer({ resolveWithObject: true });
+    const pixel = (x: number, y: number) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
+    // The top 600 x 600 of the picture: red down to the middle, blue below it.
+    expect(pixel(256, 100)[0]).toBeGreaterThan(200);
+    expect(pixel(256, 400)[2]).toBeGreaterThan(200);
+    expect(pixel(256, 200)[0]).toBeGreaterThan(200);
+  });
+
   it("refuse other types, animated images, empty files, damaged files and anything over 4 MB", async () => {
     const code = async (bytes: Uint8Array) => {
       try {
