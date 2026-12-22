@@ -18,6 +18,7 @@ production-ready.
 | [docs/registration-decisions.md](docs/registration-decisions.md) | The approved registration rules (one active registration per course per term, windows, cancellation, capacity) and where each one is implemented |
 | [docs/student-management.md](docs/student-management.md) | Student directory and profiles, suspension, password reset, the activity log, announcements and notifications, photos, the scheduler, backups |
 | [docs/email.md](docs/email.md) | The two security emails, Resend setup, retries |
+| [docs/demo.md](docs/demo.md) | Showing the system: loading demo data into an empty database, and a seven-minute script (Khmer and English) |
 | [docs/reports.md](docs/reports.md) | The admin reports: what every number means, filters, charts and the CSV exports |
 
 ## What exists
@@ -155,6 +156,8 @@ The commands below are written for a POSIX shell (Linux, macOS, WSL). On Windows
 
 `admin:create` reads `ADMIN_PASSWORD` (at least 12 characters) from the environment, or generates a random
 temporary password, prints it once, and forces a change at first sign-in. No password is hardcoded anywhere.
+
+To look around with sample data instead of an empty catalog, use `pnpm demo:seed` on a separate, empty database: see [docs/demo.md](docs/demo.md).
 
 **About the Prisma client.** The generated client is gitignored, so `pnpm install` runs `scripts/generate-prisma-client.mjs`
 (a `postinstall` hook) to create it. Generation never connects to a database, but Prisma's config needs `DATABASE_URL` to be *set*,
