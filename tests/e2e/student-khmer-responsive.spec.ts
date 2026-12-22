@@ -83,6 +83,7 @@ test("Khmer: an administrator creates a student, and the student signs in and ch
 
   // First sign-in, in Khmer: the change-password page, then the student's own profile card.
   ({ context: studentContext, page: student } = await firstLogin(browser, chantha, "km"));
+  await student.goto("/km/profile");
   await expect(student.getByTestId("my-profile")).toContainText(km("studentProfile.title"));
   await expect(student.getByTestId("my-profile")).toContainText(STUDENT.name);
   await expect(student.getByTestId("my-profile")).toContainText(km("studentProfile.readOnly"));
@@ -305,7 +306,7 @@ for (const [screen, locale] of SCREENS) {
     await expect(page.getByTestId("notification-message")).toBeVisible();
     await expectComfortable(page, `${screen.name} ${locale}: one notification`);
 
-    for (const path of ["account", "registrations", `sections/${sectionId}`]) {
+    for (const path of ["account", "registrations", `sections/${sectionId}`, "profile"]) {
       await page.goto(`/${locale}/${path}`);
       await expectComfortable(page, `${screen.name} ${locale}: ${path.split("/")[0]}`);
     }

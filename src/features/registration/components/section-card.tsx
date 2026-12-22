@@ -60,6 +60,7 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
         posterKey={section.course.imageKey}
         courseCode={section.course.code}
         alt={localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
+        className="aspect-[5/2]"
       />
 
       <div className="flex flex-1 flex-col gap-4 p-5">

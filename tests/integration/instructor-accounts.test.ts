@@ -226,7 +226,8 @@ describe("what an instructor sees", () => {
     expect(await codeOf(getSectionRosterView(w.mine.userId, w.sections.mine.id))).toBe("FORBIDDEN");
     expect(await codeOf(listStudents(w.mine.userId, {} as never))).toBe("FORBIDDEN");
     expect(await codeOf(assertStudent(w.mine.userId))).toBe("FORBIDDEN");
-    expect(await codeOf(setOwnPhoto(w.mine.userId, new Uint8Array([1])))).toBe("FORBIDDEN");
+    // Their own photo is theirs to set (students.test.ts); this is not a photo, so it is refused for that and not for who sent it.
+    expect(await codeOf(setOwnPhoto(w.mine.userId, new Uint8Array([1])))).toBe("VALIDATION");
   });
 });
 

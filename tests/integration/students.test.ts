@@ -5,7 +5,7 @@ import { createDepartment, listDepartments, listSelectableDepartments, renameDep
 import { StudentError } from "@/features/students/errors";
 import { processPhoto, readUserPhoto, removeOwnPhoto, removeStudentPhoto, setOwnPhoto, setStudentPhoto } from "@/features/students/photos";
 import { parseStudentListQuery } from "@/features/students/schemas";
-import { createStudent, getMyProfile, getStudentProfile, listDepartmentHistory, listStudents, updateStudent } from "@/features/students/students";
+import { createStudent, getMyProfile, getStudentProfile, listDepartmentHistory, listStudents, updateOwnContact, updateStudent } from "@/features/students/students";
 import { auth } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { createAdminUser, createExternalStudent } from "../support/catalog-fixtures";
@@ -523,6 +523,34 @@ describe("profile photos", () => {
   });
 });
 
+describe("a student's own contact details", () => {
+  const user = async (id: string, over: Record<string, unknown> = {}) => {
+    await createExternalStudent(id);
+    await prisma.user.update({ where: { id }, data: { mustChangePassword: false, ...over } });
+    return id;
+  };
+  const row = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
+
+  it("changes the phone number and address only, whatever else is sent, and blank means none", async () => {
+    const id = await user("contact-1");
+    const other = await user("contact-2");
+    const before = await row(id);
+    await updateOwnContact(id, { phone: " +855 12 000 111 ", address: "Phnom Penh", name: "Someone Else", email: "x@example.com", id: other, role: "ADMIN" });
+    expect(await row(id)).toMatchObject({ phone: "+855 12 000 111", address: "Phnom Penh", name: before.name, email: before.email, role: before.role });
+    expect((await row(other)).phone).toBeNull();
+    expect(await updateOwnContact(id, { phone: "", address: "  " })).toEqual({ phone: null, address: null });
+  });
+
+  it("refuses a wrong phone number, an account that is not an active student, and changes nothing", async () => {
+    const id = await user("contact-1");
+    expect(await codeOf(updateOwnContact(id, { phone: "call me" }))).toBe("VALIDATION");
+    const suspended = await user("contact-3", { accountStatus: "SUSPENDED", suspendedAt: new Date(), suspensionReason: "OTHER" });
+    const pending = await user("contact-4", { mustChangePassword: true });
+    for (const who of [suspended, pending, "admin-1", "ghost"]) expect(await codeOf(updateOwnContact(who, { phone: "012" })), who).toBe("FORBIDDEN");
+    expect((await row(suspended)).phone).toBeNull();
+  });
+});
+
 describe("searching treats % and _ as ordinary characters", () => {
   it("in the student directory", async () => {
     await createStudent("admin-1", extInput({ name: "100% Real", email: "real@example.com" }));
@@ -643,6 +671,19 @@ describe("a person's own profile photo", () => {
     expect(await code(Buffer.alloc(4 * 1024 * 1024 + 1))).toBe("photoTooLarge");
     expect(await storedPhoto(id)).toEqual(before);
     expect(await photoOf(id)).toBe(old);
+  });
+
+  it("an instructor uploads and removes their own photo, and no student can read it", async () => {
+    await user("own-1");
+    const id = "lecturer-1";
+    await createAdminUser(id);
+    await prisma.user.update({ where: { id }, data: { role: "INSTRUCTOR" } });
+    const { photoFile } = await setOwnPhoto(id, await makePng(600, 600));
+    expect(await photoOf(id)).toBe(photoFile);
+    expect(await readUserPhoto(id, id)).not.toBeNull();
+    expect(await readUserPhoto("own-1", id)).toBeNull();
+    await removeOwnPhoto(id);
+    expect(await storedPhoto(id)).toBeNull();
   });
 
   it("is refused for an unknown, suspended or not-yet-activated account, and changes nothing", async () => {

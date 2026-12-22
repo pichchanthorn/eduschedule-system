@@ -60,7 +60,7 @@ async function choose(page: Page, file: { name: string; mimeType: string; buffer
 }
 
 test("with no photo, the top bar shows the person's initials, for a student and for an administrator", async () => {
-  await samPage.goto("/en/account");
+  await samPage.goto("/en/profile");
   await expect(topAvatar(samPage)).toHaveAttribute("data-has-photo", "false");
   await expect(topAvatar(samPage)).toHaveText("PS");
   await expect(topAvatar(samPage).locator("img")).toHaveCount(0);
@@ -71,7 +71,7 @@ test("with no photo, the top bar shows the person's initials, for a student and 
 });
 
 test("a student uploads their own photo, sees a preview first, and the top bar updates without a reload", async () => {
-  await samPage.goto("/en/account");
+  await samPage.goto("/en/profile");
   await expect(uploaderOf(samPage)).toBeVisible();
   await expect(uploaderOf(samPage).getByTestId("photo-remove")).toHaveCount(0);
   await samPage.evaluate(() => ((window as unknown as { __stay: number }).__stay = 1)); // proves the page is never reloaded
@@ -110,7 +110,7 @@ test("a student replaces their own photo: the picture and the address change, an
   const before = await photoFileOf(sam.email);
   const srcBefore = await topAvatar(samPage).locator("img").getAttribute("src");
 
-  await samPage.goto("/en/account");
+  await samPage.goto("/en/profile");
   await choose(samPage, { name: "newer.png", mimeType: "image/png", buffer: await pngFixture(300) });
   await uploaderOf(samPage).getByTestId("photo-upload").click();
   await expect(uploaderOf(samPage).getByTestId("photo-success")).toBeVisible();
@@ -124,7 +124,7 @@ test("a student replaces their own photo: the picture and the address change, an
 
 test("a wrong file is refused with a clear message, in the browser and again by the server, and nothing changes", async () => {
   const before = await photoFileOf(sam.email);
-  await samPage.goto("/en/account");
+  await samPage.goto("/en/profile");
 
   await choose(samPage, { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a picture") });
   await expect(uploaderOf(samPage).getByTestId("photo-error")).toContainText("Only JPG, PNG or WebP pictures can be used.");
@@ -178,7 +178,7 @@ test("nobody can change someone else's photo: not through the account route, not
 });
 
 test("a student removes their own photo: the initials come back at once, the file is deleted", async () => {
-  await samPage.goto("/en/account");
+  await samPage.goto("/en/profile");
   await uploaderOf(samPage).getByTestId("photo-remove").click();
   await expect(uploaderOf(samPage).getByTestId("photo-success")).toHaveText("The photo was removed.");
   await expect(topAvatar(samPage)).toHaveAttribute("data-has-photo", "false");
@@ -213,7 +213,7 @@ test("an administrator uploads their own photo from My account, sees it in the t
   expect(studentPhoto.status()).toBe(201);
   expect(await photoFileOf(sam.email)).not.toBeNull();
   expect(await photoFileOf(ADMIN_EMAIL)).not.toBeNull(); // the administrator's own was not replaced by that
-  await samPage.goto("/en/account");
+  await samPage.goto("/en/profile");
   await expectShowsPhoto(topAvatar(samPage), sam.id); // and the student sees the one the administrator set, at once
 
   // Remove: the initials return.
@@ -234,7 +234,7 @@ test("Khmer and a phone: the photo card is translated, the file input is labelle
     expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
 
     await samPage.setViewportSize({ width: 360, height: 740 });
-    await samPage.goto("/en/account");
+    await samPage.goto("/en/profile");
     await expect(topAvatar(samPage)).toBeVisible();
     expect(await pageOverflow(samPage)).toBeLessThanOrEqual(0);
     await samPage.setViewportSize({ width: 1280, height: 800 });

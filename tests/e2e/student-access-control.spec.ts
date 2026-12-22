@@ -71,6 +71,7 @@ test("a signed-out visitor is sent to sign in from every page, and every API ref
   const page = await visitor.newPage();
   const pages = [
     "/en/account",
+    "/en/profile",
     "/en/sections",
     "/en/registrations",
     "/en/notifications",
@@ -160,9 +161,11 @@ test("a student cannot see another student's private profile, registrations, not
   expect((await bruno.request.get(`/api/students/${brunoStudent.id}/photo`)).status()).toBe(200);
   expect((await admin.request.get(`/api/students/${brunoStudent.id}/photo`)).status()).toBe(200);
   expect((await alice.request.get(`/api/students/${brunoStudent.id}/photo`)).status()).toBe(404);
-  await alice.goto("/en/account");
-  const html = await alice.content();
-  for (const value of [brunoStudent.name, brunoStudent.email, brunoStudent.code]) expect(html).not.toContain(value);
+  for (const own of ["/en/account", "/en/profile"]) {
+    await alice.goto(own);
+    const html = await alice.content();
+    for (const value of [brunoStudent.name, brunoStudent.email, brunoStudent.code]) expect(html).not.toContain(value);
+  }
   await expect(alice.getByTestId("my-student-id")).toHaveText(aliceStudent.code);
 
   // A section page shows seats, not who holds them.

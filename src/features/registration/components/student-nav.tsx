@@ -1,15 +1,16 @@
-import { BookOpen, CalendarDays, ClipboardList, LayoutDashboard, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, CircleUserRound, ClipboardList, LayoutDashboard, type LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { PortalNav } from "@/components/layout/portal-nav";
 
-export type StudentNavItem = "sections" | "registrations" | "timetable" | "account";
+export type StudentNavItem = "sections" | "registrations" | "timetable" | "account" | "profile";
 
-const ITEMS: readonly { key: StudentNavItem; label: "account" | "browse" | "registrations" | "timetable"; href: string; icon: LucideIcon }[] = [
+const ITEMS: readonly { key: StudentNavItem; label: "account" | "browse" | "registrations" | "timetable" | "profile"; href: string; icon: LucideIcon }[] = [
   { key: "account", label: "account", href: "/account", icon: LayoutDashboard },
   { key: "sections", label: "browse", href: "/sections", icon: BookOpen },
   { key: "registrations", label: "registrations", href: "/registrations", icon: ClipboardList },
   { key: "timetable", label: "timetable", href: "/timetable", icon: CalendarDays },
+  { key: "profile", label: "profile", href: "/profile", icon: CircleUserRound },
 ];
 
 /** The student's menu. */

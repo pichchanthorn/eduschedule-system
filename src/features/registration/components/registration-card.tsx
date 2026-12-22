@@ -52,12 +52,13 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
       data-testid="registration-card"
       data-status={registration.status}
     >
-      {/* The same 16:9 poster as on the browse cards (the chosen poster, or the neutral design from the course code). */}
+      {/* The same poster as on the browse cards, cropped short so that the details are in view without scrolling. */}
       <CoursePoster
         posterUploadId={section.course.posterUploadId}
         posterKey={section.course.imageKey}
         courseCode={section.course.code}
         alt={localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
+        className="aspect-[5/2]"
       />
 
       <div className="relative flex flex-1 flex-col gap-4 p-5">

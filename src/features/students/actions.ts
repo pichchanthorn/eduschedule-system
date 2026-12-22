@@ -6,8 +6,8 @@ import { reactivateStudent, resetStudentPassword, suspendStudent, type PasswordR
 import { createDepartment, renameDepartment, setDepartmentActive, type DepartmentDto } from "./departments";
 import { attemptDelivery, retryEmailDelivery, type AttemptOutcome } from "./email-delivery";
 import { removeOwnPhoto, removeStudentPhoto } from "./photos";
-import { entityId, runAsAdmin, runAsSelf, type ActionResult } from "./run";
-import { createStudent, updateStudent, type CreatedStudent, type StudentProfileDto } from "./students";
+import { entityId, runAsAdmin, runAsSelf, runAsStudent, type ActionResult } from "./run";
+import { createStudent, updateOwnContact, updateStudent, type CreatedStudent, type StudentProfileDto } from "./students";
 
 // The server actions of student management. Each one is a thin shell: the session check and the typed reply come from
 // runAsAdmin, and everything that matters (authorization in the database, validation, the rules) is in the data functions.
@@ -115,4 +115,9 @@ export async function changeSectionAction(registrationId: unknown, input: unknow
     const moved = await adminChangeSection(actorId, registrationId, input);
     return { id: moved.id };
   });
+}
+
+/** A signed-in student saves their own phone number and address. */
+export async function updateOwnContactAction(input: unknown): Promise<ActionResult<{ phone: string | null; address: string | null }>> {
+  return runAsStudent("updateOwnContactAction", (studentId) => updateOwnContact(studentId, input));
 }

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Info } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -18,11 +19,21 @@ export default async function ChangePasswordPage({ params }: { params: Promise<{
   setRequestLocale(locale);
   const user = await requireUser({ allowPasswordChangePending: true });
   const t = await getTranslations("changePassword");
+  const tc = await getTranslations("common");
 
   return (
     <>
       <SiteHeader userName={user.name} />
       <main id="main" className="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
+        {!user.mustChangePassword ? (
+          <Link
+            href={user.role === "STUDENT" ? "/profile" : "/account"}
+            className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            {tc("myAccount")}
+          </Link>
+        ) : null}
         <Card>
           <CardHeader>
             <CardTitle>

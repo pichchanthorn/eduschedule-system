@@ -176,6 +176,7 @@ test("admin edits the profile: validation, saved values, and a department change
 
 test("the student sees their own profile, read-only, and nothing about anyone else", async ({ browser }) => {
   ({ context: studentContext, page: student } = await firstLogin(browser, dara));
+  await student.goto("/en/profile");
   const card = student.getByTestId("my-profile");
   await expect(card).toBeVisible();
   await expect(card).toContainText("Only an administrator can change this information.");
@@ -201,6 +202,37 @@ test("the student sees their own profile, read-only, and nothing about anyone el
   await student.goto("/en/account");
   const html = await student.content();
   for (const value of [OTHER.name, OTHER.email, other.code]) expect(html).not.toContain(value);
+  await student.goto("/en/profile");
+  const profileHtml = await student.content();
+  for (const value of [OTHER.name, OTHER.email, other.code]) expect(profileHtml).not.toContain(value);
+});
+
+test("a student changes their own phone number and address, and nothing else; a wrong phone number is refused", async () => {
+  await student.goto("/en/profile");
+  const form = student.getByTestId("contact-form");
+  const before = await userByEmail(DARA.email);
+
+  await form.getByLabel("Phone").fill("call me");
+  await student.getByTestId("contact-save").click();
+  await expect(form.locator("#contact-phone-error")).toBeVisible();
+
+  await form.getByLabel("Phone").fill("+855 11 222 333");
+  await form.getByLabel("Address").fill("Street 271, Phnom Penh");
+  await student.getByTestId("contact-save").click();
+  await expect(form.getByRole("status")).toHaveText("Your contact details were saved.");
+  await expect(student.getByTestId("my-profile")).toContainText("+855 11 222 333");
+  await expect(student.getByTestId("my-profile")).toContainText("Street 271, Phnom Penh");
+  expect((await userByEmail(DARA.email)).name).toBe(before.name);
+
+  // The administrator sees what the student saved.
+  await admin.goto(`/en/admin/students/${dara.id}?tab=personal`);
+  await expect(admin.getByRole("main")).toContainText("+855 11 222 333");
+
+  // Put back what the later tests expect.
+  await form.getByLabel("Phone").fill(PHONE);
+  await form.getByLabel("Address").fill(ADDRESS);
+  await student.getByTestId("contact-save").click();
+  await expect(form.getByRole("status")).toHaveText("Your contact details were saved.");
 });
 
 test("profile photo: a wrong file is refused, a picture can be previewed, saved, shown and removed", async ({ browser }) => {
@@ -251,7 +283,7 @@ test("profile photo: a wrong file is refused, a picture can be previewed, saved,
 
   // ...and to the student themself, but not to another student, and not to a signed-out visitor.
   expect((await student.request.get(`/api/students/${dara.id}/photo`)).status()).toBe(200);
-  await student.goto("/en/account");
+  await student.goto("/en/profile");
   await expect.poll(() => student.getByTestId("my-profile").locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
   const upload = await admin.request.post(`/api/admin/students/${other.id}/photo`, { headers: { "Content-Type": "image/png" }, data: await pngFixture(200) });
   expect(upload.status()).toBe(201); // the administrator API itself works
