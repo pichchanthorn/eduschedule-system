@@ -170,7 +170,8 @@
       "availableTitle": "Open for registration",
       "availableEmpty": "No sections are available to register in right now."
     },
-    "keptByAdministrators": "An administrator keeps your name and email address up to date."
+    "keptByAdministrators": "An administrator keeps your name and email address up to date.",
+    "instructorDescription": "Your photo and password. Your name and email address are kept by an administrator."
   },
   "changePassword": {
     "title": "Set a new password",
@@ -516,7 +517,8 @@
     "browse": "Browse sections",
     "registrations": "My registrations",
     "account": "Overview",
-    "timetable": "Timetable"
+    "timetable": "Timetable",
+    "profile": "Profile"
   },
   "browse": {
     "title": "Browse sections",
@@ -1271,7 +1273,7 @@
   },
   "studentProfile": {
     "title": "My profile",
-    "readOnly": "Only an administrator can change this information.",
+    "readOnly": "Only an administrator can change this information. Your photo and contact details are yours to change.",
     "name": "Full name",
     "email": "Email",
     "phone": "Phone",
@@ -1592,5 +1594,18 @@
     "errorDescription": "Nothing was changed. Try again, or go back to the sections list.",
     "notFoundTitle": "Section not found",
     "notFoundDescription": "There is no section with this address. It may have been mistyped."
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "Your photo, contact details and password.",
+    "contactTitle": "Contact details",
+    "contactDescription": "You can change these yourself.",
+    "phone": "Phone",
+    "address": "Address",
+    "save": "Save",
+    "saved": "Your contact details were saved.",
+    "securityTitle": "Password",
+    "securityDescription": "Change the password you sign in with.",
+    "changePassword": "Change password"
   }
 }

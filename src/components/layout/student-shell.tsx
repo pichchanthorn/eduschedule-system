@@ -32,6 +32,7 @@ export async function StudentShell({ current, userName, children }: StudentShell
     <PortalShell
       nav={<StudentNav current={current === "notifications" ? undefined : current} brand={<BrandLockup variant="sidebar" />} />}
       homeHref="/account"
+      profileHref="/profile"
       topBar={userName ? <NotificationBell unread={await unreadCount()} current={current === "notifications"} /> : null}
       userName={userName}
     >

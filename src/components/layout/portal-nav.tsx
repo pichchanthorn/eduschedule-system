@@ -23,7 +23,7 @@ interface PortalNavProps {
 
 /**
  * The menu of the student and the teaching pages, rendered ONCE and restyled by screen size (so there is one landmark and one set of
- * links in the page): a tab bar fixed to the bottom on phones, an icon rail on tablets, and a full sidebar
+ * links in the page): a glass tab bar floating above the bottom edge on phones, an icon rail on tablets, and a full sidebar
  * with the brand lockup on desktop (1024px and up; below that the lockup lives in the top bar, because the
  * icon rail is too narrow for both the university logo and the system name). `current` marks the page the person is on (`aria-current="page"`), so it is
  * announced to screen readers and not only shown with colour. On the icon rail the labels stay available
@@ -33,7 +33,7 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-10px_rgb(28_25_23/0.25)] md:sticky md:inset-auto md:top-0 md:h-dvh md:w-[4.75rem] md:shrink-0 md:self-start md:border-t-0 md:bg-transparent md:px-3 md:py-6 md:shadow-none lg:w-64 lg:px-4"
+      className="glass-bar fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] border px-1.5 md:sticky md:inset-auto md:top-2 md:my-2 md:ms-2 md:h-[calc(100dvh-1rem)] md:w-[4.75rem] md:shrink-0 md:self-start md:px-2.5 md:py-5 lg:w-60 lg:px-3"
       data-testid={testId}
     >
       {brand ? <div className="hidden min-w-0 lg:mb-8 lg:flex">{brand}</div> : null}
@@ -47,10 +47,10 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
                 title={text}
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-center text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm lg:justify-start lg:px-4 lg:text-start",
+                  "flex min-h-12 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm lg:justify-start lg:px-4 lg:text-start",
                   isCurrent
-                    ? "bg-accent font-semibold text-accent-foreground md:bg-card md:shadow-sm"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-white/80 hover:text-foreground",
                 )}
               >
                 <LinkPendingIcon>

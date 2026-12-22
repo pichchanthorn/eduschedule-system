@@ -232,6 +232,7 @@ test("an external learner is forced to choose a new password, and only the new o
   await page.getByLabel("Current (temporary) password").fill(ext1.temporaryPassword);
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page).toHaveURL(/\/en\/account$/);
+  await page.goto("/en/profile");
   await expect(page.getByTestId("account-kind")).toHaveText("External learner");
   await expect(page.getByTestId("my-student-id")).toHaveText(ext1.code);
   expect((await userByEmail(ext1.email)).must_change_password).toBe(false);

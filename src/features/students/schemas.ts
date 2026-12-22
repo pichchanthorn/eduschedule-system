@@ -92,6 +92,9 @@ export type CreateStudentInput = z.output<typeof createStudentSchema>;
 export type CreateStudentFormInput = z.input<typeof createStudentSchema>;
 
 /** Edit a student. The type never changes. A department change may carry a reason. */
+/** The only profile fields a student changes themself. */
+export const ownContactSchema = z.object({ phone, address: optionalText(ADDRESS_MAX) });
+
 export const updateStudentSchema = z.object({ ...profileFields, departmentReason: optionalText(REASON_TEXT_MAX) });
 export type UpdateStudentInput = z.output<typeof updateStudentSchema>;
 export type UpdateStudentFormInput = z.input<typeof updateStudentSchema>;

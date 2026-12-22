@@ -14,6 +14,7 @@ import { requireAdmin } from "./authorization";
 import { StudentError } from "./errors";
 import {
   createStudentSchema,
+  ownContactSchema,
   updateStudentSchema,
   type StudentListQuery,
 } from "./schemas";
@@ -232,6 +233,22 @@ export async function getStudentProfile(actorId: string, studentId: string): Pro
 }
 
 /** A student's own profile, read-only. Only the signed-in student's own row can be read. */
+/**
+ * A signed-in student changes their own phone number and address, and nothing else: there is no "whose" input and no other field is
+ * read from `input`. Like a change of one's own photo, it is not an administrator's action, so it is not in the activity history.
+ */
+export async function updateOwnContact(studentId: string, input: unknown): Promise<{ phone: string | null; address: string | null }> {
+  const parsed = ownContactSchema.safeParse(input);
+  if (!parsed.success) throw new StudentError("VALIDATION", { fieldErrors: fieldErrorsOf(parsed.error.issues) });
+  const data = parsed.data;
+  const { count } = await prisma.user.updateMany({
+    where: { id: studentId, role: "STUDENT", accountStatus: "ACTIVE", mustChangePassword: false },
+    data,
+  });
+  if (count !== 1) throw new StudentError("FORBIDDEN");
+  return data;
+}
+
 export async function getMyProfile(studentId: string): Promise<StudentProfileDto | null> {
   const row = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT" }, select: profileSelect });
   return row ? toProfileDto(row) : null;

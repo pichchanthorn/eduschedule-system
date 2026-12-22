@@ -96,14 +96,14 @@ export async function removeStudentPhoto(actorId: string, studentId: string): Pr
 }
 
 /**
- * Who may change their own photo: a student or an administrator whose account is active and who has replaced any temporary
+ * Who may change their own photo: a student, an instructor or an administrator whose account is active and who has replaced any temporary
  * password (the same bar as every other page). The account is read from the database, never taken from the request.
  */
 async function requireSelf(userId: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, accountStatus: true, mustChangePassword: true } });
   if (!user) throw new StudentError("NOT_FOUND");
   if (user.accountStatus !== "ACTIVE" || user.mustChangePassword) throw new StudentError("FORBIDDEN");
-  if (user.role !== "STUDENT" && user.role !== "ADMIN") throw new StudentError("FORBIDDEN");
+  if (user.role !== "STUDENT" && user.role !== "INSTRUCTOR" && user.role !== "ADMIN") throw new StudentError("FORBIDDEN");
 }
 
 /**
@@ -123,7 +123,7 @@ export async function removeOwnPhoto(userId: string): Promise<void> {
 }
 
 /**
- * The picture for a viewer. Everyone may see their own photo (a student's or an administrator's); an administrator may also see
+ * The picture for a viewer. Everyone may see their own photo; an administrator may also see
  * any student's. Returns null when there is nothing this viewer may see (no photo, someone else's).
  */
 export async function readUserPhoto(viewerId: string, ownerId: string): Promise<Uint8Array | null> {

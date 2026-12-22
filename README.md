@@ -30,8 +30,9 @@ production-ready.
 - Three roles: **administrator**, **student** (a BBU student or an external learner) and **instructor**. An account has one role. All administrators have the same permissions. Every
   administrator page, action and export re-checks the role in the database; the redirect for signed-out visitors is only a first layer.
 - **Instructors who have an account** land on **My teaching** (`/teaching`): their weekly timetable, their sections and, for each section, the
-  students registered in it now (name, student ID and department; no contact details and no photos). They see only **published** sections that
-  have them as the instructor; anyone else's section is a 404. The pages are read-only and open nothing that belongs to administrators or
+  students registered in it now (name, student ID and department; no contact details and no photos). From **My account** they manage their own
+  profile photo and password. They see only **published** sections that
+  have them as the instructor; anyone else's section is a 404. The class pages are read-only and open nothing that belongs to administrators or
   students. The rules are in `src/features/teaching/teaching.ts`.
 - **Admin course catalog** (administrators only; start at `/admin`, see [First sign-in as the administrator](#first-sign-in-as-the-administrator)).
   Each list has create and edit pages. Nothing can be deleted.
@@ -57,7 +58,7 @@ production-ready.
     filtered by term.
 - **Student management** (administrators only): a student directory with search, filters and paging, student profiles, department management,
   registration management (add, cancel, change section), a **roster** for every section (see "Student registration" below), a system-generated, unchangeable **student ID** for every student (`EDU-BBU-YYYY-NNNNNN` or `EDU-EXT-YYYY-NNNNNN`) with an optional separate University ID, password reset, suspend and reactivate (with a bilingual email that retries and
-  is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center. Students and administrators manage their own **profile photo** from **My account** (upload with a preview, change, remove; JPG, PNG or WebP up to 4 MB, no approval needed), and the photo shows in the top bar and wherever the person is listed.
+  is never shown as sent unless it was), an activity log with CSV export, announcements, and a student Notification Center. Students, instructors and administrators manage their own **profile photo** (students from **Profile**, the others from **My account**) (upload with a preview, change, remove; JPG, PNG or WebP up to 4 MB, no approval needed), and the photo shows in the top bar and wherever the person is listed.
   See [docs/student-management.md](docs/student-management.md) for how it works, the settings it needs (email,
   scheduler), backups and deployment notes.
 - **Student registration** (students; administrators can act for them):
@@ -400,7 +401,7 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
     courses, terms, classrooms, instructors and sections are not paginated or searchable (the student directory, the activity log, announcements and reports are).
 11. **Rooms and instructor names typed before the lists existed stay as text** and are not checked for double booking until an administrator
     picks the classroom or the instructor in the section form. **An instructor's account shows classes only**: they cannot
-    change anything, export a class list, have a profile photo or receive notifications. Creating, resetting and turning off their accounts is not logged.
+    change anything about a class, export a class list or receive notifications. Creating, resetting and turning off their accounts is not logged.
 12. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
     Student browsing has a term filter only.
 13. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs

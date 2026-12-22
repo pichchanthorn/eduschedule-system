@@ -66,6 +66,7 @@ test("an external learner can sign up, is NOT a BBU student, and cannot reach ad
   await panel.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/en\/account$/);
+  await page.goto("/en/profile");
   await expect(page.getByTestId("account-kind")).toHaveText("External learner");
   await expect(page.getByTestId("bbu-status")).toHaveText("Not a BBU student account");
   await expect(page.getByTestId("discount-eligibility")).toContainText("Not eligible");
@@ -88,6 +89,7 @@ test("a BBU-looking email at external sign-up still gets no BBU status or discou
   await panel.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/en\/account$/);
+  await page.goto("/en/profile");
   await expect(page.getByTestId("account-kind")).toHaveText("External learner");
   await expect(page.getByTestId("discount-eligibility")).toContainText("Not eligible");
   await signOut(page);
@@ -187,6 +189,7 @@ test("the BBU student must change the temporary password, then is verified and e
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page).toHaveURL(/\/en\/account$/);
 
+  await page.goto("/en/profile");
   await expect(page.getByTestId("account-kind")).toHaveText("BBU student");
   await expect(page.getByTestId("bbu-status")).toContainText("Verified by an administrator");
   await expect(page.getByTestId("discount-eligibility")).toContainText("Eligible");

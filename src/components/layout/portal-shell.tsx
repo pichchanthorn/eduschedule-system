@@ -14,17 +14,19 @@ interface PortalShellProps {
   homeHref: string;
   /** Shown in the top bar before the avatar (the students' bell). */
   topBar?: ReactNode;
+  /** Where the photo in the top bar leads. */
+  profileHref?: string;
   /** The signed-in person's name. Omitted by loading screens, which do not know it yet (the avatar and Sign out are then left out). */
   userName?: string | undefined;
   children: ReactNode;
 }
 
 /**
- * The frame of every page that is not an administrator's (student-shell.tsx and teaching-shell.tsx fill it in): the grey
- * page, the menu (sidebar, icon rail or bottom tab bar), a top bar with the language switcher, the person's photo (or
+ * The frame of every page that is not an administrator's (student-shell.tsx and teaching-shell.tsx fill it in): the softly
+ * coloured page, the menu (sidebar, icon rail or bottom tab bar), a top bar with the language switcher, the person's photo (or
  * initials) and Sign out, and the <main> landmark. It only draws the frame; sign-in checks stay in each page.
  */
-export async function PortalShell({ nav, homeHref, topBar, userName, children }: PortalShellProps) {
+export async function PortalShell({ nav, homeHref, profileHref = "/account", topBar, userName, children }: PortalShellProps) {
   const t = await getTranslations("common");
 
   // The signed-in user, read fresh (and once per request), so a photo changed a moment ago shows here at once. A failure here must
@@ -44,11 +46,10 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
         {/* The brand sits in the sidebar from 1024px up; below that it moves to the top bar (see the header). */}
         {nav}
 
-        {/* From 768px the page is one white sheet on the grey background, beside the menu. */}
-        <div className="flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:rounded-3xl md:border md:border-border md:bg-card">
+        <div className="flex min-w-0 flex-1 flex-col">
           {/* One row at every width: the brand lockup (below 1024px; from there the sidebar carries it), the language
-              switcher, then the avatar and Sign out. Not sticky on a phone: the tab bar already keeps the menu in reach. */}
-          <header className="flex items-center gap-1 border-b border-border bg-card px-3 py-3 min-[390px]:gap-1.5 min-[390px]:px-4 sm:gap-3 md:rounded-t-3xl md:px-6 lg:px-8">
+              switcher, then the avatar and Sign out. It stays at the top, as a pane of glass the page scrolls under. */}
+          <header className="glass-bar sticky top-0 z-30 flex items-center gap-1 border-b px-3 py-3 min-[390px]:gap-1.5 min-[390px]:px-4 sm:gap-3 md:top-2 md:mx-3 md:mt-2 md:rounded-full md:border md:px-5">
             <div className="min-w-0 flex-1 lg:hidden">
               <BrandLockup variant="bar" href={homeHref} />
             </div>
@@ -61,7 +62,7 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
               <div className="flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 sm:gap-3 [&_button]:h-11 [&_button]:min-w-11 md:[&_button]:h-10">
                 {topBar}
                 <Link
-                  href="/account"
+                  href={profileHref}
                   title={t("myAccount")}
                   aria-label={t("myAccount")}
                   className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -79,7 +80,7 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
             ) : null}
           </header>
 
-          <main id="main" className="min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:pt-6 md:pb-12 lg:px-8">
+          <main id="main" className="min-w-0 flex-1 px-4 pb-32 pt-5 sm:px-6 md:pt-7 md:pb-12 lg:px-8">
             <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
           </main>
         </div>
