@@ -4,6 +4,9 @@ import { StudentPageHeader, StudentShell } from "@/components/layout/student-she
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAccountKind } from "@/domain/account";
+import { SchoolEmailCard } from "@/features/bbu-email/components/school-email-card";
+import { schoolEmailFeature } from "@/features/bbu-email/settings";
+import { getSchoolEmailState } from "@/features/bbu-email/verification";
 import { AccountFacts } from "@/features/students/components/account-facts";
 import { ContactForm } from "@/features/students/components/contact-form";
 import { MyProfileCard } from "@/features/students/components/my-profile-card";
@@ -29,6 +32,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const t = await getTranslations("profile");
   const ta = await getTranslations("account");
   const profile = await getMyProfile(user.id);
+  // Null while the feature is off, and then nothing on the page mentions it.
+  const feature = schoolEmailFeature();
+  const schoolEmail = await getSchoolEmailState(user);
 
   return (
     <StudentShell current="profile" userName={user.name}>
@@ -36,6 +42,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
         <p className="flex flex-wrap items-center gap-2 pt-1 font-medium [overflow-wrap:anywhere]">
           {user.name}
           <Badge variant="info">{ta(`kind.${getAccountKind(user)}`)}</Badge>
+          {schoolEmail?.verified ? <Badge variant="success">{t("schoolEmailBadge")}</Badge> : null}
         </p>
       </StudentPageHeader>
 
@@ -55,6 +62,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
               </CardContent>
             </Card>
           ) : null}
+          {feature.on && schoolEmail ? <SchoolEmailCard state={schoolEmail} domains={feature.domains} /> : null}
           <SecurityCard />
         </div>
         <div className="min-w-0 space-y-6">
@@ -69,7 +77,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <AccountFacts user={user} />
+              <AccountFacts user={user} schoolEmail={schoolEmail && { verifiedAt: schoolEmail.verified?.at ?? null }} />
             </CardContent>
           </Card>
         </div>

@@ -7,6 +7,9 @@ EduSchedule sends **two security emails**, both to the student, both in Khmer an
 | **Account suspended** | An administrator suspends the account | Name, EduSchedule student ID, status "Suspended", the reason, date and time (Cambodia time), whom to contact |
 | **Password reset** | An administrator resets the password | That the password was reset, that all devices were signed out, to use the temporary password the administrator gives **in person**, and whom to contact if it was not expected |
 
+A third email exists only while [school email verification](student-management.md#verifying-a-bbu-student-by-school-email) is on: the
+6-digit code. It is sent once, at once, and is never stored, queued, retried or listed in the email records.
+
 Nothing else is emailed: the Notification Center stays in-app only, and there is no marketing or other mail.
 
 **The password-reset email never contains the new password, a link or a token.** The temporary password is shown once to the administrator and is never stored, so it cannot be sent. Nothing in an email, an email record, an activity record, a notification or a log holds a password, a hash, a token or the API key.

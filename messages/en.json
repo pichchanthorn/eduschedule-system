@@ -96,7 +96,16 @@
     "INSTRUCTOR_CONFLICT": "{instructor} already teaches {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another instructor or another time.",
     "INSTRUCTOR_HAS_ACCOUNT": "This instructor already has an account.",
     "INSTRUCTOR_EMAIL_REQUIRED": "Add an email address first. The instructor signs in with it.",
-    "ACCOUNT_EMAIL_TAKEN": "Another account already signs in with this email address. Use a different address."
+    "ACCOUNT_EMAIL_TAKEN": "Another account already signs in with this email address. Use a different address.",
+    "BBU_EMAIL_OFF": "School email verification is not available right now.",
+    "BBU_EMAIL_NOT_SCHOOL": "This is not a BBU school email address.",
+    "BBU_EMAIL_ALREADY_VERIFIED": "Your school email is already verified. Reload the page to see it.",
+    "BBU_EMAIL_USED": "This school email already verified another account.",
+    "BBU_EMAIL_WAIT": "Please wait a minute before asking for another code.",
+    "BBU_EMAIL_LIMIT": "Too many codes were requested. Please try again in an hour.",
+    "BBU_EMAIL_NOT_SENT": "The code could not be sent. Please try again in a minute.",
+    "BBU_CODE_WRONG": "This code is not correct. Check the email and try again.",
+    "BBU_CODE_EXPIRED": "This code no longer works. Ask for a new one."
   },
   "validation": {
     "required": "This field is required.",
@@ -126,7 +135,8 @@
     "meetingOverlap": "This meeting overlaps another meeting of the same section.",
     "tooManyMeetings": "A section can have at most 14 meetings a week.",
     "classroomInactive": "This classroom is inactive and cannot be chosen.",
-    "instructorInactive": "This instructor is inactive and cannot be chosen."
+    "instructorInactive": "This instructor is inactive and cannot be chosen.",
+    "invalidVerificationCode": "Enter the 6 digits from the email."
   },
   "account": {
     "title": "My account",
@@ -171,7 +181,9 @@
       "availableEmpty": "No sections are available to register in right now."
     },
     "keptByAdministrators": "An administrator keeps your name and email address up to date.",
-    "instructorDescription": "Your photo and password. Your name and email address are kept by an administrator."
+    "instructorDescription": "Your photo and password. Your name and email address are kept by an administrator.",
+    "verifiedBySchoolEmail": "Verified by school email on {date}",
+    "discountNoteSchoolEmail": "Eligibility depends on verification: by an administrator, or by a code sent to your BBU school email."
   },
   "changePassword": {
     "title": "Set a new password",
@@ -854,7 +866,8 @@
       "suspensionReason": "Suspension reason",
       "suspensionNote": "Suspension note",
       "lastReactivation": "Last reactivation",
-      "noActivity": "No activity has been recorded for this student."
+      "noActivity": "No activity has been recorded for this student.",
+      "schoolEmailVerified": "BBU school email verified"
     },
     "email": {
       "title": "Emails to this student",
@@ -1614,6 +1627,21 @@
     "saved": "Your contact details were saved.",
     "securityTitle": "Password",
     "securityDescription": "Change the password you sign in with.",
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "schoolEmailBadge": "BBU student, verified"
+  },
+  "schoolEmail": {
+    "title": "Are you a BBU student?",
+    "description": "Verify it with your BBU school email. We send a code to that address.",
+    "email": "BBU school email",
+    "emailHint": "An address that ends in {domains}",
+    "send": "Send code",
+    "sent": "The code was sent. If you do not see it, look in the spam folder.",
+    "codeSentTo": "Enter the 6-digit code we sent to {email}. It works for {minutes} minutes.",
+    "code": "Verification code",
+    "confirm": "Verify",
+    "sendAgain": "Send a new code",
+    "otherAddress": "Use another address",
+    "verified": "You are verified as a BBU student with {email}."
   }
 }
