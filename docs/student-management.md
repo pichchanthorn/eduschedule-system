@@ -99,7 +99,7 @@ Searches match text literally and ignore letter case. The student directory and 
 - One email provider (Resend) is supported; others can be added behind `src/server/email/provider.ts`.
 - Announcements have one title and text (not separate Khmer and English versions): the text is shown as written.
 - Audience is decided once, when an announcement is published, and is then fixed.
-- There is no crop or rotate tool: a photo is centred and cut to a square. Uploads are not rate-limited beyond the 4 MB and 25-megapixel limits.
+- There is no crop or rotate tool: a photo is cut to a square, from the top when it is tall (so a portrait keeps the head) and from the middle when it is wide. Uploads are not rate-limited beyond the 4 MB and 25-megapixel limits.
 - Passwords are reset by an administrator only; there is no self-service "forgotten password".
 - The section roster is a read-only page without paging or export, and lists one section at a time. There is no page that compares enrollment across sections (the Reports page does that) and no student picker for adding a student from a section.
 

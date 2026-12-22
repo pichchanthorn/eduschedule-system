@@ -18,7 +18,8 @@ const ALLOWED = new Set(["jpeg", "png", "webp"]);
 
 /**
  * Checks the picture from its real bytes (never from the name or the claimed type) and converts it to a 512 x 512
- * WebP: JPEG, PNG or WebP only, not animated, up to the size limit, no more than 25 megapixels. The conversion drops
+ * WebP: JPEG, PNG or WebP only, not animated, up to the size limit, no more than 25 megapixels. A tall picture is cut
+ * from its top, so a portrait keeps the whole head (the upload preview crops the same way). The conversion drops
  * all metadata (including location data) and the original is never kept.
  */
 export async function processPhoto(bytes: Uint8Array): Promise<Buffer> {
@@ -29,7 +30,7 @@ export async function processPhoto(bytes: Uint8Array): Promise<Buffer> {
     const meta = await image.metadata();
     if (!meta.format || !ALLOWED.has(meta.format)) throw new StudentError("VALIDATION", { fieldErrors: { photo: "photoUnsupported" } });
     if ((meta.pages ?? 1) > 1) throw new StudentError("VALIDATION", { fieldErrors: { photo: "photoUnsupported" } });
-    return await image.rotate().resize(512, 512, { fit: "cover", position: "centre" }).webp({ quality: 85 }).toBuffer();
+    return await image.rotate().resize(512, 512, { fit: "cover", position: "top" }).webp({ quality: 85 }).toBuffer();
   } catch (error) {
     if (error instanceof StudentError) throw error;
     throw new StudentError("VALIDATION", { fieldErrors: { photo: "photoUnreadable" } });
