@@ -10,7 +10,7 @@
     "signedInAs": "Signed in as {name}",
     "loading": "Loading…",
     "retry": "Try again",
-    "bbuLogoAlt": "Build Bright University logo",
+    "universityName": "Build Bright University",
     "myAccount": "My account"
   },
   "notFound": {
@@ -270,6 +270,7 @@
       "classrooms": "Classrooms",
       "instructors": "Instructors"
     },
+    "more": "More",
     "account": "My account"
   },
   "catalog": {

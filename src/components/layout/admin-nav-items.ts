@@ -53,6 +53,9 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   },
 ];
 
+/** The pages with their own place in the phone's tab bar. All the others are under its "More" button. */
+export const ADMIN_TAB_KEYS: readonly AdminNavKey[] = ["dashboard", "sections", "students", "reports"];
+
 /** Where each section of the admin area lives. "Students" owns everything under /admin/students. */
 const AREAS: readonly { key: AdminNavKey; prefix: string }[] = [
   { key: "reports", prefix: "/admin/reports" },

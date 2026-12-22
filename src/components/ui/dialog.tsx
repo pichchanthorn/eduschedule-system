@@ -16,6 +16,8 @@ interface DialogProps {
   dismissible?: boolean;
   /** Wider content, such as a table. */
   wide?: boolean;
+  /** Drawn as a sheet along the bottom edge of the screen, for a menu on a phone. */
+  sheet?: boolean;
   children: ReactNode;
 }
 
@@ -24,7 +26,7 @@ interface DialogProps {
  * the button that opened it, Escape closes it, and everything behind it is inert, with no extra dependency. The content is
  * only rendered while it is open, so a form inside always starts fresh.
  */
-export function Dialog({ open, onClose, title, description, closeLabel, dismissible = true, wide = false, children }: DialogProps) {
+export function Dialog({ open, onClose, title, description, closeLabel, dismissible = true, wide = false, sheet = false, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -51,8 +53,9 @@ export function Dialog({ open, onClose, title, description, closeLabel, dismissi
         if (dismissible && event.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/50",
-        wide ? "max-w-3xl" : "max-w-lg",
+        "max-h-[90dvh] overflow-y-auto rounded-3xl border bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/50",
+        sheet ? "mx-0 mt-auto mb-0 w-full max-w-none rounded-b-none pb-[env(safe-area-inset-bottom)]" : "m-auto w-[calc(100%-2rem)]",
+        sheet ? null : wide ? "max-w-3xl" : "max-w-lg",
       )}
     >
       {open ? (

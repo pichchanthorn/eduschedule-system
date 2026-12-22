@@ -53,7 +53,7 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
               so it is neither focusable nor read out). That is what lets the keyboard order match the drawing order in both:
               phone: lockup, Sign out, language (row 2); tablet and desktop: lockup, language, Sign out. */}
           <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:flex-nowrap md:rounded-t-3xl md:px-6 lg:px-8">
-            <div className="min-w-0 lg:hidden">
+            <div className="min-w-0 flex-1 md:flex-none lg:hidden">
               <BrandLockup variant="bar" href={homeHref} />
             </div>
 
