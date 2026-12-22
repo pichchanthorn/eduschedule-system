@@ -413,6 +413,8 @@ test("a published section with no schedule gets its first one only if no registe
   await expect(admin.getByText(msg("en", "schedule.lockedNotice"))).toBeVisible();
   await expect(admin.getByTestId("meeting-0-locked")).toContainText("Tuesday");
   await expect(admin.getByTestId("meeting-add")).toHaveCount(0);
+  // The saved value arrives with hydration; typing before that would land beside it.
+  await expect(admin.getByLabel("Room", { exact: true })).toHaveValue("12");
   await admin.getByLabel("Room", { exact: true }).fill("14");
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin).toHaveURL(/\/en\/admin\/sections$/);
