@@ -37,19 +37,18 @@ export async function AdminShell({ userName, children }: { userName: string; chi
 
         {/* From 768px the page is one white sheet on the grey background, beside the menu (as in PortalShell). */}
         <div className="flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:rounded-3xl md:border md:border-border md:bg-card">
-          {/* Phone: two rows (brand and account, then the language switcher). From 768px: one slim row. The language
-              switcher is rendered twice and CSS shows one, so the keyboard order matches the drawing order in both. */}
-          <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-2.5 md:flex-nowrap md:rounded-t-3xl md:px-6 lg:px-8">
-            <div className="min-w-0 flex-1 md:flex-none lg:hidden">
+          {/* One row at every width, as in PortalShell. */}
+          <header className="flex items-center gap-1.5 border-b border-border bg-card px-4 py-2.5 sm:gap-3 md:rounded-t-3xl md:px-6 lg:px-8">
+            <div className="min-w-0 flex-1 lg:hidden">
               <BrandLockup variant="bar" href="/admin" />
             </div>
             <p className="hidden text-sm font-medium text-muted-foreground lg:block">{tn("area")}</p>
 
-            <div className="hidden md:ms-auto md:flex">
+            <div className="ms-auto flex">
               <LanguageSwitcher />
             </div>
 
-            <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3 md:ms-0">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               <Link
                 href="/account"
                 title={tn("account")}
@@ -68,10 +67,6 @@ export async function AdminShell({ userName, children }: { userName: string; chi
               <div className="md:hidden [&_button]:h-11 [&_button]:min-w-11">
                 <SignOutButton />
               </div>
-            </div>
-
-            <div className="flex w-full justify-end md:hidden">
-              <LanguageSwitcher />
             </div>
           </header>
 
