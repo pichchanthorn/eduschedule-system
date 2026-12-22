@@ -6,13 +6,14 @@ import { cn } from "@/lib/utils";
 import type { TimetableEntry } from "../timetable";
 
 /**
- * One week of a student's timetable, Monday to Sunday. The same list adapts to the screen:
+ * One week of a timetable, Monday to Sunday. The same list adapts to the screen:
  *  - phone: one day under another, each with its classes (a day with none says so);
  *  - tablet: seven columns in a box that scrolls sideways, so the cards keep a readable width;
  *  - desktop (wide enough): seven columns side by side.
  * Within a day the classes are in time order. A class is a plain card: time, course, section, place and instructor.
+ * `sectionPath` is the page that a class links to (its id is added).
  */
-export function TimetableWeek({ dates, entries, today }: { dates: string[]; entries: TimetableEntry[]; today: string }) {
+export function TimetableWeek({ dates, entries, today, sectionPath }: { dates: string[]; entries: TimetableEntry[]; today: string; sectionPath: string }) {
   const t = useTranslations("timetable");
   const tsc = useTranslations("schedule");
   const locale = useLocale();
@@ -52,7 +53,7 @@ export function TimetableWeek({ dates, entries, today }: { dates: string[]; entr
                     const place = [entry.building ? tsc("buildingValue", { building: entry.building }) : null, entry.room ? tsc("roomValue", { room: entry.room }) : null].filter(Boolean).join(", ");
                     return (
                       <li
-                        key={`${entry.registrationId}-${entry.startTime}`}
+                        key={`${entry.sectionId}-${entry.startTime}`}
                         className="rounded-lg border-s-4 border-primary bg-accent/50 p-2.5 text-sm"
                         data-testid="timetable-entry"
                         data-course={entry.course.code}
@@ -63,7 +64,7 @@ export function TimetableWeek({ dates, entries, today }: { dates: string[]; entr
                           {tsc("timeRange", { start: entry.startTime, end: entry.endTime })}
                         </p>
                         <p className="[overflow-wrap:anywhere]">
-                          <Link href={`/sections/${encodeURIComponent(entry.sectionId)}`} className="font-medium underline-offset-2 hover:underline">
+                          <Link href={`${sectionPath}/${encodeURIComponent(entry.sectionId)}`} className="font-medium underline-offset-2 hover:underline">
                             {entry.course.code}
                           </Link>{" "}
                           <span className="text-muted-foreground">{localizedTitle(entry.course.titleEn, entry.course.titleKm, locale)}</span>

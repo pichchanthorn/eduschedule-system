@@ -17,7 +17,7 @@ const used = [
   ...["choose", "change", "upload", "uploading", "cancel", "remove", "removing", "previewAlt", "rules", "unsupported", "tooLarge", "unreadable", "saved", "removed"].map((k) => `students.photo.${k}`),
   "account.photoTitle",
   "account.photoDescription",
-  "studentNav.myAccount",
+  "common.myAccount",
 ];
 
 describe("Profile photo messages", () => {

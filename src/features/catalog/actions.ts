@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/server/session";
 import { createClassroom, updateClassroom, type ClassroomDto } from "./classrooms";
 import { createCourse, updateCourse, type CourseDto } from "./courses";
 import { CatalogError, type CatalogActionResult } from "./errors";
+import { createInstructorAccount, resetInstructorPassword, setInstructorSignIn, type TemporaryPasswordDto } from "./instructor-accounts";
 import { createInstructor, updateInstructor, type InstructorDto } from "./instructors";
 import { deletePosterUpload } from "./poster-upload/posters";
 import { cancelSection, createSection, publishSection, updateSection, type SectionDto } from "./sections";
@@ -102,10 +103,30 @@ export async function createInstructorAction(input: unknown): Promise<CatalogAct
 
 /** Admin-only: update an instructor, or make them active or inactive. */
 export async function updateInstructorAction(id: unknown, input: unknown): Promise<CatalogActionResult<InstructorDto>> {
-  return runAsAdmin("updateInstructorAction", (actorId) => {
-    // Checked after sign-in, so an anonymous caller always learns "UNAUTHENTICATED" and nothing else.
-    if (typeof id !== "string" || id === "") throw new CatalogError("NOT_FOUND");
-    return updateInstructor(actorId, id, input);
+  return runAsAdmin("updateInstructorAction", (actorId) => updateInstructor(actorId, instructorId(id), input));
+}
+
+/** An instructor id from the client is untrusted. Checked after sign-in, so an anonymous caller learns "UNAUTHENTICATED" and nothing else. */
+function instructorId(id: unknown): string {
+  if (typeof id !== "string" || id === "") throw new CatalogError("NOT_FOUND");
+  return id;
+}
+
+/** Admin-only: give an instructor an account. The reply holds the temporary password, this once. */
+export async function createInstructorAccountAction(id: unknown): Promise<CatalogActionResult<TemporaryPasswordDto>> {
+  return runAsAdmin("createInstructorAccountAction", (actorId) => createInstructorAccount(actorId, instructorId(id)));
+}
+
+/** Admin-only: replace an instructor's password with a temporary one. The reply holds it, this once. */
+export async function resetInstructorPasswordAction(id: unknown): Promise<CatalogActionResult<TemporaryPasswordDto>> {
+  return runAsAdmin("resetInstructorPasswordAction", (actorId) => resetInstructorPassword(actorId, instructorId(id)));
+}
+
+/** Admin-only: turn an instructor's sign-in on (true) or off. */
+export async function setInstructorSignInAction(id: unknown, allowed: unknown): Promise<CatalogActionResult<null>> {
+  return runAsAdmin("setInstructorSignInAction", async (actorId) => {
+    await setInstructorSignIn(actorId, instructorId(id), allowed === true);
+    return null;
   });
 }
 

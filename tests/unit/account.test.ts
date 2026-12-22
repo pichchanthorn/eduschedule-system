@@ -45,6 +45,7 @@ describe("isBbuDiscountEligible", () => {
 describe("getAccountKind", () => {
   it("classifies accounts", () => {
     expect(getAccountKind({ role: "ADMIN", studentType: null })).toBe("ADMIN");
+    expect(getAccountKind({ role: "INSTRUCTOR", studentType: null })).toBe("INSTRUCTOR");
     expect(getAccountKind({ role: "STUDENT", studentType: "BBU" })).toBe("BBU_STUDENT");
     expect(getAccountKind({ role: "STUDENT", studentType: "EXTERNAL" })).toBe("EXTERNAL_LEARNER");
   });

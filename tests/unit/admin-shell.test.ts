@@ -101,6 +101,11 @@ describe("where a signed-in user lands", () => {
     expect(homePathFor({ role: "STUDENT", mustChangePassword: false })).toBe("/account");
   });
 
+  it("an instructor lands on the classes they teach", () => {
+    expect(homePathFor({ role: "INSTRUCTOR", mustChangePassword: false })).toBe("/teaching");
+    expect(homePathFor({ role: "INSTRUCTOR", mustChangePassword: true })).toBe("/change-password");
+  });
+
   it("a temporary password always comes first, for an administrator and a student alike", () => {
     expect(homePathFor({ role: "ADMIN", mustChangePassword: true })).toBe("/change-password");
     expect(homePathFor({ role: "STUDENT", mustChangePassword: true })).toBe("/change-password");

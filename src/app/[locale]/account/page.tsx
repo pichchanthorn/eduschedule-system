@@ -12,7 +12,9 @@ import {
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
 import { AdminShell } from "@/components/layout/admin-shell";
+import { PortalPageHeader } from "@/components/layout/portal-shell";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
+import { TeachingShell } from "@/components/layout/teaching-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -309,6 +311,29 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   if (user.role === "STUDENT") return <StudentOverview user={user} locale={locale} />;
 
   const t = await getTranslations("account");
+  if (user.role === "INSTRUCTOR") {
+    // Read-only: an administrator keeps an instructor's name and email address.
+    return (
+      <TeachingShell current="account" userName={user.name}>
+        <PortalPageHeader title={t("title")} description={t("keptByAdministrators")} />
+        <Card className="student-card max-w-xl rounded-2xl border-border/60">
+          <CardContent>
+            <dl className="space-y-4">
+              <Fact label={t("accountType")} testId="account-kind">
+                {t(`kind.${user.role}`)}
+              </Fact>
+              <Fact label={t("name")} testId="account-name" className="[overflow-wrap:anywhere]">
+                {user.name}
+              </Fact>
+              <Fact label={t("email")} testId="account-email" className="[overflow-wrap:anywhere]">
+                {user.email}
+              </Fact>
+            </dl>
+          </CardContent>
+        </Card>
+      </TeachingShell>
+    );
+  }
 
   // The same frame as the other admin pages, so moving to My account does not change the look.
   return (

@@ -26,8 +26,12 @@ production-ready.
 - Login page with two paths: **Sign in** (BBU-provisioned accounts and returning external learners) and **New external learner** (sign up with name, email, password).
 - BBU students **cannot self-register**. An admin provisions them at `/admin/students/new`; they receive a one-time temporary password and must change it at first sign-in.
 - Only admin-verified BBU student accounts are eligible for the BBU student discount (`isBbuDiscountEligible` in `src/domain/account.ts`). The email address, including a BBU-looking domain, is never used. No discount is calculated.
-- Two roles: **administrator** and **student** (a BBU student or an external learner). All administrators have the same permissions. Every
+- Three roles: **administrator**, **student** (a BBU student or an external learner) and **instructor**. An account has one role. All administrators have the same permissions. Every
   administrator page, action and export re-checks the role in the database; the redirect for signed-out visitors is only a first layer.
+- **Instructors who have an account** land on **My teaching** (`/teaching`): their weekly timetable, their sections and, for each section, the
+  students registered in it now (name, student ID and department; no contact details and no photos). They see only **published** sections that
+  have them as the instructor; anyone else's section is a 404. The pages are read-only and open nothing that belongs to administrators or
+  students. The rules are in `src/features/teaching/teaching.ts`.
 - **Admin course catalog** (administrators only; start at `/admin`, see [First sign-in as the administrator](#first-sign-in-as-the-administrator)).
   Each list has create and edit pages. Nothing can be deleted.
   - **Courses** (`/admin/courses`): code, English title, optional Khmer title, description and credits (a whole number, 1 or more), and an
@@ -38,9 +42,10 @@ production-ready.
   - **Classrooms** (`/admin/classrooms`): a room name or number, an optional building and an optional number of seats (for information only: it
     does not limit a section's capacity). The same name cannot be used twice in one building. A classroom that is no longer used is made
     **inactive**: classes that have it keep it, and no other class can choose it.
-  - **Instructors** (`/admin/instructors`): a name as students should see it, and an optional email address that only administrators see. An
-    instructor is an entry in a list, not an account: nobody signs in with it. The same name can be used twice only when the email addresses
-    differ. An instructor who no longer teaches is made **inactive**: sections that have them keep them, and no other section can choose them.
+  - **Instructors** (`/admin/instructors`): a name as students should see it, and an optional email address that students do not see. The
+    same name can be used twice only when the email addresses differ. An instructor who no longer teaches is made **inactive**: sections that
+    have them keep them, and no other section can choose them. An instructor with an email address can be given an **account** on the same
+    page: a one-time temporary password, a reset, and sign-in turned off (every device is signed out) or on again.
   - **Sections** (`/admin/sections`): a course offered in a term, with a section code, a capacity (1 or more), an optional instructor (from
     the list, or a name typed by hand) and optional weekly meetings (see the "Schedules, conflicts and the timetable" item below).
     A section starts as a **draft** and can be **published** or **cancelled**; a published section can still be **cancelled**. Cancelled is final,
@@ -195,7 +200,7 @@ Open the app at exactly **<http://localhost:3000>**. That address has to match `
 2. Start the app and open <http://localhost:3000>. It opens in Khmer; use the language buttons in the header (ខ្មែរ / English) or open `/en` for English.
 3. On the **Sign in** tab, enter the administrator's email and the password.
 4. If the password was generated, the app takes you straight to **Set a new password**. Enter the temporary password as the current password,
-   choose a new password of at least 12 characters, confirm it and save. You land on the **Administration** dashboard (administrators always do after signing in; students land on **My account**).
+   choose a new password of at least 12 characters, confirm it and save. You land on the **Administration** dashboard (administrators always do after signing in; students land on **My account** and instructors on **My teaching**).
 5. The dashboard shows counts of students, courses, published sections, active registrations, seats and terms, a link to **Reports**, quick actions for
    adding a student, course, term or section, and the most recent sections. The menu on the left leads to Dashboard, Reports, Courses, Terms,
    Classrooms, Sections, Students, Instructors, Departments, Announcements and Activity; **My account** is at the foot of the menu.
@@ -394,7 +399,8 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
 10. **Courses, terms, classrooms, instructors and sections cannot be deleted** (cancel a section, make a classroom or an instructor inactive), and a course cannot be archived or retired. The admin lists for
     courses, terms, classrooms, instructors and sections are not paginated or searchable (the student directory, the activity log, announcements and reports are).
 11. **Rooms and instructor names typed before the lists existed stay as text** and are not checked for double booking until an administrator
-    picks the classroom or the instructor in the section form. **Instructors have no account**: they cannot sign in to see their own classes.
+    picks the classroom or the instructor in the section form. **An instructor's account shows classes only**: they cannot
+    change anything, export a class list, have a profile photo or receive notifications. Creating, resetting and turning off their accounts is not logged.
 12. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
     Student browsing has a term filter only.
 13. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs

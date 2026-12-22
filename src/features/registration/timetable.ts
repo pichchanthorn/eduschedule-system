@@ -4,6 +4,7 @@ import { defaultTerm } from "@/domain/schedule";
 import { cambodiaToday, formatDateOnly } from "@/domain/timezone";
 import { instructorNameSelect, shownInstructorName } from "@/features/catalog/instructor-name";
 import { meetingOrder, meetingSelect, toMeeting } from "@/features/catalog/meetings";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { assertStudent } from "./authorization";
 
@@ -21,8 +22,7 @@ export interface TimetableTerm {
   endDate: string;
 }
 
-interface TimetableSection {
-  registrationId: string;
+export interface TimetableSection {
   sectionId: string;
   sectionCode: string;
   instructorName: string | null;
@@ -37,42 +37,47 @@ export interface TimetableEntry extends TimetableSection {
   building: string | null;
 }
 
-export interface MyTimetable {
-  /** The terms in which the student has something registered, newest first. */
+export interface Timetable {
+  /** The terms in which there is a section to show, newest first. */
   terms: TimetableTerm[];
-  /** The term shown: the one asked for if it is one of `terms`, otherwise the running, next or latest one. Null with no registrations. */
+  /** The term shown: the one asked for if it is one of `terms`, otherwise the running, next or latest one. Null with no sections. */
   term: TimetableTerm | null;
   /** Every weekly meeting of the shown term, Monday first. */
   entries: TimetableEntry[];
-  /** Registered sections of the shown term that have no meetings yet. */
+  /** Sections of the shown term that have no meetings yet. */
   unscheduled: TimetableSection[];
 }
 
-export async function getMyTimetable(actorId: string, query: { termId?: string | undefined } = {}, options: { clock?: Clock } = {}): Promise<MyTimetable> {
-  await assertStudent(actorId);
-  const now = (options.clock ?? systemClock)();
+/** What {@link buildTimetable} needs to know about a section. */
+export const timetableSectionSelect = {
+  id: true,
+  sectionCode: true,
+  ...instructorNameSelect,
+  course: { select: { code: true, titleEn: true, titleKm: true } },
+  term: { select: { id: true, code: true, nameEn: true, nameKm: true, startDate: true, endDate: true } },
+  meetings: { select: meetingSelect, orderBy: meetingOrder },
+} as const;
 
+type TimetableRow = Prisma.SectionGetPayload<{ select: typeof timetableSectionSelect }>;
+
+export interface TimetableQuery {
+  termId?: string | undefined;
+}
+
+export async function getMyTimetable(actorId: string, query: TimetableQuery = {}, options: { clock?: Clock } = {}): Promise<Timetable> {
+  await assertStudent(actorId);
   const rows = await prisma.registration.findMany({
     where: { studentId: actorId, status: "ACTIVE", section: { status: "PUBLISHED" } },
-    select: {
-      id: true,
-      section: {
-        select: {
-          id: true,
-          sectionCode: true,
-          ...instructorNameSelect,
-          course: { select: { code: true, titleEn: true, titleKm: true } },
-          term: { select: { id: true, code: true, nameEn: true, nameKm: true, startDate: true, endDate: true } },
-          meetings: { select: meetingSelect, orderBy: meetingOrder },
-        },
-      },
-    },
+    select: { section: { select: timetableSectionSelect } },
     orderBy: [{ section: { course: { code: "asc" } } }, { id: "asc" }],
   });
+  return buildTimetable(rows.map((row) => row.section), query, (options.clock ?? systemClock)());
+}
 
+/** The weekly timetable of these sections, for one of their terms. It checks nothing: the caller decides whose sections they are. */
+export function buildTimetable(sections: readonly TimetableRow[], query: TimetableQuery, now: Date): Timetable {
   const termById = new Map<string, TimetableTerm>();
-  for (const row of rows) {
-    const t = row.section.term;
+  for (const { term: t } of sections) {
     if (!termById.has(t.id)) termById.set(t.id, { id: t.id, code: t.code, nameEn: t.nameEn, nameKm: t.nameKm, startDate: formatDateOnly(t.startDate), endDate: formatDateOnly(t.endDate) });
   }
   const terms = [...termById.values()].sort((a, b) => b.startDate.localeCompare(a.startDate));
@@ -80,17 +85,16 @@ export async function getMyTimetable(actorId: string, query: { termId?: string |
 
   const entries: TimetableEntry[] = [];
   const unscheduled: TimetableSection[] = [];
-  for (const row of rows) {
-    if (!chosen || row.section.term.id !== chosen.id) continue;
+  for (const section of sections) {
+    if (!chosen || section.term.id !== chosen.id) continue;
     const base: TimetableSection = {
-      registrationId: row.id,
-      sectionId: row.section.id,
-      sectionCode: row.section.sectionCode,
-      instructorName: shownInstructorName(row.section),
-      course: row.section.course,
+      sectionId: section.id,
+      sectionCode: section.sectionCode,
+      instructorName: shownInstructorName(section),
+      course: section.course,
     };
-    if (row.section.meetings.length === 0) unscheduled.push(base);
-    else for (const meeting of row.section.meetings.map(toMeeting)) entries.push({ ...base, ...meeting });
+    if (section.meetings.length === 0) unscheduled.push(base);
+    else for (const meeting of section.meetings.map(toMeeting)) entries.push({ ...base, ...meeting });
   }
   entries.sort((a, b) => a.day - b.day || a.startTime.localeCompare(b.startTime) || a.course.code.localeCompare(b.course.code));
   return { terms, term: chosen ?? null, entries, unscheduled };
