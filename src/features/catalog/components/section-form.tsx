@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Lock, Plus, Trash2 } from "lucide-react";
@@ -42,6 +42,11 @@ export function SectionForm({ section, courses, terms, classrooms, defaultTermId
   const classroomClashText = useClassroomClashText();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+  // The form is long and its buttons are at the bottom: a refusal shown at the top is brought into view, and read out.
+  const formErrorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (formError) formErrorRef.current?.focus();
+  }, [formError]);
   // Stays true once a save succeeded, so the button cannot be pressed again while navigating away.
   const [saved, setSaved] = useState(false);
 
@@ -141,10 +146,12 @@ export function SectionForm({ section, courses, terms, classrooms, defaultTermId
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5" aria-label={title}>
       {formError ? (
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden="true" />
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
+        <div ref={formErrorRef} tabIndex={-1} className="scroll-mt-24 outline-none">
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden="true" />
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
+        </div>
       ) : null}
 
       {section && locked("courseId") ? (

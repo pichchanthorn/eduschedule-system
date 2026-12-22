@@ -85,7 +85,7 @@ test("a section uses a classroom from the list, and a second class at that time 
   await page.getByLabel("Classroom", { exact: true }).selectOption({ label: ROOM });
   await page.getByRole("button", { name: "Create" }).click();
   const values = { classroom: "Building North, Room 201", course: `${COURSE.code} ${COURSE.titleEn}`, section: "A", term: TERM.code, day: "Monday", start: "09:00", end: "10:30" };
-  await expect(page.getByText(msg("en", "errors.CLASSROOM_CONFLICT", values))).toBeVisible();
+  await expect(page.getByText(msg("en", "errors.CLASSROOM_CONFLICT", values))).toBeInViewport(); // brought into view from the button at the bottom
   await expect(page).toHaveURL(/\/en\/admin\/sections\/new$/);
   await shot(page, "classrooms-conflict");
 
