@@ -267,6 +267,33 @@ test("a short laptop screen: Sign out and the current menu item are in view with
   await laptop.close();
 });
 
+test("a phone: the menu fits the width, and More leads to the other pages", async ({ browser }) => {
+  const phone = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 320, height: 640 }, locale: "en-US" });
+  const p = await phone.newPage();
+  for (const locale of ["km", "en"]) {
+    await p.goto(`/${locale}/admin`);
+    const bar = p.getByTestId("admin-tab-bar");
+    await expect(p.getByTestId("admin-nav")).toBeHidden();
+    await expect(p.getByTestId("admin-tab-dashboard")).toHaveAttribute("aria-current", "page");
+    await expect(p.getByTestId("admin-tab-more")).toBeInViewport({ ratio: 1 });
+    expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+
+  await p.getByTestId("admin-tab-more").click();
+  const sheet = p.getByRole("dialog", { name: "More" });
+  await expect(sheet.getByRole("link")).toHaveCount(7);
+  await sheet.getByRole("link", { name: "Activity" }).click();
+  await expect(p).toHaveURL(/\/en\/admin\/activity$/);
+  await expect(sheet).toBeHidden();
+
+  // Choosing the page that is already open just closes the sheet.
+  await p.getByTestId("admin-tab-more").click();
+  await expect(sheet.getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
+  await sheet.getByRole("link", { name: "Activity" }).click();
+  await expect(sheet).toBeHidden();
+  await phone.close();
+});
+
 test("Terms: the list starts empty, the form validates, and a term is created in Cambodia time", async () => {
   await page.goto("/en/admin/terms");
   await expect(page.getByRole("heading", { level: 1, name: "Terms" })).toBeVisible();

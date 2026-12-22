@@ -4,6 +4,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/server/session";
 import { AdminNav } from "./admin-nav";
+import { AdminTabBar } from "./admin-tab-bar";
 import { BrandLockup } from "./brand-lockup";
 import { LanguageSwitcher } from "./language-switcher";
 import { SignOutButton } from "./sign-out-button";
@@ -32,6 +33,7 @@ export async function AdminShell({ userName, children }: { userName: string; chi
       <div className="mx-auto flex min-h-dvh w-full max-w-[1600px]">
         {/* The brand sits in the sidebar from 1024px up; below that it moves to the top bar. */}
         <AdminNav brand={<BrandLockup variant="sidebar" href="/admin" />} />
+        <AdminTabBar />
 
         {/* From 768px the page is one white sheet on the grey background, beside the menu (as in PortalShell). */}
         <div className="flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:rounded-3xl md:border md:border-border md:bg-card">
