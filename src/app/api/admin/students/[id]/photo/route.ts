@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/server/session";
 
 /**
  * POST /api/admin/students/<id>/photo: an administrator sets a student's profile photo. The body is the picture itself
- * (JPEG, PNG or WebP, up to 5 MB); the real type is judged from the bytes. The administrator is the signed-in user,
+ * (JPEG, PNG or WebP, up to 4 MB); the real type is judged from the bytes. The administrator is the signed-in user,
  * re-checked in the database; nothing in the request names who is acting. Reply: { ok: true, data: { photoFile } } or
  * { ok: false, error: { code } }. (A person's own photo goes through POST /api/account/photo instead.)
  */

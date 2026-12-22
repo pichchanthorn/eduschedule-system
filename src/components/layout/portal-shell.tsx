@@ -46,23 +46,19 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
 
         {/* From 768px the page is one white sheet on the grey background, beside the menu. */}
         <div className="flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:rounded-3xl md:border md:border-border md:bg-card">
-          {/* Phone (under 768px): two rows, not sticky (the tab bar already keeps the menu in reach).
-              Row 1: the brand lockup, then the avatar and Sign out. Row 2: the language switcher, on the right.
-              Tablet and desktop: one row. The brand lockup shows here only below 1024px; from there the sidebar carries it.
-              The language switcher is rendered twice, once per layout, and CSS shows only one (the other is display:none,
-              so it is neither focusable nor read out). That is what lets the keyboard order match the drawing order in both:
-              phone: lockup, Sign out, language (row 2); tablet and desktop: lockup, language, Sign out. */}
-          <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:flex-nowrap md:rounded-t-3xl md:px-6 lg:px-8">
-            <div className="min-w-0 flex-1 md:flex-none lg:hidden">
+          {/* One row at every width: the brand lockup (below 1024px; from there the sidebar carries it), the language
+              switcher, then the avatar and Sign out. Not sticky on a phone: the tab bar already keeps the menu in reach. */}
+          <header className="flex items-center gap-1 border-b border-border bg-card px-3 py-3 min-[390px]:gap-1.5 min-[390px]:px-4 sm:gap-3 md:rounded-t-3xl md:px-6 lg:px-8">
+            <div className="min-w-0 flex-1 lg:hidden">
               <BrandLockup variant="bar" href={homeHref} />
             </div>
 
-            <div className="hidden md:ms-auto md:flex">
-              <LanguageSwitcher />
+            <div className="ms-auto flex">
+              <LanguageSwitcher tight={Boolean(topBar)} />
             </div>
 
             {userName ? (
-              <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3 md:ms-0 [&_button]:h-11 [&_button]:min-w-11 md:[&_button]:h-10">
+              <div className="flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 sm:gap-3 [&_button]:h-11 [&_button]:min-w-11 md:[&_button]:h-10">
                 {topBar}
                 <Link
                   href="/account"
@@ -81,11 +77,6 @@ export async function PortalShell({ nav, homeHref, topBar, userName, children }:
                 <SignOutButton />
               </div>
             ) : null}
-
-            {/* Phone only (row 2). Last in the page order, so the keyboard reaches it after Sign out, as it is drawn. */}
-            <div className="flex w-full justify-end md:hidden">
-              <LanguageSwitcher />
-            </div>
           </header>
 
           <main id="main" className="min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:pt-6 md:pb-12 lg:px-8">

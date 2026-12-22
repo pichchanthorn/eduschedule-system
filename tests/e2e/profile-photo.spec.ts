@@ -1,12 +1,10 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { makeGif } from "../support/poster-fixtures";
-import { createDepartment, createStudent, dbWrite, firstLogin, msg, openAdmin, pageOverflow, pngFixture, userByEmail, ADMIN_EMAIL, type CreatedStudent } from "./support/flows";
+import { createDepartment, createStudent, db, dbWrite, firstLogin, msg, openAdmin, pageOverflow, pngFixture, userByEmail, ADMIN_EMAIL, type CreatedStudent } from "./support/flows";
 
 // Profile photos: a student and an administrator manage their OWN photo from My account, the top bar shows it at once (no sign-out,
 // no reload), the same photo shows everywhere the person is shown, and nobody can change someone else's through the account
-// route. Runs against the disposable "_e2e" database; the pictures go to a throw-away folder.
+// route. Runs against the disposable "_e2e" database.
 
 const DEPT = "E2E Photo Dept";
 const SAM = { name: "Photo Sam", email: "photo-sam@example.com", bbuId: "BBU-E2E-0601" };
@@ -35,6 +33,7 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
   // The administrator is shared with the other specs: leave no photo on it.
+  await dbWrite('DELETE FROM "user_photo" WHERE user_id = (SELECT id FROM "user" WHERE email = $1)', [ADMIN_EMAIL]).catch(() => undefined);
   await dbWrite('UPDATE "user" SET photo_file = NULL WHERE email = $1', [ADMIN_EMAIL]).catch(() => undefined);
   await samContext?.close();
   await patContext?.close();
@@ -42,7 +41,7 @@ test.afterAll(async () => {
 });
 
 const photoFileOf = async (email: string) => (await userByEmail(email)).photo_file;
-const onDisk = (name: string | null) => (name && process.env.E2E_PHOTO_DIR ? fs.existsSync(path.join(process.env.E2E_PHOTO_DIR, name)) : null);
+const storedPhotos = async (userId: string) => db(async (client) => (await client.query('SELECT 1 FROM "user_photo" WHERE user_id = $1', [userId])).rowCount);
 
 /** The avatar in the top bar (the link next to the person's name). */
 const topAvatar = (page: Page) => page.getByTestId("topbar-avatar").getByTestId("user-avatar");
@@ -90,7 +89,7 @@ test("a student uploads their own photo, sees a preview first, and the top bar u
 
   const stored = await photoFileOf(sam.email);
   expect(stored).toMatch(/^[0-9a-f-]{36}\.webp$/);
-  expect(onDisk(stored) ?? true).toBe(true);
+  expect(await storedPhotos(sam.id)).toBe(1);
   const served = await samPage.request.get(`/api/students/${sam.id}/photo`);
   expect(served.status()).toBe(200);
   expect(served.headers()["content-type"]).toBe("image/webp");
@@ -107,7 +106,7 @@ test("the same photo shows on the other student pages, and for an administrator 
   await expectShowsPhoto(admin.getByRole("row").filter({ hasText: SAM.name }).getByTestId("user-avatar").first(), sam.id);
 });
 
-test("a student replaces their own photo: the picture and the address change, and the old file is deleted", async () => {
+test("a student replaces their own photo: the picture and the address change, and the old one is gone", async () => {
   const before = await photoFileOf(sam.email);
   const srcBefore = await topAvatar(samPage).locator("img").getAttribute("src");
 
@@ -120,8 +119,7 @@ test("a student replaces their own photo: the picture and the address change, an
   const after = await photoFileOf(sam.email);
   expect(after).not.toBe(before);
   await expectShowsPhoto(topAvatar(samPage), sam.id);
-  expect(onDisk(before) ?? false).toBe(false);
-  expect(onDisk(after) ?? true).toBe(true);
+  expect(await storedPhotos(sam.id)).toBe(1);
 });
 
 test("a wrong file is refused with a clear message, in the browser and again by the server, and nothing changes", async () => {
@@ -132,8 +130,8 @@ test("a wrong file is refused with a clear message, in the browser and again by 
   await expect(uploaderOf(samPage).getByTestId("photo-error")).toContainText("Only JPG, PNG or WebP pictures can be used.");
   await expect(uploaderOf(samPage).getByTestId("photo-upload")).toHaveCount(0);
 
-  await choose(samPage, { name: "huge.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
-  await expect(uploaderOf(samPage).getByTestId("photo-error")).toContainText("The picture is larger than 5 MB.");
+  await choose(samPage, { name: "huge.png", mimeType: "image/png", buffer: Buffer.alloc(4 * 1024 * 1024 + 1) });
+  await expect(uploaderOf(samPage).getByTestId("photo-error")).toContainText("The picture is larger than 4 MB.");
   await expect(uploaderOf(samPage).getByTestId("photo-upload")).toHaveCount(0);
 
   // The browser's checks are only a convenience. The server judges the real bytes, whatever the request claims.
@@ -180,7 +178,6 @@ test("nobody can change someone else's photo: not through the account route, not
 });
 
 test("a student removes their own photo: the initials come back at once, the file is deleted", async () => {
-  const stored = await photoFileOf(sam.email);
   await samPage.goto("/en/account");
   await uploaderOf(samPage).getByTestId("photo-remove").click();
   await expect(uploaderOf(samPage).getByTestId("photo-success")).toHaveText("The photo was removed.");
@@ -188,7 +185,7 @@ test("a student removes their own photo: the initials come back at once, the fil
   await expect(topAvatar(samPage)).toHaveText("PS");
   await expect(uploaderOf(samPage).getByTestId("photo-remove")).toHaveCount(0);
   expect(await photoFileOf(sam.email)).toBeNull();
-  expect(onDisk(stored) ?? false).toBe(false);
+  expect(await storedPhotos(sam.id)).toBe(0);
   expect((await samPage.request.get(`/api/students/${sam.id}/photo`)).status()).toBe(404);
   // Pat's was not touched.
   expect(await photoFileOf(pat.email)).not.toBeNull();
