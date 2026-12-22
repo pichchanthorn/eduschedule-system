@@ -250,9 +250,12 @@ model Section {
   term        Term          @relation(fields: [termId], references: [id], onDelete: Restrict)
   sectionCode String        @map("section_code")
   capacity    Int
-  // Who teaches it, as free text (there is no instructor account or role). Optional; editable after publishing.
-  // Written by hand in the migration, not expressible here: section_instructor_chk (NULL, or 1 to 100 characters after trimming).
-  instructorName String?    @map("instructor_name")
+  // Who teaches it: an instructor from the list (checked for two classes at once), or a name typed by hand (never checked), or neither.
+  // Editable after publishing. Written by hand in the migrations, not expressible here: section_instructor_chk (the typed name is NULL,
+  // or 1 to 100 characters after trimming) and section_instructor_one_chk (never both).
+  instructorId   String?     @map("instructor_id")
+  instructor     Instructor? @relation(fields: [instructorId], references: [id], onDelete: Restrict)
+  instructorName String?     @map("instructor_name")
   status      SectionStatus @default(DRAFT)
   publishedAt DateTime?     @map("published_at")
   createdAt   DateTime      @default(now()) @map("created_at")
@@ -267,7 +270,24 @@ model Section {
   // course and term can never disagree with its section.
   @@unique([id, courseId, termId])
   @@index([termId, status])
+  @@index([instructorId])
   @@map("section")
+}
+
+// Someone who teaches. Not an account: nobody signs in with it. Never deleted, only made inactive.
+// Written by hand in the migration, not expressible here: instructor_name_chk, instructor_email_chk (lower case) and the unique index
+// instructor_name_email_key (the same name twice only when the email addresses differ).
+model Instructor {
+  id        String   @id @default(uuid())
+  name      String
+  email     String?  @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  sections Section[]
+
+  @@map("instructor")
 }
 
 // --- Course registration -----------------------------------------------------------------------

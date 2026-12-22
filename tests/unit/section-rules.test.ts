@@ -49,11 +49,11 @@ describe("sourcesFor", () => {
 
 describe("editableSectionFields", () => {
   it("lets a draft change every field", () => {
-    expect([...editableSectionFields("DRAFT")].sort()).toEqual(["capacity", "courseId", "instructorName", "sectionCode", "termId"]);
+    expect([...editableSectionFields("DRAFT")].sort()).toEqual(["capacity", "courseId", "instructorId", "instructorName", "sectionCode", "termId"]);
   });
 
   it("lets a published section change its capacity and its instructor only", () => {
-    expect([...editableSectionFields("PUBLISHED")].sort()).toEqual(["capacity", "instructorName"]);
+    expect([...editableSectionFields("PUBLISHED")].sort()).toEqual(["capacity", "instructorId", "instructorName"]);
   });
 
   it("lets a cancelled section change nothing", () => {

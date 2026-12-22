@@ -8,6 +8,7 @@ import { prisma } from "@/server/db";
 import { assertAdmin } from "./authorization";
 import { assertTermClassroomsFree } from "./classroom-booking";
 import { catalogCodeFor, CatalogError } from "./errors";
+import { assertTermInstructorsFree } from "./instructor-booking";
 import { termInputSchema, type TermInput } from "./schemas";
 
 /**
@@ -101,7 +102,8 @@ export async function createTerm(actorId: string, rawInput: unknown): Promise<Te
 
 /**
  * Update a term. ADMIN only. Updating a term that does not exist fails; it never creates one. New dates may make the term run at the
- * same time as another one: if two classes would then share a classroom, nothing is saved (CLASSROOM_CONFLICT).
+ * same time as another one: if two classes would then share a classroom (CLASSROOM_CONFLICT) or an instructor (INSTRUCTOR_CONFLICT),
+ * nothing is saved.
  */
 export async function updateTerm(actorId: string, id: string, rawInput: unknown, options: LockOptions = {}): Promise<TermDto> {
   await assertAdmin(actorId);
@@ -110,6 +112,7 @@ export async function updateTerm(actorId: string, id: string, rawInput: unknown,
     return await withBoundedLocks(options, async (tx) => {
       const term = await tx.term.update({ where: { id }, data, select: termSelect });
       await assertTermClassroomsFree(tx, id);
+      await assertTermInstructorsFree(tx, id);
       return toDto(term);
     });
   } catch (error) {

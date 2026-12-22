@@ -12,6 +12,8 @@ import { prisma } from "@/server/db";
 import { assertAdmin } from "./authorization";
 import { reserveClassrooms } from "./classroom-booking";
 import { catalogCodeFor, CatalogError } from "./errors";
+import { reserveInstructor } from "./instructor-booking";
+import { instructorNameSelect, shownInstructorName } from "./instructor-name";
 import { meetingOrder, sectionMeetingSelect, toMeetingData, toPlaceData, toSectionMeeting, type SectionMeetingDto } from "./meetings";
 import { sectionInputSchema, type SectionInput } from "./schemas";
 
@@ -25,7 +27,9 @@ export interface SectionDto {
   termId: string;
   sectionCode: string;
   capacity: number;
-  /** Who teaches it (free text), or null. */
+  /** Which instructor from the list teaches it (null: nobody yet, or a name typed by hand). */
+  instructorId: string | null;
+  /** Who teaches it, as shown: that instructor's current name, or the typed name, or null. */
   instructorName: string | null;
   status: SectionStatus;
   /** ISO text of when it was published. Kept after cancellation; null if it was never published. */
@@ -42,7 +46,8 @@ const sectionSelect = {
   termId: true,
   sectionCode: true,
   capacity: true,
-  instructorName: true,
+  instructorId: true,
+  ...instructorNameSelect,
   status: true,
   publishedAt: true,
   meetings: { select: sectionMeetingSelect, orderBy: meetingOrder },
@@ -59,7 +64,8 @@ function toDto(row: SectionRow): SectionDto {
     termId: row.termId,
     sectionCode: row.sectionCode,
     capacity: row.capacity,
-    instructorName: row.instructorName,
+    instructorId: row.instructorId,
+    instructorName: shownInstructorName(row),
     status: row.status,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     meetings: row.meetings.map(toSectionMeeting),
@@ -74,18 +80,21 @@ function parseSectionInput(raw: unknown): SectionInput {
   if (!parsed.success) {
     throw new CatalogError("VALIDATION", { fieldErrors: fieldErrorsOf(parsed.error.issues) });
   }
-  return parsed.data;
+  // An instructor from the list OR a typed name, never both (the database refuses both).
+  return parsed.data.instructorId === null ? parsed.data : { ...parsed.data, instructorName: null };
 }
 
-/** The chosen course or term does not exist. Say which, so the form can point at the right field. */
+/** The chosen course, term or instructor does not exist. Say which, so the form can point at the right field. */
 async function missingReferenceError(input: SectionInput): Promise<CatalogError> {
-  const [course, term] = await Promise.all([
+  const [course, term, instructor] = await Promise.all([
     prisma.course.findUnique({ where: { id: input.courseId }, select: { id: true } }),
     prisma.term.findUnique({ where: { id: input.termId }, select: { id: true } }),
+    input.instructorId === null ? null : prisma.instructor.findUnique({ where: { id: input.instructorId }, select: { id: true } }),
   ]);
   const fieldErrors: Record<string, string> = {};
   if (!course) fieldErrors.courseId = "invalidChoice";
   if (!term) fieldErrors.termId = "invalidChoice";
+  if (input.instructorId !== null && !instructor) fieldErrors.instructorId = "invalidChoice";
   return new CatalogError("VALIDATION", { fieldErrors });
 }
 
@@ -93,7 +102,7 @@ async function translateWriteError(error: unknown, input: SectionInput): Promise
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     // Unique (course, term, section code): the same code twice for one course in one term.
     if (error.code === "P2002") throw new CatalogError("SECTION_CODE_TAKEN");
-    // Foreign key: the course or the term does not exist.
+    // Foreign key: the course, the term or the instructor does not exist.
     if (error.code === "P2003") throw await missingReferenceError(input);
   }
   throw error;
@@ -123,8 +132,8 @@ export async function findSection(actorId: string, id: string): Promise<SectionD
 
 /**
  * Create a section. ADMIN only. It always starts as a DRAFT with no publish time: status and
- * publish time are not part of the input, so a client cannot choose them. A classroom it uses must be free
- * (CLASSROOM_CONFLICT otherwise), and is held from now on, even while the section is a draft.
+ * publish time are not part of the input, so a client cannot choose them. Its classrooms and its instructor must be
+ * free (CLASSROOM_CONFLICT or INSTRUCTOR_CONFLICT otherwise), and are held from now on, even while the section is a draft.
  */
 export async function createSection(actorId: string, rawInput: unknown, options: LockOptions = {}): Promise<SectionDto> {
   await assertAdmin(actorId);
@@ -134,6 +143,7 @@ export async function createSection(actorId: string, rawInput: unknown, options:
     return await translatingLockErrors(() =>
       withBoundedLocks(options, async (tx) => {
         await reserveClassrooms(tx, { sectionId: null, termId: data.termId, meetings });
+        await reserveInstructor(tx, { sectionId: null, termId: data.termId, instructorId: data.instructorId, keptInstructorId: null, meetings });
         return toDto(await tx.section.create({ data: { ...fields, meetings: { create: meetings.map(toMeetingData) } }, select: sectionSelect }));
       }),
     );
@@ -142,7 +152,7 @@ export async function createSection(actorId: string, rawInput: unknown, options:
   }
 }
 
-const SECTION_FIELDS: readonly SectionField[] = ["courseId", "termId", "sectionCode", "capacity", "instructorName"];
+const SECTION_FIELDS: readonly SectionField[] = ["courseId", "termId", "sectionCode", "capacity", "instructorId", "instructorName"];
 
 /** What an update compares the request with: the section's own fields and its current meetings. */
 const currentSelect = {
@@ -151,6 +161,7 @@ const currentSelect = {
   termId: true,
   sectionCode: true,
   capacity: true,
+  instructorId: true,
   instructorName: true,
   meetings: { select: sectionMeetingSelect, orderBy: meetingOrder },
 } as const;
@@ -225,6 +236,7 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
       }
 
       await reserveClassrooms(tx, { sectionId: id, termId: now.termId, meetings: requested(data) });
+      await reserveInstructor(tx, { sectionId: id, termId: now.termId, instructorId: data.instructorId, keptInstructorId: now.instructorId, meetings: requested(data) });
       await tx.section.update({ where: { id, status: "PUBLISHED" }, data: changes });
       if (firstSchedule) {
         await tx.sectionMeeting.createMany({ data: data.meetings.map((m) => ({ sectionId: id, ...toMeetingData(m) })) });
@@ -253,7 +265,8 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
  *    (that is what the form does). The capacity can never be set below the number of ACTIVE registrations
  *    (CAPACITY_BELOW_ENROLLMENT).
  *  - CANCELLED: read-only.
- * In every status a classroom from the list must be free at the meeting's time (CLASSROOM_CONFLICT; see classroom-booking.ts).
+ * In every status a classroom and an instructor from the list must be free at the meetings' times (CLASSROOM_CONFLICT and
+ * INSTRUCTOR_CONFLICT; see booking.ts).
  * The write is guarded by the status that was checked ("... WHERE id = ? AND status = ?"), so if another
  * admin publishes or cancels in between, nothing is written and the right error is reported instead.
  * A PUBLISHED section is written under the section lock; a DRAFT cannot have registrations, so it is not.
@@ -286,9 +299,10 @@ export async function updateSection(
     // status that was checked, so a section published in the meantime is not touched.
     return await translatingLockErrors(() =>
       withBoundedLocks(options, async (tx) => {
-        // First of all: it also locks the row, so the section comes before its term and classrooms in the lock order.
+        // First of all: it also locks the row, so the section comes before its term, classrooms and instructor in the lock order.
         await tx.section.update({ where: { id, status: current.status }, data: changes });
         await reserveClassrooms(tx, { sectionId: id, termId: data.termId, meetings: requested(data) });
+        await reserveInstructor(tx, { sectionId: id, termId: data.termId, instructorId: data.instructorId, keptInstructorId: current.instructorId, meetings: requested(data) });
         await tx.sectionMeeting.deleteMany({ where: { sectionId: id } });
         if (data.meetings.length > 0) await tx.sectionMeeting.createMany({ data: data.meetings.map((m) => ({ sectionId: id, ...toMeetingData(m) })) });
         return toDto(await tx.section.findUniqueOrThrow({ where: { id }, select: sectionSelect }));

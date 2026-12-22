@@ -17,7 +17,7 @@ export async function createExternalStudent(id = "student-1") {
 
 export async function resetCatalogTables() {
   // Child tables first is not needed with CASCADE, but name them all so the intent is explicit.
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "course_poster_upload", "section", "classroom", "term", "course" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "course_poster_upload", "section", "classroom", "instructor", "term", "course" RESTART IDENTITY CASCADE');
 }
 
 export const validCourse = {
@@ -66,6 +66,10 @@ export async function createTermRow(code = "T-1", startDate = "2027-01-10") {
 
 export async function createClassroomRow(name = "101", over: { building?: string | null; capacity?: number | null; isActive?: boolean } = {}) {
   return prisma.classroom.create({ data: { name, building: "A", ...over } });
+}
+
+export async function createInstructorRow(name = "Dr. Sok Vanna", over: { email?: string | null; isActive?: boolean } = {}) {
+  return prisma.instructor.create({ data: { name, ...over } });
 }
 
 /** A section as a form submits it, for an existing course and term. */

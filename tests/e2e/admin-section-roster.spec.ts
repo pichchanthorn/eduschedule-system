@@ -76,7 +76,7 @@ test.beforeAll(async ({ browser }) => {
 
   // The instructor is editable after publishing.
   await admin.goto(`/en/admin/sections/${ids.s1}`);
-  await admin.getByLabel("Instructor").fill("Dr. Roster Rina");
+  await admin.getByLabel("Instructor name").fill("Dr. Roster Rina");
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin).toHaveURL(/\/en\/admin\/sections$/);
 

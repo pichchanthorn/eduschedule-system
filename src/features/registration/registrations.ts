@@ -14,6 +14,7 @@ import {
 } from "@/domain/registration";
 import { findFirstConflict, type Meeting } from "@/domain/schedule";
 import { formatDateOnly } from "@/domain/timezone";
+import { instructorNameSelect, shownInstructorName } from "@/features/catalog/instructor-name";
 import { meetingOrder, meetingSelect, toMeeting } from "@/features/catalog/meetings";
 import { toPosterKey, type CoursePosterKey } from "@/features/catalog/course-poster-keys";
 import type { Prisma } from "@/generated/prisma/client";
@@ -118,7 +119,7 @@ export interface BrowsableSectionDto {
   sectionCode: string;
   capacity: number;
   seatsRemaining: number;
-  /** Who teaches it (free text), or null. */
+  /** Who teaches it, or null. */
   instructorName: string | null;
   /** When it meets each week, Monday first. Empty means "no fixed time". */
   meetings: Meeting[];
@@ -147,7 +148,7 @@ const browsableSelect = {
   id: true,
   sectionCode: true,
   capacity: true,
-  instructorName: true,
+  ...instructorNameSelect,
   meetings: { select: meetingSelect, orderBy: meetingOrder },
   courseId: true,
   termId: true,
@@ -184,7 +185,7 @@ function toBrowsableDto(row: BrowsableRow, mine: readonly MyActive[], now: Date)
     sectionCode: row.sectionCode,
     capacity: row.capacity,
     seatsRemaining: seatsRemaining(row.capacity, row._count.registrations),
-    instructorName: row.instructorName,
+    instructorName: shownInstructorName(row),
     meetings: row.meetings.map(toMeeting),
     // A stored poster key that is not one of the 12 reads as null here, so only a known key ever leaves the server.
     course: { ...row.course, imageKey: toPosterKey(row.course.imageKey) },

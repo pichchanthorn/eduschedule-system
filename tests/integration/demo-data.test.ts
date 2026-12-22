@@ -45,13 +45,15 @@ describe("the demo data", () => {
     expect(await register("WEB202", "A")).toBe("SECTION_FULL");
     expect(await register("NET203", "B")).toBe("OK");
 
-    // The administrator completes the draft: Room 101 is taken on Monday morning, Lab 1 is free.
+    // The administrator completes the draft: Room 101 is taken on Monday morning, Lab 1 is free. Dr. Sok Vanna teaches then, Mr. Keo Samnang does not.
     const draft = find("PRG102", "A");
     expect(draft.status).toBe("DRAFT");
-    const monday = (classroomId: string) => ({ ...draft, meetings: [{ day: 1, startTime: "08:00", endTime: "09:30", classroomId }] });
+    const monday = (classroomId: string, instructorId: string | null = null) => ({ ...draft, instructorId, meetings: [{ day: 1, startTime: "08:00", endTime: "09:30", classroomId }] });
     const rooms = Object.fromEntries((await prisma.classroom.findMany()).map((r) => [r.name, r.id]));
     expect(await codeOf(updateSection(admin.id, draft.id, monday(rooms["101"]!)))).toBe("CLASSROOM_CONFLICT");
-    expect(await codeOf(updateSection(admin.id, draft.id, monday(rooms["Lab 1"]!)))).toBe("OK");
+    const people = Object.fromEntries((await prisma.instructor.findMany()).map((i) => [i.name, i.id]));
+    expect(await codeOf(updateSection(admin.id, draft.id, monday(rooms["Lab 1"]!, people["Dr. Sok Vanna"]!)))).toBe("INSTRUCTOR_CONFLICT");
+    expect(await codeOf(updateSection(admin.id, draft.id, monday(rooms["Lab 1"]!, people["Mr. Keo Samnang"]!)))).toBe("OK");
   });
 
   it("refuses a database that already holds data, and changes nothing", async () => {

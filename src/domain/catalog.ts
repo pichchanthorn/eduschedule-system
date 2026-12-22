@@ -37,7 +37,7 @@ export function sourcesFor(to: SectionStatus): SectionStatus[] {
   return SECTION_STATUSES.filter((from) => canTransition(from, to));
 }
 
-export type SectionField = "courseId" | "termId" | "sectionCode" | "capacity" | "instructorName";
+export type SectionField = "courseId" | "termId" | "sectionCode" | "capacity" | "instructorId" | "instructorName";
 
 /**
  * The fields an admin may change on a section in each status.
@@ -49,9 +49,9 @@ export type SectionField = "courseId" | "termId" | "sectionCode" | "capacity" | 
 export function editableSectionFields(status: SectionStatus): readonly SectionField[] {
   switch (status) {
     case "DRAFT":
-      return ["courseId", "termId", "sectionCode", "capacity", "instructorName"];
+      return ["courseId", "termId", "sectionCode", "capacity", "instructorId", "instructorName"];
     case "PUBLISHED":
-      return ["capacity", "instructorName"];
+      return ["capacity", "instructorId", "instructorName"];
     case "CANCELLED":
       return [];
   }

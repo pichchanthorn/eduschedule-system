@@ -16,7 +16,7 @@ describe("the admin menu", () => {
     expect(ADMIN_NAV_GROUPS.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
       ["overview", ["dashboard", "reports"]],
       ["catalog", ["courses", "terms", "classrooms", "sections"]],
-      ["people", ["students", "departments"]],
+      ["people", ["students", "instructors", "departments"]],
       ["system", ["announcements", "activity"]],
     ]);
   });
@@ -30,6 +30,7 @@ describe("the admin menu", () => {
       "/admin/classrooms",
       "/admin/sections",
       "/admin/students",
+      "/admin/instructors",
       "/admin/departments",
       "/admin/announcements",
       "/admin/activity",
@@ -67,6 +68,8 @@ describe("which menu item is current", () => {
     ["/admin/terms/new", "terms"],
     ["/admin/classrooms", "classrooms"],
     ["/admin/classrooms/new", "classrooms"],
+    ["/admin/instructors", "instructors"],
+    ["/admin/instructors/new", "instructors"],
     ["/admin/sections", "sections"],
     ["/admin/sections/abc", "sections"],
     ["/admin/students", "students"],

@@ -77,9 +77,24 @@ export interface ClassroomUse extends MeetingTime {
  * passes only meetings whose terms share days: a room is free again once a term is over.
  */
 export function findClassroomConflict<A extends ClassroomUse, B extends ClassroomUse>(target: readonly A[], existing: readonly B[]): { target: A; other: B } | null {
+  return firstSharedUse(target, existing, (meeting) => meeting.classroomId);
+}
+
+/** A meeting that may be taught by an instructor from the list. Null means none, or a name typed by hand. */
+export interface InstructorUse extends MeetingTime {
+  instructorId: string | null;
+}
+
+/** The same question for a person: the first meeting in `existing` that the instructor of a meeting in `target` teaches at that time. */
+export function findInstructorConflict<A extends InstructorUse, B extends InstructorUse>(target: readonly A[], existing: readonly B[]): { target: A; other: B } | null {
+  return firstSharedUse(target, existing, (meeting) => meeting.instructorId);
+}
+
+function firstSharedUse<A extends MeetingTime, B extends MeetingTime>(target: readonly A[], existing: readonly B[], idOf: (meeting: A | B) => string | null): { target: A; other: B } | null {
   for (const other of [...existing].sort(compareMeetings)) {
-    if (other.classroomId === null) continue;
-    const clash = target.find((meeting) => meeting.classroomId === other.classroomId && meetingsOverlap(meeting, other));
+    const id = idOf(other);
+    if (id === null) continue;
+    const clash = target.find((meeting) => idOf(meeting) === id && meetingsOverlap(meeting, other));
     if (clash) return { target: clash, other };
   }
   return null;

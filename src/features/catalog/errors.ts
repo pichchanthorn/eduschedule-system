@@ -21,6 +21,10 @@ export type CatalogErrorCode =
   | "CLASSROOM_TAKEN"
   /** The change would put two classes in one classroom at the same time. */
   | "CLASSROOM_CONFLICT"
+  /** This instructor is already in the list: the same email address, or the same name and nothing to tell the two apart. */
+  | "INSTRUCTOR_TAKEN"
+  /** The change would give one instructor two classes at the same time. */
+  | "INSTRUCTOR_CONFLICT"
   /** Lowering a published section's capacity below the number of its ACTIVE registrations. */
   | "CAPACITY_BELOW_ENROLLMENT"
   /** Retryable contention: waiting for the section lock timed out. Nothing was written. */
@@ -64,10 +68,8 @@ export interface SectionScheduleClash {
   endTime: string;
 }
 
-/** What the administrator is told when a classroom is not free: which one, and the class that already has it at that time. */
-export interface ClassroomClash {
-  classroomName: string;
-  classroomBuilding: string | null;
+/** The class that is already there at that time. */
+export interface ClashingClass {
   courseCode: string;
   courseTitleEn: string;
   courseTitleKm: string | null;
@@ -78,17 +80,30 @@ export interface ClassroomClash {
   endTime: string;
 }
 
+/** What the administrator is told when a classroom is not free: which one, and the class that already has it. */
+export interface ClassroomClash extends ClashingClass {
+  classroomName: string;
+  classroomBuilding: string | null;
+}
+
+/** What the administrator is told when an instructor is not free: who, and the class they already teach. */
+export interface InstructorClash extends ClashingClass {
+  instructorName: string;
+}
+
 /** What an error may say besides its code. All of it is safe to show to an administrator. */
 export interface CatalogErrorDetails {
   fieldErrors?: Record<string, string>;
   clash?: SectionScheduleClash;
   classroomClash?: ClassroomClash;
+  instructorClash?: InstructorClash;
 }
 
 export class CatalogError extends Error {
   public readonly fieldErrors: Record<string, string> | undefined;
   public readonly clash: SectionScheduleClash | undefined;
   public readonly classroomClash: ClassroomClash | undefined;
+  public readonly instructorClash: InstructorClash | undefined;
 
   constructor(
     public readonly code: CatalogErrorCode,
@@ -99,6 +114,7 @@ export class CatalogError extends Error {
     this.fieldErrors = options.fieldErrors;
     this.clash = options.clash;
     this.classroomClash = options.classroomClash;
+    this.instructorClash = options.instructorClash;
   }
 }
 
