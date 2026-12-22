@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { createDepartment, createStudent, dbWrite, firstLogin, msg, openAdmin, shot, type CreatedStudent } from "./support/flows";
 
-// Verifying a BBU student by school email. The E2E server has BBU_EMAIL_DOMAINS="school.example" and no email service, so a code only
+// Verifying a BBU student by school email. The E2E server has it on for "school.example" and has no email service, so a code only
 // reaches the server's log. The test replaces the stored hash with that of a code it knows; everything else is done on the page.
 
 const ADDRESS = "e2e-learner@school.example";

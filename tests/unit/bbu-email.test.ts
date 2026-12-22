@@ -9,13 +9,26 @@ vi.mock("server-only", () => ({}));
 describe("BBU_EMAIL_DOMAINS", () => {
   const base = { NODE_ENV: "test", DATABASE_URL: "postgresql://localhost:5432/unused", BETTER_AUTH_SECRET: "x".repeat(32), BETTER_AUTH_URL: "http://localhost:3000" };
 
-  it("is empty (the feature is off) when unset or blank", () => {
-    expect(parseEnv(base).BBU_EMAIL_DOMAINS).toEqual([]);
-    expect(parseEnv({ ...base, BBU_EMAIL_DOMAINS: " " }).BBU_EMAIL_DOMAINS).toEqual([]);
+  it("is the Phnom Penh students' domain when unset or blank", () => {
+    expect(parseEnv(base).BBU_EMAIL_DOMAINS).toEqual(["pp.bbu.edu.kh"]);
+    expect(parseEnv({ ...base, BBU_EMAIL_DOMAINS: " " }).BBU_EMAIL_DOMAINS).toEqual(["pp.bbu.edu.kh"]);
+  });
+
+  it("never turns the feature on by itself: only BBU_EMAIL_VERIFICATION=on does, and any other word is an error", () => {
+    expect(parseEnv(base).BBU_EMAIL_VERIFICATION).toBe("off");
+    expect(parseEnv({ ...base, BBU_EMAIL_VERIFICATION: " ", BBU_EMAIL_DOMAINS: "school.example" }).BBU_EMAIL_VERIFICATION).toBe("off");
+    expect(parseEnv({ ...base, BBU_EMAIL_VERIFICATION: " ON " }).BBU_EMAIL_VERIFICATION).toBe("on");
+    for (const word of ["true", "1", "yes", "onn"]) {
+      expect(() => parseEnv({ ...base, BBU_EMAIL_VERIFICATION: word }), word).toThrow('BBU_EMAIL_VERIFICATION must be "on" or "off"');
+    }
   });
 
   it("reads a list, in any case, with or without @, and drops repeats", () => {
     expect(parseEnv({ ...base, BBU_EMAIL_DOMAINS: "School.example, @student.school.example,school.example" }).BBU_EMAIL_DOMAINS).toEqual(["school.example", "student.school.example"]);
+  });
+
+  it("refuses a list with no domain in it", () => {
+    expect(() => parseEnv({ ...base, BBU_EMAIL_DOMAINS: " , " })).toThrow("BBU_EMAIL_DOMAINS must be a list of domains");
   });
 
   it.each(["on", "*.school.example", "me@school.example", "school..example", "https://school.example"])("refuses %j", (value) => {

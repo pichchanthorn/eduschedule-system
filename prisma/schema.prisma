@@ -208,7 +208,7 @@ model UserPhoto {
 /// Hand-written CHECKs in the migration: a waiting code and a verified address are each complete or absent, never both at once; addresses
 /// are lowercase; at most five tries at one code. One school address verifies one account (the unique index).
 ///
-/// The application must not query this table while BBU_EMAIL_DOMAINS is unset: a site that has not run the migration has no such table.
+/// The application must not query this table unless BBU_EMAIL_VERIFICATION is on: a site that has not run the migration has no such table.
 model BbuEmailVerification {
   userId        String    @id @map("user_id")
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)

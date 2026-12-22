@@ -1,6 +1,6 @@
 -- A learner can prove that they study at BBU with a code sent to their school email. This only ADDS a table: no existing table or row
 -- is changed, and the previous version of the application keeps working after it is applied. The application reads this table only
--- while the feature is on (BBU_EMAIL_DOMAINS), so it also runs without it as long as the feature stays off.
+-- while the feature is on (BBU_EMAIL_VERIFICATION), so it also runs without it as long as the feature stays off.
 
 -- CreateTable
 CREATE TABLE "bbu_email_verification" (

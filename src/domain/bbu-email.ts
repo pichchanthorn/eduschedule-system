@@ -12,6 +12,9 @@ export const BBU_RESEND_SECONDS = 60;
 export const BBU_CODES_PER_HOUR = 5;
 export const BBU_EMAIL_MAX = 254;
 
+/** The domain of BBU's student addresses in Phnom Penh. Used when BBU_EMAIL_DOMAINS names no other list. */
+export const DEFAULT_BBU_EMAIL_DOMAINS = "pp.bbu.edu.kh";
+
 const DOMAIN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 /** Reads the setting: domains separated by commas or spaces, with or without a leading "@". Null when one of them is not a domain. */

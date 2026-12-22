@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { parseEmailDomains } from "@/domain/bbu-email";
+import { DEFAULT_BBU_EMAIL_DOMAINS, parseEmailDomains } from "@/domain/bbu-email";
 import { compileStudentIdPattern } from "@/domain/student-id";
 import { EMAIL_PROVIDERS, validateEmailConfig } from "@/server/email/config";
 import { parseProxyTrust } from "@/server/rate-limit/client-ip";
@@ -41,14 +41,21 @@ const envSchema = z.object({
         return false;
       }
     }, "BBU_STUDENT_ID_PATTERN must be a valid regular expression"),
-  // Optional. The domains of BBU's own student email addresses. Setting it turns on "verify with your school email" for external
-  // learners; unset = the feature is off. Only list a domain where BBU alone gives out addresses.
+  // Optional. Whether external learners may verify a BBU school email with a code. Unset = "off". Any other word is an error: a
+  // typing mistake must not quietly leave the feature off, or turn it on.
+  BBU_EMAIL_VERIFICATION: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().toLowerCase() || "off")
+    .pipe(z.enum(["on", "off"], { error: 'BBU_EMAIL_VERIFICATION must be "on" or "off"' })),
+  // Optional. The exact domains of BBU's own student email addresses, used only while BBU_EMAIL_VERIFICATION is on. Only list a domain
+  // where BBU alone gives out addresses.
   BBU_EMAIL_DOMAINS: z
     .string()
     .optional()
     .transform((value, ctx) => {
-      const domains = parseEmailDomains(value ?? "");
-      if (domains) return domains;
+      const domains = parseEmailDomains(value?.trim() || DEFAULT_BBU_EMAIL_DOMAINS);
+      if (domains && domains.length > 0) return domains;
       ctx.addIssue({ code: "custom", message: "BBU_EMAIL_DOMAINS must be a list of domains, for example: school.example, student.school.example" });
       return z.NEVER;
     }),

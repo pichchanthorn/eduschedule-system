@@ -27,7 +27,7 @@ production-ready.
   `PUBLIC_SIGN_UP="off"` closes the second one: the form is hidden and the server refuses the request. Administrators can still add external learners.
 - BBU students **cannot self-register**. An admin provisions them at `/admin/students/new`; they receive a one-time temporary password and must change it at first sign-in.
 - Only students verified as BBU students are eligible for the BBU student discount (`isBbuDiscountEligible` in `src/domain/account.ts`): verified by an administrator, or, when it is turned on, by a code sent to their school email. An address that only looks like a BBU address never counts. No discount is calculated.
-- **School email verification** is off until `BBU_EMAIL_DOMAINS` is set: see [docs/student-management.md](docs/student-management.md#verifying-a-bbu-student-by-school-email).
+- **School email verification** is off until `BBU_EMAIL_VERIFICATION="on"` is set: see [docs/student-management.md](docs/student-management.md#verifying-a-bbu-student-by-school-email).
 - Three roles: **administrator**, **student** (a BBU student or an external learner) and **instructor**. An account has one role. All administrators have the same permissions. Every
   administrator page, action and export re-checks the role in the database; the redirect for signed-out visitors is only a first layer.
 - **Instructors who have an account** land on **My teaching** (`/teaching`): their weekly timetable, their sections and, for each section, the

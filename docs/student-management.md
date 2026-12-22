@@ -80,7 +80,7 @@ There is no "archive" state for a student: a student is active or suspended.
 
 ## Verifying a BBU student by school email
 
-**Off by default.** While `BBU_EMAIL_DOMAINS` is unset, nothing of this is shown and its table is never read.
+**Off by default.** Unless `BBU_EMAIL_VERIFICATION` is `"on"`, nothing of this is shown and its table is never read.
 
 An external learner can prove that they study at BBU: on **My profile** they enter their BBU school email, get a 6-digit code there, and
 type it in. The profile then shows "BBU student, verified" and discount eligibility "Eligible". An administrator sees the address and
@@ -101,13 +101,13 @@ Only a keyed hash of a code is stored. The email names nobody.
 
 **To turn it on** (in this order):
 
-1. Decide the domains. Student addresses in Phnom Penh end in `pp.bbu.edu.kh`. A domain that is not listed is refused, also another part
-   of `bbu.edu.kh`, so add each other campus by its full name once you know it. Ask BBU whether staff or graduates have addresses on
-   the same domain: they would count as well.
+1. Check the domains. The default is `pp.bbu.edu.kh`, the students' domain in Phnom Penh. Any other domain is refused, also another part
+   of `bbu.edu.kh`. To accept more, set `BBU_EMAIL_DOMAINS` to the whole list, for example `"pp.bbu.edu.kh, other.bbu.edu.kh"`. Ask BBU
+   whether staff or graduates have addresses on the same domain: they would count as well.
 2. Run `pnpm db:deploy` on the database (it adds the table `bbu_email_verification`).
 3. Set up sending email: `EMAIL_PROVIDER="resend"` and its settings ([email.md](email.md)). Without it, a production server keeps the
    feature off and says so in its log. In development the code is printed in the server's log instead.
-4. Set `BBU_EMAIL_DOMAINS="pp.bbu.edu.kh"` and restart (on Vercel: redeploy).
+4. Set `BBU_EMAIL_VERIFICATION="on"` and restart (on Vercel: redeploy).
 
 With `PUBLIC_SIGN_UP="off"`, only external learners that an administrator added can use it.
 

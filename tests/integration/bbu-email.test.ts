@@ -10,6 +10,7 @@ let off: Verification;
 
 beforeAll(async () => {
   off = await import("@/features/bbu-email/verification");
+  vi.stubEnv("BBU_EMAIL_VERIFICATION", "on");
   vi.stubEnv("BBU_EMAIL_DOMAINS", "school.example");
   vi.resetModules();
   on = await import("@/features/bbu-email/verification");
@@ -183,7 +184,7 @@ describe("who may use it", () => {
   });
 });
 
-describe("while BBU_EMAIL_DOMAINS is unset", () => {
+describe("while BBU_EMAIL_VERIFICATION is not on", () => {
   it("shows nothing, refuses everything, and never touches its table", async () => {
     // A site that has not run the migration has no such table: any query on it would fail here.
     await prisma.$executeRawUnsafe('ALTER TABLE "bbu_email_verification" RENAME TO "bbu_email_verification_hidden"');
@@ -203,6 +204,7 @@ describe("a production server that cannot send email", () => {
   it("keeps the feature off, and never prints a code", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("EMAIL_PROVIDER", "none");
+    vi.stubEnv("BBU_EMAIL_VERIFICATION", "on");
     vi.stubEnv("BBU_EMAIL_DOMAINS", "school.example");
     vi.resetModules();
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
