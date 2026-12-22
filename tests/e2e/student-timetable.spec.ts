@@ -62,7 +62,7 @@ async function createScheduledSection(page: Page, s: { course: { code: string; t
     await row.getByLabel("Day").selectOption(String(m.day));
     await row.getByLabel("Start time").fill(m.start);
     await row.getByLabel("End time").fill(m.end);
-    if (m.room) await row.getByLabel("Room").fill(m.room);
+    if (m.room) await row.getByLabel("Room", { exact: true }).fill(m.room);
     if (m.building) await row.getByLabel("Building").fill(m.building);
   }
   await page.getByRole("button", { name: "Create" }).click();
@@ -153,7 +153,7 @@ test("after publishing, days and times are locked but the room, building and ins
   await expect(admin.getByTestId("meeting-0-locked")).toContainText("Monday");
   await expect(admin.getByLabel("Start time")).toHaveCount(0);
   await expect(admin.getByTestId("meeting-add")).toHaveCount(0);
-  await admin.getByLabel("Room").first().fill("305");
+  await admin.getByLabel("Room", { exact: true }).first().fill("305");
   await admin.getByLabel("Instructor").fill("Dr. Sok Dara Jr.");
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin).toHaveURL(/\/en\/admin\/sections$/);
@@ -400,7 +400,7 @@ test("a published section with no schedule gets its first one only if no registe
   await admin.locator("#meeting-0-day").selectOption("2");
   await admin.locator("#meeting-0-start").fill("09:00");
   await admin.locator("#meeting-0-end").fill("10:00");
-  await admin.getByLabel("Room").fill("12");
+  await admin.getByLabel("Room", { exact: true }).fill("12");
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin).toHaveURL(/\/en\/admin\/sections$/);
   const row = admin.getByRole("row").filter({ has: admin.getByRole("link", { name: `Edit ${C.D.code} A ${T1.code}` }) });
@@ -413,7 +413,9 @@ test("a published section with no schedule gets its first one only if no registe
   await expect(admin.getByText(msg("en", "schedule.lockedNotice"))).toBeVisible();
   await expect(admin.getByTestId("meeting-0-locked")).toContainText("Tuesday");
   await expect(admin.getByTestId("meeting-add")).toHaveCount(0);
-  await admin.getByLabel("Room").fill("14");
+  // The saved value arrives with hydration; typing before that would land beside it.
+  await expect(admin.getByLabel("Room", { exact: true })).toHaveValue("12");
+  await admin.getByLabel("Room", { exact: true }).fill("14");
   await admin.getByRole("button", { name: "Save changes" }).click();
   await expect(admin).toHaveURL(/\/en\/admin\/sections$/);
   expect(await db(async (c) => (await c.query<{ day: number; start: string; room: string }>(`SELECT day_of_week AS day, start_time::text AS start, room FROM section_meeting WHERE section_id = $1`, [sectionId])).rows)).toEqual([{ day: 2, start: "09:00:00", room: "14" }]);

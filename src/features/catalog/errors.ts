@@ -17,6 +17,10 @@ export type CatalogErrorCode =
   | "SECTION_CANCELLED"
   /** Giving a published section its first schedule would put a registered student in two places at once. */
   | "STUDENT_SCHEDULE_CONFLICT"
+  /** A classroom with this name already exists in this building. */
+  | "CLASSROOM_TAKEN"
+  /** The change would put two classes in one classroom at the same time. */
+  | "CLASSROOM_CONFLICT"
   /** Lowering a published section's capacity below the number of its ACTIVE registrations. */
   | "CAPACITY_BELOW_ENROLLMENT"
   /** Retryable contention: waiting for the section lock timed out. Nothing was written. */
@@ -60,21 +64,44 @@ export interface SectionScheduleClash {
   endTime: string;
 }
 
+/** What the administrator is told when a classroom is not free: which one, and the class that already has it at that time. */
+export interface ClassroomClash {
+  classroomName: string;
+  classroomBuilding: string | null;
+  courseCode: string;
+  courseTitleEn: string;
+  courseTitleKm: string | null;
+  sectionCode: string;
+  termCode: string;
+  day: number;
+  startTime: string;
+  endTime: string;
+}
+
+/** What an error may say besides its code. All of it is safe to show to an administrator. */
+export interface CatalogErrorDetails {
+  fieldErrors?: Record<string, string>;
+  clash?: SectionScheduleClash;
+  classroomClash?: ClassroomClash;
+}
+
 export class CatalogError extends Error {
   public readonly fieldErrors: Record<string, string> | undefined;
   public readonly clash: SectionScheduleClash | undefined;
+  public readonly classroomClash: ClassroomClash | undefined;
 
   constructor(
     public readonly code: CatalogErrorCode,
-    options: { fieldErrors?: Record<string, string>; clash?: SectionScheduleClash } = {},
+    options: CatalogErrorDetails = {},
   ) {
     super(code);
     this.name = "CatalogError";
     this.fieldErrors = options.fieldErrors;
     this.clash = options.clash;
+    this.classroomClash = options.classroomClash;
   }
 }
 
 export type CatalogActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: { code: CatalogErrorCode; fieldErrors?: Record<string, string>; clash?: SectionScheduleClash } };
+  | { ok: false; error: { code: CatalogErrorCode } & CatalogErrorDetails };

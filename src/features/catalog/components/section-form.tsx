@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Lock, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ import { createSectionAction, updateSectionAction } from "../actions";
 import { sectionInputSchema, type SectionFormInput, type SectionInput } from "../schemas";
 import type { SectionOption } from "../section-options";
 import type { SectionDto } from "../sections";
+import { useClassroomClashText } from "./use-classroom-clash-text";
 
 const FIELDS = ["courseId", "termId", "sectionCode", "capacity", "instructorName"] as const;
 
@@ -25,19 +26,27 @@ interface SectionFormProps {
   section?: SectionDto;
   courses: SectionOption[];
   terms: SectionOption[];
+  /** The classrooms that can be chosen for a meeting. With none, a place can only be typed. */
+  classrooms: SectionOption[];
   /** Pre-selects a term when creating (for example the one the list was filtered by). */
   defaultTermId?: string;
 }
 
-export function SectionForm({ section, courses, terms, defaultTermId }: SectionFormProps) {
+export function SectionForm({ section, courses, terms, classrooms, defaultTermId }: SectionFormProps) {
   const t = useTranslations("catalog");
   const ts = useTranslations("sections");
   const te = useTranslations("errors");
   const tv = useTranslations("validation");
   const tsc = useTranslations("schedule");
   const locale = useLocale();
+  const classroomClashText = useClassroomClashText();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+  // The form is long and its buttons are at the bottom: a refusal shown at the top is brought into view, and read out.
+  const formErrorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (formError) formErrorRef.current?.focus();
+  }, [formError]);
   // Stays true once a save succeeded, so the button cannot be pressed again while navigating away.
   const [saved, setSaved] = useState(false);
 
@@ -64,10 +73,12 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
       sectionCode: section?.sectionCode ?? "",
       capacity: section?.capacity,
       instructorName: section?.instructorName ?? "",
-      meetings: (section?.meetings ?? []).map((m) => ({ day: m.day, startTime: m.startTime, endTime: m.endTime, room: m.room ?? "", building: m.building ?? "" })),
+      meetings: (section?.meetings ?? []).map((m) => ({ day: m.day, startTime: m.startTime, endTime: m.endTime, classroomId: m.classroomId ?? "", room: m.classroomId ? "" : (m.room ?? ""), building: m.classroomId ? "" : (m.building ?? "") })),
     },
   });
   const { fields: meetingRows, append, remove } = useFieldArray({ control, name: "meetings" });
+  // Which classroom each row has now: the typed place is offered only while a row has none.
+  const watchedMeetings = useWatch({ control, name: "meetings" });
   const meetingErrors = errors.meetings as unknown as { root?: { message?: string }; message?: string } | undefined;
 
   // Validation messages are keys under "validation"; one server code is a key under "errors".
@@ -85,7 +96,7 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
     const response = section ? await updateSectionAction(section.id, raw) : await createSectionAction(raw);
 
     if (!response.ok) {
-      const { code, fieldErrors, clash } = response.error;
+      const { code, fieldErrors, clash, classroomClash } = response.error;
       if (code === "STUDENT_SCHEDULE_CONFLICT" && clash) {
         setFormError(
           te("STUDENT_SCHEDULE_CONFLICT", {
@@ -98,6 +109,8 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
             end: clash.endTime,
           }),
         );
+      } else if (code === "CLASSROOM_CONFLICT" && classroomClash) {
+        setFormError(classroomClashText(classroomClash));
       } else if (code === "SECTION_CODE_TAKEN") {
         setError("sectionCode", { message: "SECTION_CODE_TAKEN" });
       } else if (code === "VALIDATION" && fieldErrors) {
@@ -133,10 +146,12 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5" aria-label={title}>
       {formError ? (
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden="true" />
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
+        <div ref={formErrorRef} tabIndex={-1} className="scroll-mt-24 outline-none">
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden="true" />
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
+        </div>
       ) : null}
 
       {section && locked("courseId") ? (
@@ -217,6 +232,7 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
       <fieldset className="space-y-4 rounded-lg border p-4" data-testid="section-meetings">
         <legend className="px-1 text-base font-semibold">{tsc("heading")}</legend>
         <p className="text-sm text-muted-foreground">{tsc("hint")}</p>
+        {classrooms.length > 0 ? <p className="text-sm text-muted-foreground">{tsc("classroomHint")}</p> : null}
         {section && !scheduleOpen ? (
           <Alert variant="info" role="status">
             <Lock aria-hidden="true" />
@@ -268,14 +284,28 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
                   {tsc(`days.${row.day as 1}`)} · {tsc("timeRange", { start: row.startTime, end: row.endTime })}
                 </p>
               )}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field id={`meeting-${index}-room`} label={tsc("room")}>
-                  <Input type="text" autoComplete="off" maxLength={100} {...fieldAria(`meeting-${index}-room`, {})} {...register(`meetings.${index}.room` as const)} />
+              {classrooms.length > 0 ? (
+                <Field id={`meeting-${index}-classroom`} label={tsc("classroom")}>
+                  <Select {...fieldAria(`meeting-${index}-classroom`, {})} {...register(`meetings.${index}.classroomId` as const)}>
+                    <option value="">{tsc("classroomOther")}</option>
+                    {classrooms.map((classroom) => (
+                      <option key={classroom.id} value={classroom.id}>
+                        {classroom.label}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
-                <Field id={`meeting-${index}-building`} label={tsc("building")}>
-                  <Input type="text" autoComplete="off" maxLength={100} {...fieldAria(`meeting-${index}-building`, {})} {...register(`meetings.${index}.building` as const)} />
-                </Field>
-              </div>
+              ) : null}
+              {watchedMeetings?.[index]?.classroomId ? null : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field id={`meeting-${index}-room`} label={tsc("room")}>
+                    <Input type="text" autoComplete="off" maxLength={100} {...fieldAria(`meeting-${index}-room`, {})} {...register(`meetings.${index}.room` as const)} />
+                  </Field>
+                  <Field id={`meeting-${index}-building`} label={tsc("building")}>
+                    <Input type="text" autoComplete="off" maxLength={100} {...fieldAria(`meeting-${index}-building`, {})} {...register(`meetings.${index}.building` as const)} />
+                  </Field>
+                </div>
+              )}
               {scheduleOpen ? (
                 <Button type="button" variant="outline" size="sm" onClick={() => remove(index)} data-testid={`meeting-remove-${index}`}>
                   <Trash2 aria-hidden="true" />
@@ -291,7 +321,7 @@ export function SectionForm({ section, courses, terms, defaultTermId }: SectionF
             type="button"
             variant="outline"
             disabled={meetingRows.length >= MAX_MEETINGS_PER_SECTION}
-            onClick={() => append({ day: WEEKDAYS.find((d) => !getValues("meetings")?.some((m) => m.day === d)) ?? 1, startTime: "", endTime: "", room: "", building: "" })}
+            onClick={() => append({ day: WEEKDAYS.find((d) => !getValues("meetings")?.some((m) => m.day === d)) ?? 1, startTime: "", endTime: "", classroomId: "", room: "", building: "" })}
             data-testid="meeting-add"
           >
             <Plus aria-hidden="true" />

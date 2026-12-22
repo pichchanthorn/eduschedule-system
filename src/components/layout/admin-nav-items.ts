@@ -1,6 +1,6 @@
-import { BarChart3, BookOpen, CalendarRange, History, Layers, LayoutDashboard, Megaphone, Network, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, CalendarRange, DoorOpen, History, Layers, LayoutDashboard, Megaphone, Network, Users, type LucideIcon } from "lucide-react";
 
-export type AdminNavKey = "dashboard" | "reports" | "courses" | "terms" | "sections" | "students" | "departments" | "announcements" | "activity";
+export type AdminNavKey = "dashboard" | "reports" | "courses" | "terms" | "classrooms" | "sections" | "students" | "departments" | "announcements" | "activity";
 export type AdminNavGroupKey = "overview" | "catalog" | "people" | "system";
 
 export interface AdminNavItem {
@@ -32,6 +32,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       { key: "courses", href: "/admin/courses", icon: BookOpen },
       { key: "terms", href: "/admin/terms", icon: CalendarRange },
+      { key: "classrooms", href: "/admin/classrooms", icon: DoorOpen },
       { key: "sections", href: "/admin/sections", icon: Layers },
     ],
   },
@@ -56,6 +57,7 @@ const AREAS: readonly { key: AdminNavKey; prefix: string }[] = [
   { key: "reports", prefix: "/admin/reports" },
   { key: "courses", prefix: "/admin/courses" },
   { key: "terms", prefix: "/admin/terms" },
+  { key: "classrooms", prefix: "/admin/classrooms" },
   { key: "sections", prefix: "/admin/sections" },
   { key: "students", prefix: "/admin/students" },
   { key: "departments", prefix: "/admin/departments" },

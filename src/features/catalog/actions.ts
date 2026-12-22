@@ -1,6 +1,7 @@
 "use server";
 
 import { getCurrentUser } from "@/server/session";
+import { createClassroom, updateClassroom, type ClassroomDto } from "./classrooms";
 import { createCourse, updateCourse, type CourseDto } from "./courses";
 import { CatalogError, type CatalogActionResult } from "./errors";
 import { deletePosterUpload } from "./poster-upload/posters";
@@ -26,7 +27,12 @@ async function runAsAdmin<T>(
     if (error instanceof CatalogError) {
       return {
         ok: false,
-        error: { code: error.code, ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}), ...(error.clash ? { clash: error.clash } : {}) },
+        error: {
+          code: error.code,
+          ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
+          ...(error.clash ? { clash: error.clash } : {}),
+          ...(error.classroomClash ? { classroomClash: error.classroomClash } : {}),
+        },
       };
     }
     // Log only the error type: messages can contain submitted values.
@@ -73,6 +79,20 @@ export async function updateTermAction(id: unknown, input: unknown): Promise<Cat
   });
 }
 
+/** Admin-only: add a classroom. */
+export async function createClassroomAction(input: unknown): Promise<CatalogActionResult<ClassroomDto>> {
+  return runAsAdmin("createClassroomAction", (actorId) => createClassroom(actorId, input));
+}
+
+/** Admin-only: update a classroom, or make it active or inactive. */
+export async function updateClassroomAction(id: unknown, input: unknown): Promise<CatalogActionResult<ClassroomDto>> {
+  return runAsAdmin("updateClassroomAction", (actorId) => {
+    // Checked after sign-in, so an anonymous caller always learns "UNAUTHENTICATED" and nothing else.
+    if (typeof id !== "string" || id === "") throw new CatalogError("NOT_FOUND");
+    return updateClassroom(actorId, id, input);
+  });
+}
+
 /** A section id from the client is untrusted: anything that is not a non-empty string cannot name a section. */
 function sectionId(id: unknown): string {
   if (typeof id !== "string" || id === "") throw new CatalogError("NOT_FOUND");
@@ -84,7 +104,7 @@ export async function createSectionAction(input: unknown): Promise<CatalogAction
   return runAsAdmin("createSectionAction", (actorId) => createSection(actorId, input));
 }
 
-/** Admin-only: update a section. A published section can change its capacity only. */
+/** Admin-only: update a section. What may change depends on its status (see updateSection). */
 export async function updateSectionAction(id: unknown, input: unknown): Promise<CatalogActionResult<SectionDto>> {
   return runAsAdmin("updateSectionAction", (actorId) => updateSection(actorId, sectionId(id), input));
 }

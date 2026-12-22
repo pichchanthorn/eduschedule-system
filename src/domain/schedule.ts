@@ -62,6 +62,29 @@ export function findFirstConflict<T extends MeetingTime>(target: readonly Meetin
   return null;
 }
 
+/** Whether two date ranges ("YYYY-MM-DD", both ends included) share at least one day. */
+export function dateRangesOverlap(a: { startDate: string; endDate: string }, b: { startDate: string; endDate: string }): boolean {
+  return a.startDate <= b.endDate && b.startDate <= a.endDate;
+}
+
+/** A meeting that may take place in a classroom from the list. Null means none, or a place typed by hand. */
+export interface ClassroomUse extends MeetingTime {
+  classroomId: string | null;
+}
+
+/**
+ * The first meeting in `existing` that needs the same classroom at the same time as a meeting in `target`. Null when none. The caller
+ * passes only meetings whose terms share days: a room is free again once a term is over.
+ */
+export function findClassroomConflict<A extends ClassroomUse, B extends ClassroomUse>(target: readonly A[], existing: readonly B[]): { target: A; other: B } | null {
+  for (const other of [...existing].sort(compareMeetings)) {
+    if (other.classroomId === null) continue;
+    const clash = target.find((meeting) => meeting.classroomId === other.classroomId && meetingsOverlap(meeting, other));
+    if (clash) return { target: clash, other };
+  }
+  return null;
+}
+
 /** Monday first, then by start time, then by end time. */
 export function compareMeetings(a: MeetingTime, b: MeetingTime): number {
   return a.day - b.day || minutesOf(a.startTime) - minutesOf(b.startTime) || minutesOf(a.endTime) - minutesOf(b.endTime);

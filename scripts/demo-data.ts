@@ -1,0 +1,146 @@
+import { addDays, mondayOf } from "@/domain/schedule";
+import { cambodiaToday, utcToCambodiaLocal } from "@/domain/timezone";
+import { createAnnouncement, publishAnnouncement } from "@/features/announcements/announcements";
+import { createAdminAccount } from "@/features/auth/bootstrap";
+import { createClassroom } from "@/features/catalog/classrooms";
+import { createCourse } from "@/features/catalog/courses";
+import { createSection, publishSection } from "@/features/catalog/sections";
+import { createTerm } from "@/features/catalog/terms";
+import { adminCancelRegistration, adminRegisterStudent } from "@/features/registration/admin";
+import { createDepartment } from "@/features/students/departments";
+import { createStudent } from "@/features/students/students";
+import { auth } from "@/server/auth";
+import { prisma } from "@/server/db";
+
+// The data behind `pnpm demo:seed` (see docs/demo.md). Everybody here is invented. It is all saved through the application's own
+// functions, so every rule (capacity, schedule conflicts, classrooms) holds for the demo data too, and the dates are worked out
+// from today, so the demo works on whatever day it is loaded.
+
+export const DEMO_ADMIN_EMAIL = "admin@eduschedule.example";
+/** The student the demo signs in as: two classes already, and one of everything left to try. */
+export const DEMO_STUDENT_EMAIL = "sophea@eduschedule.example";
+/** A student who has never signed in, to show the forced change of a temporary password. */
+export const DEMO_NEW_STUDENT_EMAIL = "visal@eduschedule.example";
+
+export class DemoSeedRefused extends Error {}
+
+const DAY_MS = 86_400_000;
+
+const STUDENTS = [
+  { key: "sophea", name: "Chea Sophea", type: "BBU", gender: "FEMALE", department: "it" },
+  { key: "dara", name: "Kong Dara", type: "BBU", gender: "MALE", department: "it" },
+  { key: "bopha", name: "Lim Bopha", type: "BBU", gender: "FEMALE", department: "it" },
+  { key: "rithy", name: "Nuon Rithy", type: "BBU", gender: "MALE", department: "it" },
+  { key: "kunthea", name: "Ouk Kunthea", type: "BBU", gender: "FEMALE", department: "business" },
+  { key: "sovann", name: "Phan Sovann", type: "BBU", gender: "MALE", department: "business" },
+  { key: "malis", name: "Tep Malis", type: "EXTERNAL", gender: "FEMALE", department: null },
+  { key: "visal", name: "Yim Visal", type: "BBU", gender: "MALE", department: "it" },
+] as const;
+type StudentKey = (typeof STUDENTS)[number]["key"];
+
+const COURSES = {
+  sad: { code: "SAD301", titleEn: "Systems Analysis and Design", titleKm: "ការវិភាគ និងរចនាប្រព័ន្ធ", credits: 3, imageKey: "software-engineering" },
+  database: { code: "DB201", titleEn: "Database Systems", titleKm: "ប្រព័ន្ធមូលដ្ឋានទិន្នន័យ", credits: 3, imageKey: "database-systems" },
+  web: { code: "WEB202", titleEn: "Web Development", titleKm: "ការអភិវឌ្ឍគេហទំព័រ", credits: 3, imageKey: "web-development" },
+  network: { code: "NET203", titleEn: "Computer Networks", titleKm: "បណ្តាញកុំព្យូទ័រ", credits: 3, imageKey: "networking" },
+  english: { code: "ENG101", titleEn: "English for IT", titleKm: "ភាសាអង់គ្លេសសម្រាប់ព័ត៌មានវិទ្យា", credits: 2, imageKey: "english-language" },
+  programming: { code: "PRG102", titleEn: "Programming Fundamentals", titleKm: "មូលដ្ឋានគ្រឹះនៃការសរសេរកម្មវិធី", credits: 4, imageKey: "programming" },
+} as const;
+
+/** Fills an EMPTY database with the demo data. Refuses when there is any account or course: it never deletes or changes anything. */
+export async function seedDemoData(options: { password: string; now?: Date }): Promise<void> {
+  const [users, courses] = await Promise.all([prisma.user.count(), prisma.course.count()]);
+  if (users > 0 || courses > 0) throw new DemoSeedRefused("This database already holds data. Demo data is only ever loaded into an empty database.");
+
+  const now = options.now ?? new Date();
+  const today = cambodiaToday(now);
+  const day = (offset: number) => addDays(today, offset);
+  const moment = (offset: number) => utcToCambodiaLocal(new Date(now.getTime() + offset * DAY_MS));
+  const at = (offset: number) => ({ clock: () => new Date(now.getTime() + offset * DAY_MS) });
+
+  // --- People ---
+  const { userId: admin } = await createAdminAccount({ name: "Demo Administrator", email: DEMO_ADMIN_EMAIL, password: options.password, mustChangePassword: false });
+  const departments = {
+    it: (await createDepartment(admin, { name: "Information Technology" })).id,
+    business: (await createDepartment(admin, { name: "Business Administration" })).id,
+  };
+  const passwordHash = await (await auth.$context).password.hash(options.password);
+  const students = {} as Record<StudentKey, string>;
+  for (const { key, name, type, gender, department } of STUDENTS) {
+    const email = `${key}@eduschedule.example`;
+    const created = await createStudent(admin, { type, name, email, gender, departmentId: department ? departments[department] : null }, at(-170));
+    students[key] = created.id;
+    // One known password for the whole demo instead of a random temporary one each. The new student must still replace it.
+    await prisma.account.updateMany({ where: { userId: created.id, providerId: "credential" }, data: { password: passwordHash } });
+    if (email !== DEMO_NEW_STUDENT_EMAIL) await prisma.user.update({ where: { id: created.id }, data: { mustChangePassword: false } });
+  }
+
+  // --- Catalog ---
+  const course = {} as Record<keyof typeof COURSES, string>;
+  for (const key of Object.keys(COURSES) as (keyof typeof COURSES)[]) course[key] = (await createCourse(admin, COURSES[key])).id;
+
+  const room = {
+    a101: (await createClassroom(admin, { name: "101", building: "A", capacity: 40 })).id,
+    a102: (await createClassroom(admin, { name: "102", building: "A", capacity: 40 })).id,
+    lab: (await createClassroom(admin, { name: "Lab 1", building: "B", capacity: 25 })).id,
+  };
+
+  const term = {
+    past: (await createTerm(admin, { code: "SEM-1", nameEn: "Previous semester", nameKm: "ឆមាសមុន", startDate: day(-150), endDate: day(-20), registrationOpensAt: moment(-165), registrationClosesAt: moment(-140) })).id,
+    // The timetable opens on this one: it is running, and registration stays open for six more weeks.
+    current: (await createTerm(admin, { code: "SEM-2", nameEn: "Current semester", nameKm: "ឆមាសបច្ចុប្បន្ន", startDate: mondayOf(day(-7)), endDate: day(110), registrationOpensAt: moment(-14), registrationClosesAt: moment(42) })).id,
+    next: (await createTerm(admin, { code: "SEM-3", nameEn: "Next semester", nameKm: "ឆមាសបន្ទាប់", startDate: day(125), endDate: day(240), registrationOpensAt: moment(100), registrationClosesAt: moment(130) })).id,
+  };
+
+  const meets = (weekday: number, startTime: string, endTime: string, classroomId: string) => ({ day: weekday, startTime, endTime, classroomId });
+  const section = async (courseId: string, termId: string, sectionCode: string, capacity: number, instructorName: string | null, meetings: ReturnType<typeof meets>[], publish = true) => {
+    const { id } = await createSection(admin, { courseId, termId, sectionCode, capacity, instructorName, meetings });
+    if (publish) await publishSection(admin, id);
+    return id;
+  };
+
+  const past = {
+    english: await section(course.english, term.past, "A", 30, "Ms. Chan Lina", [meets(2, "08:00", "09:30", room.a101)]),
+    programming: await section(course.programming, term.past, "A", 6, "Mr. Keo Samnang", [meets(4, "13:30", "16:30", room.lab)]),
+  };
+  const current = {
+    sad: await section(course.sad, term.current, "A", 30, "Dr. Sok Vanna", [meets(1, "08:00", "09:30", room.a101), meets(4, "08:00", "09:30", room.a101)]),
+    database: await section(course.database, term.current, "A", 25, "Mr. Keo Samnang", [meets(2, "08:00", "09:30", room.lab), meets(5, "08:00", "09:30", room.lab)]),
+    web: await section(course.web, term.current, "A", 3, "Mr. Heng Piseth", [meets(3, "08:00", "11:00", room.lab)]), // three seats, all taken below
+    networkMonday: await section(course.network, term.current, "A", 30, "Ms. Ros Theary", [meets(1, "09:00", "10:30", room.a102)]), // overlaps SAD301 on Monday
+    networkSaturday: await section(course.network, term.current, "B", 30, "Ms. Ros Theary", [meets(6, "08:00", "11:00", room.a102)]),
+    english: await section(course.english, term.current, "A", 30, "Ms. Chan Lina", []),
+  };
+  // Left as a draft with no schedule, for the administrator to complete in the demo.
+  await section(course.programming, term.current, "A", 30, null, [], false);
+  await section(course.web, term.next, "A", 25, "Mr. Heng Piseth", [meets(3, "08:00", "11:00", room.lab)]);
+
+  // --- Registrations: spread over days, so the trend in the reports has a shape ---
+  const register = (who: StudentKey, sectionId: string, offset: number) => adminRegisterStudent(admin, { studentId: students[who], sectionId }, at(offset));
+  for (const [i, who] of (["sophea", "dara", "bopha", "rithy", "kunthea"] as const).entries()) await register(who, past.english, -160 + i * 2);
+  for (const [i, who] of (["sophea", "dara", "rithy", "malis"] as const).entries()) await register(who, past.programming, -158 + i * 3);
+
+  await register("sophea", current.sad, -12);
+  await register("dara", current.sad, -12);
+  await register("bopha", current.sad, -11);
+  await register("rithy", current.sad, -9);
+  await register("sophea", current.database, -9);
+  await register("dara", current.database, -8);
+  await register("kunthea", current.database, -6);
+  await register("bopha", current.web, -6);
+  await register("rithy", current.web, -5);
+  await register("malis", current.web, -5);
+  await register("dara", current.networkSaturday, -4);
+  await register("sovann", current.english, -3);
+  await register("kunthea", current.english, -2);
+  const changedMind = await register("sovann", current.networkMonday, -3);
+  await adminCancelRegistration(admin, changedMind.id, at(-1));
+
+  const { id: announcement } = await createAnnouncement(admin, {
+    title: "Registration is open for the current semester",
+    content: "ការចុះឈ្មោះសម្រាប់ឆមាសបច្ចុប្បន្នបានបើកហើយ។ សូមពិនិត្យកាលវិភាគរបស់អ្នកមុនពេលជ្រើសរើសថ្នាក់។\n\nRegistration for the current semester is open. Please check your timetable before you choose a section.",
+    priority: "HIGH",
+    audiences: [{ kind: "ALL" }],
+  });
+  await publishAnnouncement(admin, announcement);
+}

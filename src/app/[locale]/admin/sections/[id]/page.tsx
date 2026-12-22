@@ -7,11 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cambodiaMomentFormat } from "@/domain/timezone";
+import { listClassrooms } from "@/features/catalog/classrooms";
 import { listCourses } from "@/features/catalog/courses";
 import { SectionForm } from "@/features/catalog/components/section-form";
 import { SectionStatusActions } from "@/features/catalog/components/section-status-actions";
 import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
-import { courseOptions, termOptions } from "@/features/catalog/section-options";
+import { classroomOptions, courseOptions, termOptions } from "@/features/catalog/section-options";
 import { findSection } from "@/features/catalog/sections";
 import { listTerms } from "@/features/catalog/terms";
 import { Link } from "@/i18n/navigation";
@@ -33,6 +34,8 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
   const admin = await requireAdmin();
 
   const t = await getTranslations("sections");
+  const tsch = await getTranslations("schedule");
+  const troom = await getTranslations("classrooms");
   const tcat = await getTranslations("catalog");
   const troster = await getTranslations("roster");
   const format = await getFormatter();
@@ -41,7 +44,13 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
   const section = await findSection(admin.id, id);
   if (!section) notFound();
 
-  const [courses, terms] = await Promise.all([listCourses(admin.id), listTerms(admin.id)]);
+  const [courses, terms, classrooms] = await Promise.all([listCourses(admin.id), listTerms(admin.id), listClassrooms(admin.id)]);
+  const classroomChoices = classroomOptions(classrooms, section.meetings.map((m) => m.classroomId), {
+    building: (building) => tsch("buildingValue", { building }),
+    room: (room) => tsch("roomValue", { room }),
+    seats: (seats) => troom("seatsValue", { seats }),
+    inactive: troom("inactive"),
+  });
   const courseChoices = courseOptions(courses, locale);
   const termChoices = termOptions(terms, locale);
   const courseLabel = courseChoices.find((c) => c.id === section.courseId)?.label ?? section.course.code;
@@ -101,7 +110,7 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
             <>
               {/* Keyed by status: when a section is published, the form restarts from the saved record. Without
                   this it would keep any unsaved text from the draft stage and send it with the next save. */}
-              <SectionForm key={section.status} section={section} courses={courseChoices} terms={termChoices} />
+              <SectionForm key={section.status} section={section} courses={courseChoices} terms={termChoices} classrooms={classroomChoices} />
               <SectionStatusActions section={section} />
             </>
           )}

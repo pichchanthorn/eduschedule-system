@@ -33,6 +33,8 @@ const CATALOG_CODES: Record<CatalogErrorCode, true> = {
   VALIDATION: true,
   COURSE_CODE_TAKEN: true,
   TERM_CODE_TAKEN: true,
+  CLASSROOM_TAKEN: true,
+  CLASSROOM_CONFLICT: true,
   SECTION_CODE_TAKEN: true,
   INVALID_TRANSITION: true,
   PUBLISHED_LOCKED: true,

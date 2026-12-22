@@ -67,7 +67,10 @@ export function scheduleEditable(status: SectionStatus, meetingCount: number): b
   return status === "PUBLISHED" && meetingCount === 0;
 }
 
-/** Whether a section's rooms and buildings may change. They cannot cause a conflict, so this stays open after publishing. */
+/**
+ * Whether a section's rooms and buildings may change. They cannot put a student in two places at once, so this stays open after
+ * publishing. (A classroom from the list must still be free at that time: see src/features/catalog/classroom-booking.ts.)
+ */
 export function meetingPlacesEditable(status: SectionStatus): boolean {
   return status !== "CANCELLED";
 }

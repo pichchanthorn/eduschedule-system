@@ -3,9 +3,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { parseIdFilter } from "@/domain/catalog";
+import { listClassrooms } from "@/features/catalog/classrooms";
 import { listCourses } from "@/features/catalog/courses";
 import { SectionForm } from "@/features/catalog/components/section-form";
-import { courseOptions, termOptions } from "@/features/catalog/section-options";
+import { classroomOptions, courseOptions, termOptions } from "@/features/catalog/section-options";
 import { listTerms } from "@/features/catalog/terms";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/session";
@@ -27,8 +28,16 @@ export default async function NewSectionPage({
   setRequestLocale(locale);
   const admin = await requireAdmin();
   const t = await getTranslations("sections");
+  const tsch = await getTranslations("schedule");
+  const troom = await getTranslations("classrooms");
 
-  const [courses, terms] = await Promise.all([listCourses(admin.id), listTerms(admin.id)]);
+  const [courses, terms, classrooms] = await Promise.all([listCourses(admin.id), listTerms(admin.id), listClassrooms(admin.id)]);
+  const classroomChoices = classroomOptions(classrooms, [], {
+    building: (building) => tsch("buildingValue", { building }),
+    room: (room) => tsch("roomValue", { room }),
+    seats: (seats) => troom("seatsValue", { seats }),
+    inactive: troom("inactive"),
+  });
   // A pre-selected term must be one that exists; anything else in the URL is ignored.
   const requestedTerm = parseIdFilter((await searchParams).term);
   const defaultTermId = terms.find((term) => term.id === requestedTerm)?.id;
@@ -59,6 +68,7 @@ export default async function NewSectionPage({
             <SectionForm
               courses={courseOptions(courses, locale)}
               terms={termOptions(terms, locale)}
+              classrooms={classroomChoices}
               {...(defaultTermId ? { defaultTermId } : {})}
             />
           )}

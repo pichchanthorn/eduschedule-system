@@ -14,6 +14,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { createTermAction, updateTermAction } from "../actions";
 import { termInputSchema, type TermFormInput, type TermInput } from "../schemas";
 import type { TermDto } from "../terms";
+import { useClassroomClashText } from "./use-classroom-clash-text";
 
 const FIELDS = ["code", "nameEn", "nameKm", "startDate", "endDate", "registrationOpensAt", "registrationClosesAt"] as const;
 
@@ -27,6 +28,7 @@ export function TermForm({ term }: TermFormProps) {
   const tt = useTranslations("terms");
   const te = useTranslations("errors");
   const tv = useTranslations("validation");
+  const classroomClashText = useClassroomClashText();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   // Stays true once a save succeeded, so the button cannot be pressed again while navigating away.
@@ -67,9 +69,12 @@ export function TermForm({ term }: TermFormProps) {
     const response = term ? await updateTermAction(term.id, raw) : await createTermAction(raw);
 
     if (!response.ok) {
-      const { code, fieldErrors } = response.error;
+      const { code, fieldErrors, classroomClash } = response.error;
       if (code === "TERM_CODE_TAKEN") {
         setError("code", { message: "TERM_CODE_TAKEN" });
+      } else if (code === "CLASSROOM_CONFLICT" && classroomClash) {
+        // New dates can make this term run at the same time as another one that uses the same classroom.
+        setFormError(classroomClashText(classroomClash));
       } else if (code === "VALIDATION" && fieldErrors) {
         let placed = false;
         for (const field of FIELDS) {

@@ -69,7 +69,7 @@ describe("editing a draft section", () => {
     const updated = await updateSection(admin, created.id, { ...base, capacity: 12, instructorName: "B", meetings: [{ day: 5, startTime: "13:00", endTime: "14:00", room: null, building: null }] });
     expect(updated.capacity).toBe(12);
     expect(updated.instructorName).toBe("B");
-    expect(updated.meetings).toEqual([{ day: 5, startTime: "13:00", endTime: "14:00", room: null, building: null }]);
+    expect(updated.meetings).toEqual([{ day: 5, startTime: "13:00", endTime: "14:00", classroomId: null, room: null, building: null }]);
     expect(await prisma.sectionMeeting.count()).toBe(1);
   });
 
