@@ -30,6 +30,8 @@ export default defineConfig({
       TRUSTED_PROXY_HEADER: "",
       TRUSTED_PROXY_HOPS: "",
       PUBLIC_SIGN_UP: "on",
+      // Off, as on a site that never set it up. The tests of the feature turn it on themselves.
+      BBU_EMAIL_DOMAINS: "",
     },
   },
 });

@@ -58,6 +58,9 @@ model User {
   photoFile   String?   @map("photo_file")
   photo       UserPhoto?
 
+  // The school email a learner proved to be theirs. Read only while the feature is on.
+  bbuEmailVerification BbuEmailVerification?
+
   // The LEGACY student ID: for students that existed before system IDs, their BBU ID or generated EXT-YYYY-NNNN, kept exactly as it
   // was (a frozen copy: it was a generated column and is now an ordinary one that the database never lets anyone change). Null for
   // every student created since. Still searched and shown as the "legacy ID". Never written by the application.
@@ -198,6 +201,27 @@ model UserPhoto {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("user_photo")
+}
+
+/// A learner's proof that they study at BBU: a code was sent to their school email and they typed it in. One row per account. It does
+/// not change the account's type or student ID, which only an administrator decides. Only a keyed hash of a code is kept, never the code.
+/// Hand-written CHECKs in the migration: a waiting code and a verified address are each complete or absent, never both at once; addresses
+/// are lowercase; at most five tries at one code. One school address verifies one account (the unique index).
+///
+/// The application must not query this table while BBU_EMAIL_DOMAINS is unset: a site that has not run the migration has no such table.
+model BbuEmailVerification {
+  userId        String    @id @map("user_id")
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pendingEmail  String?   @map("pending_email")
+  codeHash      String?   @map("code_hash")
+  codeExpiresAt DateTime? @map("code_expires_at")
+  codeAttempts  Int       @default(0) @map("code_attempts")
+  verifiedEmail String?   @unique @map("verified_email")
+  verifiedAt    DateTime? @map("verified_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("bbu_email_verification")
 }
 
 /// A custom course poster that an administrator uploaded: the picture converted to two WebP files (a large one and a

@@ -11,7 +11,11 @@ export interface AccountFacts {
   studentType: StudentType | null;
   /** Set only when an authorized admin has verified (provisioned) the BBU student. */
   bbuVerifiedAt: Date | null;
+  /** Set when the learner proved a BBU school address with a code sent to it (see domain/bbu-email.ts). */
+  bbuEmailVerifiedAt?: Date | null;
 }
+
+const isMoment = (value: Date | null | undefined) => value instanceof Date && !Number.isNaN(value.getTime());
 
 export function getAccountKind(account: Pick<AccountFacts, "role" | "studentType">): AccountKind {
   if (account.role !== "STUDENT") return account.role;
@@ -21,17 +25,13 @@ export function getAccountKind(account: Pick<AccountFacts, "role" | "studentType
 /**
  * Whether the account may receive the BBU student discount.
  *
- * Eligible ONLY when the account is a BBU student that an admin has verified.
- * The email address is deliberately not an input: an address that merely looks like
+ * Eligible ONLY when the account is a BBU student that an admin has verified, or a learner who proved a BBU school
+ * address with a code sent to it. The address itself is deliberately not an input: one that merely looks like
  * a BBU address never qualifies. (This returns eligibility only; it calculates no price.)
  */
 export function isBbuDiscountEligible(account: AccountFacts): boolean {
-  return (
-    account.role === "STUDENT" &&
-    account.studentType === "BBU" &&
-    account.bbuVerifiedAt instanceof Date &&
-    !Number.isNaN(account.bbuVerifiedAt.getTime())
-  );
+  if (account.role !== "STUDENT") return false;
+  return (account.studentType === "BBU" && isMoment(account.bbuVerifiedAt)) || isMoment(account.bbuEmailVerifiedAt);
 }
 
 /**

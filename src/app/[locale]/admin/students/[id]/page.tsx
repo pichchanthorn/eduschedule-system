@@ -11,6 +11,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { UserAvatar } from "@/components/user-avatar";
 import { cambodiaMomentFormat } from "@/domain/timezone";
+import { getVerifiedSchoolEmail } from "@/features/bbu-email/verification";
 import { listSectionChoices, listStudentRegistrations } from "@/features/registration/admin";
 import { getStudentSecurity } from "@/features/students/account";
 import { listStudentActivities } from "@/features/students/activity-log";
@@ -179,6 +180,7 @@ async function AcademicTab({ studentId, adminId, profile, moment }: { studentId:
   const t = await getTranslations("students");
   const tp = await getTranslations("students.profile");
   const history = await listDepartmentHistory(adminId, studentId);
+  const schoolEmail = await getVerifiedSchoolEmail(adminId, studentId);
   return (
     <div className="space-y-6">
       <Card>
@@ -209,6 +211,11 @@ async function AcademicTab({ studentId, adminId, profile, moment }: { studentId:
             </Fact>
             {profile.studentType === "BBU" ? (
               <Fact label={tp("bbuVerified")}>{profile.bbuVerifiedAt ? `${moment(profile.bbuVerifiedAt)}${profile.bbuVerifiedBy ? ` · ${profile.bbuVerifiedBy.name}` : ""}` : tp("notVerified")}</Fact>
+            ) : null}
+            {schoolEmail ? (
+              <Fact label={tp("schoolEmailVerified")} testId="academic-school-email">
+                {`${schoolEmail.email} · ${moment(schoolEmail.at.toISOString())}`}
+              </Fact>
             ) : null}
           </dl>
         </CardContent>

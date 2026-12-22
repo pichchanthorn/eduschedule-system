@@ -43,6 +43,7 @@ export default defineConfig({
       BETTER_AUTH_URL: baseURL,
       NEXT_TELEMETRY_DISABLED: "1",
       PUBLIC_SIGN_UP: "on",
+      BBU_EMAIL_DOMAINS: "school.example",
       // Email is always OFF in the E2E server, whatever the developer's shell holds: no test can ever send a real email.
       EMAIL_PROVIDER: "none",
       EMAIL_FROM: "",

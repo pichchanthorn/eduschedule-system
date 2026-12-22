@@ -5,12 +5,17 @@ import { getAccountKind, isBbuDiscountEligible } from "@/domain/account";
 import { cn } from "@/lib/utils";
 import type { CurrentUser } from "@/server/session";
 
-/** The account facts, as one description list. Shared by the student's profile and the administrator's page. */
-export async function AccountFacts({ user }: { user: CurrentUser }) {
+/**
+ * The account facts, as one description list. Shared by the student's profile and the administrator's page. `schoolEmail` is given only
+ * to a learner who can verify a school email.
+ */
+export async function AccountFacts({ user, schoolEmail = null }: { user: CurrentUser; schoolEmail?: { verifiedAt: Date | null } | null }) {
   const t = await getTranslations("account");
   const format = await getFormatter();
   const kind = getAccountKind(user);
-  const eligible = isBbuDiscountEligible(user);
+  const eligible = isBbuDiscountEligible({ ...user, bbuEmailVerifiedAt: schoolEmail?.verifiedAt ?? null });
+
+  const day = (date: Date) => format.dateTime(date, { dateStyle: "long", timeZone: "Asia/Phnom_Penh" });
 
   // The layout follows the width of the card holding the list (a container query), not the width of the
   // screen: a wide card (the administrator's page or the profile) shows label and value
@@ -36,10 +41,10 @@ export async function AccountFacts({ user }: { user: CurrentUser }) {
 
         <Fact label={t("bbuStatus")} testId="bbu-status" className="text-pretty">
           {user.bbuVerifiedAt
-            ? t("verified", {
-                date: format.dateTime(user.bbuVerifiedAt, { dateStyle: "long", timeZone: "Asia/Phnom_Penh" }),
-              })
-            : t("notVerified")}
+            ? t("verified", { date: day(user.bbuVerifiedAt) })
+            : schoolEmail?.verifiedAt
+              ? t("verifiedBySchoolEmail", { date: day(schoolEmail.verifiedAt) })
+              : t("notVerified")}
         </Fact>
 
         <Fact label={t("discount")} testId="discount-eligibility" className="space-y-1 font-normal">
@@ -53,7 +58,7 @@ export async function AccountFacts({ user }: { user: CurrentUser }) {
             {eligible ? <CheckCircle2 aria-hidden="true" className="size-4" /> : <MinusCircle aria-hidden="true" className="size-4" />}
             {eligible ? t("eligible") : t("notEligible")}
           </span>
-          <p className="text-sm text-pretty text-muted-foreground">{t("discountNote")}</p>
+          <p className="text-sm text-pretty text-muted-foreground">{schoolEmail ? t("discountNoteSchoolEmail") : t("discountNote")}</p>
         </Fact>
       </dl>
     </div>

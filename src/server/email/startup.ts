@@ -1,4 +1,5 @@
 import "server-only";
+import { getEnv } from "@/lib/env";
 import { getEmailStatus, type EmailStatus } from "./status";
 
 /**
@@ -10,6 +11,9 @@ export function reportEmailConfiguration(log: Pick<Console, "info" | "warn"> = c
   const status = getEmailStatus();
   if (status.sends) log.info(`[email] ${status.message}`);
   else log.warn(`[email] WARNING: ${status.message}`);
+  if (!status.sends && process.env.NODE_ENV === "production" && getEnv().BBU_EMAIL_DOMAINS.length > 0) {
+    log.warn("[email] WARNING: BBU_EMAIL_DOMAINS is set, but school email verification stays OFF because this server cannot send its codes.");
+  }
   return status;
 }
 

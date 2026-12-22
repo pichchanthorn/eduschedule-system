@@ -78,6 +78,39 @@ Every student has one **EduSchedule student ID**, because EduSchedule is its own
 
 There is no "archive" state for a student: a student is active or suspended.
 
+## Verifying a BBU student by school email
+
+**Off by default.** While `BBU_EMAIL_DOMAINS` is unset, nothing of this is shown and its table is never read.
+
+An external learner can prove that they study at BBU: on **My profile** they enter their BBU school email, get a 6-digit code there, and
+type it in. The profile then shows "BBU student, verified" and discount eligibility "Eligible". An administrator sees the address and
+the date under the student's **Academic information**. No price or discount is calculated anywhere yet.
+
+It does **not** turn the account into a BBU account: the type stays External and the `EDU-EXT-...` ID stays, because only an administrator
+decides those. Students an administrator added as BBU students are already verified and are not asked.
+
+| Rule | Value |
+| --- | --- |
+| A code works for | 10 minutes, once; a new code replaces it |
+| Wrong tries at one code | 5 |
+| Next code | after 1 minute; at most 5 an hour for one account, and 5 an hour to one address |
+| One school address | verifies one account |
+| Accepted addresses | exactly the listed domains; no subdomains, no `+` addresses |
+
+Only a keyed hash of a code is stored. The email names nobody.
+
+**To turn it on** (in this order):
+
+1. Decide the domains. Student addresses in Phnom Penh end in `pp.bbu.edu.kh`. A domain that is not listed is refused, also another part
+   of `bbu.edu.kh`, so add each other campus by its full name once you know it. Ask BBU whether staff or graduates have addresses on
+   the same domain: they would count as well.
+2. Run `pnpm db:deploy` on the database (it adds the table `bbu_email_verification`).
+3. Set up sending email: `EMAIL_PROVIDER="resend"` and its settings ([email.md](email.md)). Without it, a production server keeps the
+   feature off and says so in its log. In development the code is printed in the server's log instead.
+4. Set `BBU_EMAIL_DOMAINS="pp.bbu.edu.kh"` and restart (on Vercel: redeploy).
+
+With `PUBLIC_SIGN_UP="off"`, only external learners that an administrator added can use it.
+
 ## Database
 
 Migration `20261115090000_student_management` is **additive**: it adds columns to `user` and `registration`, new tables and enums, a trigger and counter table for external IDs, a generated `student_code` column, CHECK constraints, and append-only triggers on the activity log, department history, email attempts and announcement revisions. It drops nothing, rewrites no existing row except filling `external_student_id` for existing external students, and each undo step is noted in comments in the SQL. Apply it with `pnpm exec prisma migrate deploy` (take a backup first).

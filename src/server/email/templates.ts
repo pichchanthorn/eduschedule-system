@@ -163,6 +163,34 @@ function passwordResetEmail(payload: PasswordResetEmailPayload, ctx: TemplateCon
   );
 }
 
+/**
+ * The code that proves a school address. It is written and sent at once and never stored, so it is not one of the stored payloads.
+ * It names nobody: the name on an account is typed by its owner, and this goes to a mailbox that may be somebody else's.
+ */
+export function schoolEmailCode(input: { code: string; minutes: number }, ctx: TemplateContext): RenderedEmail {
+  return compose(
+    "Your EduSchedule verification code | លេខកូដផ្ទៀងផ្ទាត់ EduSchedule របស់អ្នក",
+    [
+      sentence("សូមបញ្ចូលលេខកូដនេះក្នុង EduSchedule ដើម្បីផ្ទៀងផ្ទាត់ថាអ្នកជានិស្សិត BBU។"),
+      GAP,
+      fact("លេខកូដ", input.code),
+      GAP,
+      sentence(`លេខកូដនេះប្រើបានក្នុងរយៈពេល ${input.minutes} នាទី។ សូមកុំប្រាប់លេខកូដនេះដល់អ្នកណាម្នាក់។`),
+      sentence("បើអ្នកមិនបានស្នើសុំលេខកូដនេះទេ សូមកុំអើពើនឹងអ៊ីមែលនេះ។"),
+      fact("បើមានសំណួរ សូមទាក់ទង", ctx.supportContact),
+    ],
+    [
+      sentence("Enter this code in EduSchedule to verify that you are a BBU student."),
+      GAP,
+      fact("Code", input.code),
+      GAP,
+      sentence(`The code works for ${input.minutes} minutes. Do not share it with anybody.`),
+      sentence("If you did not ask for this code, you can ignore this email."),
+      fact("If you have questions, please contact", ctx.supportContact),
+    ],
+  );
+}
+
 /** Writes the email for a payload. The switch is exhaustive: a new kind does not compile until it has a template. */
 export function renderEmail(payload: EmailPayload, ctx: TemplateContext): RenderedEmail {
   switch (payload.kind) {
