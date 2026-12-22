@@ -14,7 +14,10 @@ describe("sectionInputSchema: instructor and meetings", () => {
   it("accepts a section with several meeting days, rooms and an instructor", () => {
     const parsed = sectionInputSchema.parse({ ...base, instructorName: "  Dr. Chan Dara ", meetings: [meeting, { ...meeting, day: 3, room: "", building: "  " }] });
     expect(parsed.instructorName).toBe("Dr. Chan Dara");
-    expect(parsed.meetings).toEqual([meeting, { day: 3, startTime: "09:00", endTime: "10:30", room: null, building: null }]); // blank place becomes null
+    expect(parsed.meetings).toEqual([
+      { ...meeting, classroomId: null },
+      { day: 3, startTime: "09:00", endTime: "10:30", classroomId: null, room: null, building: null }, // blank place becomes null
+    ]);
   });
 
   it("treats a missing or empty list as no fixed time, and a blank instructor as none", () => {
@@ -50,6 +53,6 @@ describe("sectionInputSchema: instructor and meetings", () => {
 
   it("never lets a client choose an id, a section id or a timestamp for a meeting", () => {
     const parsed = sectionInputSchema.parse({ ...base, meetings: [{ ...meeting, id: "x", sectionId: "other", createdAt: new Date(0) }] });
-    expect(Object.keys(parsed.meetings[0]!).sort()).toEqual(["building", "day", "endTime", "room", "startTime"]);
+    expect(Object.keys(parsed.meetings[0]!).sort()).toEqual(["building", "classroomId", "day", "endTime", "room", "startTime"]);
   });
 });

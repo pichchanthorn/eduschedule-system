@@ -69,6 +69,20 @@ export async function withSectionsLock<T>(
 ): Promise<T> {
   const ordered = [...new Set(sectionIds)].sort();
   if (ordered.length === 0) throw new RangeError("at least one section is required");
+  return withBoundedLocks(options, async (tx) => {
+    for (const sectionId of ordered) {
+      const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "section" WHERE "id" = ${sectionId} FOR UPDATE`;
+      if (locked.length === 0) throw new RegistrationError("NOT_FOUND");
+    }
+    return await work(tx);
+  });
+}
+
+/**
+ * Runs `work` in one interactive transaction whose lock waits are bounded (step 1 above), without locking anything itself. For a
+ * change that takes other locks than a section's: a lock timeout still becomes BUSY instead of waiting for ever.
+ */
+export async function withBoundedLocks<T>(options: LockOptions, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   const lockMs = integerInRange(options.lockTimeoutMs ?? DEFAULT_LOCK_TIMEOUT_MS, 1, 60_000, "lockTimeoutMs");
   const maxWait = integerInRange(options.transactionMaxWaitMs ?? DEFAULT_TX_MAX_WAIT_MS, 1, 120_000, "transactionMaxWaitMs");
   const timeout = integerInRange(options.transactionTimeoutMs ?? DEFAULT_TX_TIMEOUT_MS, 1, 120_000, "transactionTimeoutMs");
@@ -77,10 +91,6 @@ export async function withSectionsLock<T>(
     return await prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT set_config('lock_timeout', ${`${lockMs}ms`}, true)`;
-        for (const sectionId of ordered) {
-          const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "section" WHERE "id" = ${sectionId} FOR UPDATE`;
-          if (locked.length === 0) throw new RegistrationError("NOT_FOUND");
-        }
         return await work(tx);
       },
       { maxWait, timeout },

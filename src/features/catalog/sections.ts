@@ -1,17 +1,18 @@
 import "server-only";
 import { canTransition, editableSectionFields, scheduleEditable, sourcesFor, type SectionField, type SectionStatus } from "@/domain/catalog";
-import { sameSchedule, type Meeting } from "@/domain/schedule";
+import { sameSchedule } from "@/domain/schedule";
 import { isCapacityChangeAllowed, systemClock, type Clock } from "@/domain/registration";
 import { Prisma } from "@/generated/prisma/client";
 import { RegistrationError } from "@/features/registration/errors";
 import { findSectionScheduleClashes } from "@/features/registration/registrations";
 import { recordSectionCancelled } from "@/features/registration/events";
-import { withSectionLock, type LockOptions } from "@/features/registration/locking";
+import { withBoundedLocks, withSectionLock, type LockOptions } from "@/features/registration/locking";
 import { fieldErrorsOf } from "@/lib/action-errors";
 import { prisma } from "@/server/db";
 import { assertAdmin } from "./authorization";
+import { reserveClassrooms } from "./classroom-booking";
 import { catalogCodeFor, CatalogError } from "./errors";
-import { meetingOrder, meetingSelect, toMeeting, toMeetingData } from "./meetings";
+import { meetingOrder, sectionMeetingSelect, toMeetingData, toPlaceData, toSectionMeeting, type SectionMeetingDto } from "./meetings";
 import { sectionInputSchema, type SectionInput } from "./schemas";
 
 /**
@@ -30,7 +31,7 @@ export interface SectionDto {
   /** ISO text of when it was published. Kept after cancellation; null if it was never published. */
   publishedAt: string | null;
   /** When it meets each week, Monday first. Empty means "no fixed time". */
-  meetings: Meeting[];
+  meetings: SectionMeetingDto[];
   course: { code: string; titleEn: string; titleKm: string | null };
   term: { code: string; nameEn: string; nameKm: string | null };
 }
@@ -44,7 +45,7 @@ const sectionSelect = {
   instructorName: true,
   status: true,
   publishedAt: true,
-  meetings: { select: meetingSelect, orderBy: meetingOrder },
+  meetings: { select: sectionMeetingSelect, orderBy: meetingOrder },
   course: { select: { code: true, titleEn: true, titleKm: true } },
   term: { select: { code: true, nameEn: true, nameKm: true } },
 } as const;
@@ -61,7 +62,7 @@ function toDto(row: SectionRow): SectionDto {
     instructorName: row.instructorName,
     status: row.status,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
-    meetings: row.meetings.map(toMeeting),
+    meetings: row.meetings.map(toSectionMeeting),
     course: row.course,
     term: row.term,
   };
@@ -122,14 +123,20 @@ export async function findSection(actorId: string, id: string): Promise<SectionD
 
 /**
  * Create a section. ADMIN only. It always starts as a DRAFT with no publish time: status and
- * publish time are not part of the input, so a client cannot choose them.
+ * publish time are not part of the input, so a client cannot choose them. A classroom it uses must be free
+ * (CLASSROOM_CONFLICT otherwise), and is held from now on, even while the section is a draft.
  */
-export async function createSection(actorId: string, rawInput: unknown): Promise<SectionDto> {
+export async function createSection(actorId: string, rawInput: unknown, options: LockOptions = {}): Promise<SectionDto> {
   await assertAdmin(actorId);
   const data = parseSectionInput(rawInput);
   const { meetings, ...fields } = data;
   try {
-    return toDto(await prisma.section.create({ data: { ...fields, meetings: { create: meetings.map(toMeetingData) } }, select: sectionSelect }));
+    return await translatingLockErrors(() =>
+      withBoundedLocks(options, async (tx) => {
+        await reserveClassrooms(tx, { sectionId: null, termId: data.termId, meetings });
+        return toDto(await tx.section.create({ data: { ...fields, meetings: { create: meetings.map(toMeetingData) } }, select: sectionSelect }));
+      }),
+    );
   } catch (error) {
     return translateWriteError(error, data);
   }
@@ -145,38 +152,43 @@ const currentSelect = {
   sectionCode: true,
   capacity: true,
   instructorName: true,
-  meetings: { select: meetingSelect, orderBy: meetingOrder },
+  meetings: { select: sectionMeetingSelect, orderBy: meetingOrder },
 } as const;
 
 /** The section's own fields an update may write (the meetings are written separately). */
 type SectionScalarChanges = Partial<Omit<SectionInput, "meetings">>;
 
 /** The meetings the request holds, as the domain's type. */
-const requested = (data: SectionInput): Meeting[] => data.meetings.map((m) => ({ day: m.day, startTime: m.startTime, endTime: m.endTime, room: m.room, building: m.building }));
+const requested = (data: SectionInput): SectionMeetingDto[] =>
+  data.meetings.map((m) => ({ day: m.day, startTime: m.startTime, endTime: m.endTime, classroomId: m.classroomId, room: m.room, building: m.building }));
 
 /**
- * Runs `work` under the section row lock (the same lock every registration change takes), translating the
- * lock's own errors into catalog codes: a missing section stays NOT_FOUND and a lock timeout is BUSY.
- * Errors thrown by `work` (CatalogError or anything else) pass through unchanged.
+ * Translates the errors of the locks themselves into catalog codes: a missing section stays NOT_FOUND and a lock
+ * timeout is BUSY. Anything else (a CatalogError, a database error) passes through unchanged.
  */
-async function runLocked<T>(
-  sectionId: string,
-  options: LockOptions,
-  work: (tx: Prisma.TransactionClient) => Promise<T>,
-): Promise<T> {
+async function translatingLockErrors<T>(run: () => Promise<T>): Promise<T> {
   try {
-    return await withSectionLock(sectionId, options, work);
+    return await run();
   } catch (error) {
     if (error instanceof RegistrationError) throw new CatalogError(catalogCodeFor(error.code));
     throw error;
   }
 }
 
+/** Runs `work` under the section row lock (the same lock every registration change takes). */
+async function runLocked<T>(
+  sectionId: string,
+  options: LockOptions,
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return translatingLockErrors(() => withSectionLock(sectionId, options, work));
+}
+
 /**
  * The write of a PUBLISHED section's capacity, instructor and rooms, under the section lock. Registering takes the same lock, so
  * whichever of the two runs second sees the other's committed result: capacity is never set below the number
  * of ACTIVE registrations, and a registration never lands in a section that no longer has room. The meeting DAYS and TIMES
- * cannot change here (see scheduleEditable): only the room and building of each existing meeting can.
+ * cannot change here (see scheduleEditable): only the place of each existing meeting can, to a classroom that is free then.
  *
  * The one exception is the FIRST schedule of a section that has no meetings at all. Everything is then decided under the lock, in this
  * one transaction: the new meetings are checked against every registered student's other classes in the term, and if any student would
@@ -197,7 +209,7 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
       }
       // The days and times must be exactly the ones it has (the form sends them back unchanged) -- unless it has none yet.
       const firstSchedule = scheduleEditable(now.status, now.meetings.length) && data.meetings.length > 0;
-      if (!firstSchedule && !sameSchedule(requested(data), now.meetings.map(toMeeting))) throw new CatalogError("PUBLISHED_LOCKED");
+      if (!firstSchedule && !sameSchedule(requested(data), now.meetings.map(toSectionMeeting))) throw new CatalogError("PUBLISHED_LOCKED");
       if (firstSchedule) {
         const clashes = await findSectionScheduleClashes(tx, { sectionId: id, termId: now.termId, meetings: requested(data) });
         if (clashes.first) {
@@ -212,6 +224,7 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
         if (!isCapacityChangeAllowed(data.capacity, active)) throw new CatalogError("CAPACITY_BELOW_ENROLLMENT");
       }
 
+      await reserveClassrooms(tx, { sectionId: id, termId: now.termId, meetings: requested(data) });
       await tx.section.update({ where: { id, status: "PUBLISHED" }, data: changes });
       if (firstSchedule) {
         await tx.sectionMeeting.createMany({ data: data.meetings.map((m) => ({ sectionId: id, ...toMeetingData(m) })) });
@@ -220,7 +233,7 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
         for (const meeting of data.meetings) {
           await tx.sectionMeeting.updateMany({
             where: { sectionId: id, dayOfWeek: meeting.day, startTime: toMeetingData(meeting).startTime },
-            data: { room: meeting.room, building: meeting.building },
+            data: toPlaceData(meeting),
           });
         }
       }
@@ -240,6 +253,7 @@ async function updatePublishedCapacity(id: string, data: SectionInput, changes: 
  *    (that is what the form does). The capacity can never be set below the number of ACTIVE registrations
  *    (CAPACITY_BELOW_ENROLLMENT).
  *  - CANCELLED: read-only.
+ * In every status a classroom from the list must be free at the meeting's time (CLASSROOM_CONFLICT; see classroom-booking.ts).
  * The write is guarded by the status that was checked ("... WHERE id = ? AND status = ?"), so if another
  * admin publishes or cancels in between, nothing is written and the right error is reported instead.
  * A PUBLISHED section is written under the section lock; a DRAFT cannot have registrations, so it is not.
@@ -261,7 +275,7 @@ export async function updateSection(
   const lockedChanged = SECTION_FIELDS.some((field) => !editable.includes(field) && data[field] !== current[field]);
   if (lockedChanged) throw new CatalogError("PUBLISHED_LOCKED");
   // The days and times follow the same rule as the fields above: they can only change while it is a draft (or be set once in a published section that has none).
-  if (!scheduleEditable(current.status, current.meetings.length) && !sameSchedule(requested(data), current.meetings.map(toMeeting))) throw new CatalogError("PUBLISHED_LOCKED");
+  if (!scheduleEditable(current.status, current.meetings.length) && !sameSchedule(requested(data), current.meetings.map(toSectionMeeting))) throw new CatalogError("PUBLISHED_LOCKED");
 
   const changes = Object.fromEntries(editable.map((field) => [field, data[field]])) as SectionScalarChanges;
 
@@ -270,12 +284,16 @@ export async function updateSection(
   try {
     // A draft: its fields and its whole list of meetings are replaced together, or not at all. The write is guarded by the
     // status that was checked, so a section published in the meantime is not touched.
-    return await prisma.$transaction(async (tx) => {
-      await tx.section.update({ where: { id, status: current.status }, data: changes });
-      await tx.sectionMeeting.deleteMany({ where: { sectionId: id } });
-      if (data.meetings.length > 0) await tx.sectionMeeting.createMany({ data: data.meetings.map((m) => ({ sectionId: id, ...toMeetingData(m) })) });
-      return toDto(await tx.section.findUniqueOrThrow({ where: { id }, select: sectionSelect }));
-    });
+    return await translatingLockErrors(() =>
+      withBoundedLocks(options, async (tx) => {
+        // First of all: it also locks the row, so the section comes before its term and classrooms in the lock order.
+        await tx.section.update({ where: { id, status: current.status }, data: changes });
+        await reserveClassrooms(tx, { sectionId: id, termId: data.termId, meetings: requested(data) });
+        await tx.sectionMeeting.deleteMany({ where: { sectionId: id } });
+        if (data.meetings.length > 0) await tx.sectionMeeting.createMany({ data: data.meetings.map((m) => ({ sectionId: id, ...toMeetingData(m) })) });
+        return toDto(await tx.section.findUniqueOrThrow({ where: { id }, select: sectionSelect }));
+      }),
+    );
   } catch (error) {
     if (isNoMatchingRecord(error)) {
       // The row changed (or vanished) between the check and the write. Report what it is now.

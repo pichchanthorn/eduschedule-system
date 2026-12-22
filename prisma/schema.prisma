@@ -278,23 +278,48 @@ model Section {
 // optionally where. A section with several days has several rows. Written by hand in the migration (not expressible here):
 //  - section_meeting_day_chk: day_of_week is 1 (Monday) to 7 (Sunday);
 //  - section_meeting_time_chk: end_time is after start_time;
-//  - section_meeting_place_chk: room and building are NULL, or 1 to 100 characters after trimming.
+//  - section_meeting_place_chk: room and building are NULL, or 1 to 100 characters after trimming;
+//  - section_meeting_classroom_chk: a meeting with a classroom has no typed room or building.
 // Meetings of one section that overlap are refused by the application (there is no cheap way to say it here).
 model SectionMeeting {
-  id        String   @id @default(uuid())
-  sectionId String   @map("section_id")
-  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  dayOfWeek Int      @map("day_of_week") @db.SmallInt
-  startTime DateTime @map("start_time") @db.Time(0)
-  endTime   DateTime @map("end_time") @db.Time(0)
-  room      String?
-  building  String?
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  id          String     @id @default(uuid())
+  sectionId   String     @map("section_id")
+  section     Section    @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  dayOfWeek   Int        @map("day_of_week") @db.SmallInt
+  startTime   DateTime   @map("start_time") @db.Time(0)
+  endTime     DateTime   @map("end_time") @db.Time(0)
+  // Where: a classroom from the list (checked for double booking), or a place typed by hand (never checked), or neither.
+  classroomId String?    @map("classroom_id")
+  classroom   Classroom? @relation(fields: [classroomId], references: [id], onDelete: Restrict)
+  room        String?
+  building    String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at")
 
   @@unique([sectionId, dayOfWeek, startTime])
   @@index([sectionId])
+  @@index([classroomId, dayOfWeek])
   @@map("section_meeting")
+}
+
+// A real room that classes can be booked into. Never deleted: a room that is no longer used is made inactive, which keeps the
+// classes it already has and offers it to no new one. Written by hand in the migration (not expressible here):
+//  - classroom_name_chk, classroom_building_chk: 1 to 100 characters after trimming (the building may be NULL);
+//  - classroom_capacity_chk: NULL, or at least 1;
+//  - classroom_building_name_key: unique (building, name), ignoring capitals and surrounding spaces.
+// "One classroom, one class at a time" is enforced by the application (src/features/catalog/classroom-booking.ts).
+model Classroom {
+  id        String   @id @default(uuid())
+  name      String
+  building  String?
+  capacity  Int?
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  meetings SectionMeeting[]
+
+  @@map("classroom")
 }
 
 enum RegistrationStatus {

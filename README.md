@@ -2,7 +2,7 @@
 
 Course registration and class scheduling system (System Analysis and Design project).
 
-**Current scope:** account access; the admin course catalog (courses, terms and sections, with optional weekly meetings);
+**Current scope:** account access; the admin course catalog (courses, terms, classrooms and sections, with optional weekly meetings);
 student management; student course registration and cancellation; schedule-conflict detection; a student timetable;
 notifications and announcements; and admin reports and analytics. Khmer and English throughout.
 
@@ -34,6 +34,9 @@ production-ready.
   - **Terms** (`/admin/terms`): code, English name, optional Khmer name, start and end dates (date-only), and a registration window.
     Admins enter the registration times in Cambodia time (`Asia/Phnom_Penh`); they are stored in UTC and shown in Cambodia time.
     Terms may overlap, and the registration window is not tied to the term dates.
+  - **Classrooms** (`/admin/classrooms`): a room name or number, an optional building and an optional number of seats (for information only: it
+    does not limit a section's capacity). The same name cannot be used twice in one building. A classroom that is no longer used is made
+    **inactive**: classes that have it keep it, and no other class can choose it.
   - **Sections** (`/admin/sections`): a course offered in a term, with a section code, a capacity (1 or more), an optional instructor name
     (free text, not an account) and optional weekly meetings (see the "Schedules, conflicts and the timetable" item below).
     A section starts as a **draft** and can be **published** or **cancelled**; a published section can still be **cancelled**. Cancelled is final,
@@ -75,12 +78,17 @@ production-ready.
     in two overlapping classes. The rules are in [docs/registration-decisions.md](docs/registration-decisions.md).
 - **Schedules, conflicts and the timetable.**
   - A section can have up to 14 weekly **meetings**: a day (Monday to Sunday), a start and an end time (Cambodia time, no dates), and an optional
-    room and building. A section with no meetings has "no fixed time". Administrators set them in the section form.
+    place: a **classroom** from the list, or a room and building typed by hand. A section with no meetings has "no fixed time". Administrators set them in the section form.
   - **Conflict detection.** Registering is refused when the section's meetings overlap one of the student's other active registrations in the same
     term. Classes that only touch (09:00 to 10:30 and 10:30 to 12:00) are fine, and a section with no meetings never conflicts. The rule applies to a
     student's own registration, to an administrator's registration and to an administrator's section change; an administrator cannot bypass it.
     When a published section is given its first schedule, every student already registered in it is checked too, and the save is refused if
     anyone would be in two places at once. The message names the course and the time that clash.
+  - **One classroom, one class at a time.** Saving a section is refused when one of its classrooms is already used by another section at an
+    overlapping time on the same day, while both terms are running (terms may overlap, so their dates are compared). The message names the class
+    that has the classroom. Drafts hold their classrooms too, and cancelling a section frees them. Changing a term's dates is refused when it would
+    cause such a clash. Simultaneous saves are safe: the classroom is locked while it is checked. A place **typed by hand is never checked**, because
+    two spellings can mean one room. The rule is in `src/features/catalog/classroom-booking.ts`.
   - **Timetable** (`/timetable`): a student's own active registrations in published sections, as a Monday-to-Sunday week, with term and week
     navigation; sections with no fixed time are listed apart. It shows the weekly pattern only: there are no one-off dates or exceptions.
 - **Notifications and announcements.** Students have a Notification Center (`/notifications`, with a bell and unread count, in the app only, kept 90
@@ -180,7 +188,7 @@ Open the app at exactly **<http://localhost:3000>**. That address has to match `
    choose a new password of at least 12 characters, confirm it and save. You land on the **Administration** dashboard (administrators always do after signing in; students land on **My account**).
 5. The dashboard shows counts of students, courses, published sections, active registrations, seats and terms, a link to **Reports**, quick actions for
    adding a student, course, term or section, and the most recent sections. The menu on the left leads to Dashboard, Reports, Courses, Terms,
-   Sections, Students, Departments, Announcements and Activity; **My account** is at the foot of the menu.
+   Classrooms, Sections, Students, Departments, Announcements and Activity; **My account** is at the foot of the menu.
 6. Fill in the catalog in this order: at least one **Course**, then one **Term**, then a **Section**. The section form picks a course and a term,
    so it cannot be used until both exist. A new section is a draft; add its weekly days and times if it has a fixed schedule, and choose **Publish** when it is ready. Then add
    students (**Students**, add a BBU student; external learners sign up themselves). They can register once the section is published and the
@@ -364,25 +372,27 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
    per IP, so configure the trust setting for any real deployment. (c) Other Better Auth endpoints are not rate limited by the app.
 7. **Temporary passwords do not expire.** An administrator can reset a password again at any time. Student accounts can be suspended and
    reactivated but not deleted, and what administrators do to students (including registrations) is in the activity log. **Changes to courses,
-   terms and sections (publishing, cancelling, editing) are not logged.**
+   terms, classrooms and sections (publishing, cancelling, editing) are not logged.**
 8. **Some rules live in application code, not in the database.** The section lifecycle (draft to published or cancelled; cancelled is final; no
    unpublish), the lock on a published section's course, term, code and meeting days and times, the registration rules for the window, capacity
-   and schedule conflicts, and the rule that a section's own meetings do not overlap are enforced by the application and pinned by tests.
+   and schedule conflicts, the rule that a classroom holds one class at a time, and the rule that a section's own meetings do not overlap are enforced by the application and pinned by tests.
    The database enforces its other rules (for example a published section must have a publish time, capacity of at least 1, a day from 1 to 7, an
    end time after the start time, one active registration per student per course per term and per section, and foreign keys). A direct write to the database can
    bypass the rules that live in code; triggers would close that gap but need a migration.
 9. **A cancelled section records no cancellation time or reason** on the section itself. Each registration it cancelled does record when, with the
    reason "section cancelled". Adding the section's own record needs a migration.
-10. **Courses, terms and sections cannot be deleted** (cancel a section instead), and a course cannot be archived or retired. The admin lists for
-    courses, terms and sections are not paginated or searchable (the student directory, the activity log, announcements and reports are).
-11. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
+10. **Courses, terms, classrooms and sections cannot be deleted** (cancel a section, make a classroom inactive), and a course cannot be archived or retired. The admin lists for
+    courses, terms, classrooms and sections are not paginated or searchable (the student directory, the activity log, announcements and reports are).
+11. **Rooms typed before the classroom list existed stay as text** and are not checked for double booking until an administrator picks the
+    classroom in the section form. The instructor is still free text, so one person can be given two classes at once.
+12. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
     Student browsing has a term filter only.
-12. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs
+13. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs
     in the background without a scheduler calling `POST /api/jobs/run` (see [docs/student-management.md](docs/student-management.md) and
     [docs/email.md](docs/email.md)). Profile photos are stored on local disk.
-13. **The reports show the current state**: a student's department is the one they have now (history is not reconstructed), and a section change
+14. **The reports show the current state**: a student's department is the one they have now (history is not reconstructed), and a section change
     counts as a move, not a cancellation. See [docs/reports.md](docs/reports.md).
-14. **There is no automated pipeline** (no CI configuration, accessibility test or load test). The checks above are run by hand.
+15. **There is no automated pipeline** (no CI configuration, accessibility test or load test). The checks above are run by hand.
 
 ## Security notes
 

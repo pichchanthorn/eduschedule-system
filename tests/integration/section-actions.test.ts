@@ -207,7 +207,7 @@ describe("createSectionAction", () => {
     const course = await createCourseRow("C-1");
     const term = await createTermRow("T-1");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(prisma.section, "create").mockRejectedValueOnce(new Error("connection details: secret-host"));
+    vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("connection details: secret-host") as never); // a section is created inside a transaction
 
     expect(await createSectionAction(sectionInput(course.id, term.id))).toEqual({ ok: false, error: { code: "UNKNOWN" } });
     expect(log).toHaveBeenCalledTimes(1);

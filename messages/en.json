@@ -82,7 +82,9 @@
     "ANNOUNCEMENT_LOCKED": "This announcement can no longer be changed.",
     "ANNOUNCEMENT_NOT_READY": "This announcement is missing information needed to publish it.",
     "SCHEDULE_CONFLICT": "This section overlaps with {course} (section {section}) on {day}, {start}–{end}. Choose a section at a different time.",
-    "STUDENT_SCHEDULE_CONFLICT": "This schedule cannot be saved because it overlaps another class of a registered student. Students affected: {count}. For example, {student} already has {course} (section {section}) on {day}, {start}–{end}."
+    "STUDENT_SCHEDULE_CONFLICT": "This schedule cannot be saved because it overlaps another class of a registered student. Students affected: {count}. For example, {student} already has {course} (section {section}) on {day}, {start}–{end}.",
+    "CLASSROOM_TAKEN": "This building already has a classroom with this name.",
+    "CLASSROOM_CONFLICT": "{classroom} is already used by {course} (section {section}, {term}) on {day}, {start}–{end}. Nothing was saved. Choose another classroom or another time."
   },
   "validation": {
     "required": "This field is required.",
@@ -109,7 +111,8 @@
     "invalidTime": "Enter a time, for example 09:30.",
     "endTimeAfterStart": "The end time must be after the start time.",
     "meetingOverlap": "This meeting overlaps another meeting of the same section.",
-    "tooManyMeetings": "A section can have at most 14 meetings a week."
+    "tooManyMeetings": "A section can have at most 14 meetings a week.",
+    "classroomInactive": "This classroom is inactive and cannot be chosen."
   },
   "account": {
     "title": "My account",
@@ -247,7 +250,8 @@
       "departments": "Departments",
       "announcements": "Announcements",
       "activity": "Activity",
-      "reports": "Reports"
+      "reports": "Reports",
+      "classrooms": "Classrooms"
     },
     "account": "My account"
   },
@@ -328,6 +332,30 @@
     "datesColumn": "Term dates",
     "registrationColumn": "Registration window",
     "backToList": "Back to terms",
+    "backToAdmin": "Back to administration"
+  },
+  "classrooms": {
+    "title": "Classrooms",
+    "description": "The rooms classes can use. A classroom cannot be used by two classes at the same time.",
+    "new": "New classroom",
+    "createTitle": "Add a classroom",
+    "createDescription": "Name the room and its building. You can then choose it in a section’s weekly schedule.",
+    "editTitle": "Edit classroom",
+    "editDescription": "A new name or building shows at once on every class that uses this classroom.",
+    "empty": "No classrooms yet. Add the first one.",
+    "listLabel": "List of classrooms",
+    "name": "Room name or number",
+    "building": "Building",
+    "buildingHint": "Optional.",
+    "seats": "Seats",
+    "seatsHint": "Optional. For information: it does not limit a section’s capacity.",
+    "seatsValue": "{seats} seats",
+    "notSet": "Not set",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activeLabel": "Can be chosen for classes",
+    "activeHint": "Turn this off when the room is no longer used. Classes that already use it keep it.",
+    "backToList": "Back to classrooms",
     "backToAdmin": "Back to administration"
   },
   "sections": {
@@ -1227,7 +1255,10 @@
       "6": "Sat",
       "7": "Sun"
     },
-    "firstScheduleNotice": "This published section has no days and times yet. You can set them once: registered students are checked for clashes first, and after saving, the days and times are locked."
+    "firstScheduleNotice": "This published section has no days and times yet. You can set them once: registered students are checked for clashes first, and after saving, the days and times are locked.",
+    "classroom": "Classroom",
+    "classroomHint": "A classroom from the list is checked for double booking. A place you type yourself is not.",
+    "classroomOther": "Not in the list (type the place)"
   },
   "timetable": {
     "title": "Timetable",

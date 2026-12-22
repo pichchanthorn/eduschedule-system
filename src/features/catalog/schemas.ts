@@ -136,6 +136,20 @@ export type TermFormInput = z.input<typeof termInputSchema>;
 /** What is stored after validation: dates at 00:00 UTC, registration times as UTC instants. */
 export type TermInput = z.output<typeof termInputSchema>;
 
+// --- Classrooms --------------------------------------------------------------------------------
+
+export const classroomInputSchema = z.object({
+  name: z.string({ error: "required" }).trim().min(1, "required").max(MEETING_TEXT_MAX, "tooLong"),
+  building: optionalText(MEETING_TEXT_MAX),
+  /** How many people it holds. For information: it is shown when a classroom is picked and limits nothing. */
+  capacity: wholeNumberFromOne.nullish().transform((value) => value ?? null),
+  /** An inactive classroom keeps the classes it has and is offered to no new one. */
+  isActive: z.boolean({ error: "invalidChoice" }).default(true),
+});
+
+export type ClassroomFormInput = z.input<typeof classroomInputSchema>;
+export type ClassroomInput = z.output<typeof classroomInputSchema>;
+
 // --- Sections ----------------------------------------------------------------------------------
 
 /** A reference to a course or term picked from a list: an id, present and not blank. Whether it exists is checked on save. */
@@ -150,11 +164,23 @@ const reference = z.string({ error: "required" }).trim().min(1, "required").max(
 /** "09:30": a time of day. Any other text is refused. */
 const timeOfDay = z.string({ error: "invalidTime" }).trim().regex(TIME_PATTERN, "invalidTime");
 
-/** One weekly meeting as an admin enters it. The place is optional text: blank becomes null. */
+/** A classroom picked from the list, or none (blank, null or left out). Whether it exists and is free is checked on save. */
+const optionalReference = z
+  .string({ error: "invalidChoice" })
+  .trim()
+  .max(100, "invalidChoice")
+  .nullish()
+  .transform((value) => (value ? value : null));
+
+/**
+ * One weekly meeting as an admin enters it. Its place is a classroom from the list, or optional text: blank becomes null. When a
+ * classroom is chosen the typed text is ignored (the data layer does not store it).
+ */
 export const meetingInputSchema = z.object({
   day: z.number({ error: "invalidDay" }).int("invalidDay").min(1, "invalidDay").max(7, "invalidDay"),
   startTime: timeOfDay,
   endTime: timeOfDay,
+  classroomId: optionalReference,
   room: optionalText(MEETING_TEXT_MAX),
   building: optionalText(MEETING_TEXT_MAX),
 });

@@ -1,10 +1,13 @@
 import "server-only";
 import { formatDateOnly } from "@/domain/timezone";
 import { Prisma } from "@/generated/prisma/client";
+import { RegistrationError } from "@/features/registration/errors";
+import { withBoundedLocks, type LockOptions } from "@/features/registration/locking";
 import { fieldErrorsOf } from "@/lib/action-errors";
 import { prisma } from "@/server/db";
 import { assertAdmin } from "./authorization";
-import { CatalogError } from "./errors";
+import { assertTermClassroomsFree } from "./classroom-booking";
+import { catalogCodeFor, CatalogError } from "./errors";
 import { termInputSchema, type TermInput } from "./schemas";
 
 /**
@@ -58,6 +61,7 @@ function parseTermInput(raw: unknown): TermInput {
 }
 
 function translateWriteError(error: unknown): never {
+  if (error instanceof RegistrationError) throw new CatalogError(catalogCodeFor(error.code)); // a lock timeout is BUSY
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     // Unique constraint: the only unique column a caller can influence is the term code.
     if (error.code === "P2002") throw new CatalogError("TERM_CODE_TAKEN");
@@ -95,12 +99,19 @@ export async function createTerm(actorId: string, rawInput: unknown): Promise<Te
   }
 }
 
-/** Update a term. ADMIN only. Updating a term that does not exist fails; it never creates one. */
-export async function updateTerm(actorId: string, id: string, rawInput: unknown): Promise<TermDto> {
+/**
+ * Update a term. ADMIN only. Updating a term that does not exist fails; it never creates one. New dates may make the term run at the
+ * same time as another one: if two classes would then share a classroom, nothing is saved (CLASSROOM_CONFLICT).
+ */
+export async function updateTerm(actorId: string, id: string, rawInput: unknown, options: LockOptions = {}): Promise<TermDto> {
   await assertAdmin(actorId);
   const data = parseTermInput(rawInput);
   try {
-    return toDto(await prisma.term.update({ where: { id }, data, select: termSelect }));
+    return await withBoundedLocks(options, async (tx) => {
+      const term = await tx.term.update({ where: { id }, data, select: termSelect });
+      await assertTermClassroomsFree(tx, id);
+      return toDto(term);
+    });
   } catch (error) {
     return translateWriteError(error);
   }
