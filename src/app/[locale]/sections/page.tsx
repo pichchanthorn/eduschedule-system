@@ -1,18 +1,28 @@
 import type { Metadata } from "next";
-import { BookOpen, Info } from "lucide-react";
+import { BookOpen, Info, SearchX, X } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { localizedTitle, parseIdFilter } from "@/domain/catalog";
 import { systemClock, type RegistrationWindowState } from "@/domain/registration";
 import { cambodiaMomentFormat, parseDateOnly } from "@/domain/timezone";
-import { ALL_TERMS, groupSectionsByTerm, selectTerms, termWindowState } from "@/features/registration/browse";
+import {
+  ALL_TERMS,
+  countFilters,
+  filterGroups,
+  groupSectionsByTerm,
+  instructorsOf,
+  readSectionFilters,
+  selectTerms,
+  termWindowState,
+  type TermGroup,
+} from "@/features/registration/browse";
+import { BrowseFilter } from "@/features/registration/components/browse-filter";
 import { SectionCard } from "@/features/registration/components/section-card";
 import { listBrowsableSections } from "@/features/registration/registrations";
+import { Link } from "@/i18n/navigation";
 import { requireStudent } from "@/server/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -46,7 +56,8 @@ export default async function BrowseSectionsPage({
 
   // The term comes from the URL, so it is untrusted. It is only compared with the terms that exist, never
   // echoed back or put in a query: an unknown, blank, repeated or oversized value just means "no choice".
-  const termParam = (await searchParams).term;
+  const query = await searchParams;
+  const termParam = query.term;
 
   const sections = await listBrowsableSections(student.id);
   const now = systemClock();
@@ -54,6 +65,15 @@ export default async function BrowseSectionsPage({
   const selection = selectTerms(groups, termParam, now);
   // All terms are shown without the student asking when no term is open: say why.
   const showNoOpenTermNotice = selection.mode === "all" && parseIdFilter(termParam) !== ALL_TERMS && groups.length > 0;
+
+  const instructors = instructorsOf(sections);
+  const filters = readSectionFilters(query, instructors);
+  const filtering = filters.search !== "" || countFilters(filters) > 0;
+  const shown = filterGroups(selection.groups, filters);
+  const countOf = (list: readonly TermGroup[]) => list.reduce((sum, group) => sum + group.sections.length, 0);
+  const [shownCount, totalCount] = [countOf(shown), countOf(selection.groups)];
+  // Clearing the search and the choices keeps the term.
+  const clearHref = `/sections?term=${encodeURIComponent(selection.selectedTermId ?? ALL_TERMS)}`;
 
   // Term days have no time and no zone, so they are formatted in UTC, where they are anchored. Registration
   // times are instants, shown in Cambodia time.
@@ -74,29 +94,26 @@ export default async function BrowseSectionsPage({
         </EmptyState>
       ) : (
         <>
-          {/* A plain GET form: it works without JavaScript and keeps the choice in the URL. */}
-          <form
-            method="get"
-            className="student-card student-rise flex flex-wrap items-end gap-3 rounded-2xl border border-border/60 bg-card p-4"
-            data-testid="browse-filter"
-          >
-            <div className="min-w-0 flex-1 basis-40 space-y-1.5 sm:max-w-md">
-              <label htmlFor="browse-term" className="text-sm font-medium">
-                {t("filterLabel")}
-              </label>
-              <Select id="browse-term" name="term" defaultValue={selection.selectedTermId ?? ALL_TERMS}>
-                <option value={ALL_TERMS}>{t("filterAll")}</option>
-                {groups.map((group) => (
-                  <option key={group.term.id} value={group.term.id}>
-                    {termLabel(group.term)}
-                  </option>
-                ))}
-              </Select>
+          <BrowseFilter
+            // A new choice is a new form, so its fields never keep an older one.
+            key={JSON.stringify([selection.selectedTermId, filters])}
+            terms={groups.map((group) => ({ id: group.term.id, label: termLabel(group.term) }))}
+            selectedTermId={selection.selectedTermId}
+            instructors={instructors}
+            filters={filters}
+          />
+
+          {filtering ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <p role="status" className="text-sm text-muted-foreground" data-testid="browse-count">
+                {t("resultCount", { count: shownCount, total: totalCount })}
+              </p>
+              <Link href={clearHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="browse-clear">
+                <X aria-hidden="true" className="size-4" />
+                {t("clearFilters")}
+              </Link>
             </div>
-            <Button type="submit">
-              {t("filterApply")}
-            </Button>
-          </form>
+          ) : null}
 
           {showNoOpenTermNotice ? (
             <p
@@ -108,7 +125,13 @@ export default async function BrowseSectionsPage({
             </p>
           ) : null}
 
-          {selection.groups.map((group) => {
+          {shown.length === 0 ? (
+            <EmptyState icon={SearchX} testId="browse-no-match">
+              {t("noMatch")}
+            </EmptyState>
+          ) : null}
+
+          {shown.map((group) => {
             const headingId = `term-${group.term.id}`;
             const windowState = termWindowState(group, now);
             return (

@@ -92,6 +92,7 @@ test.beforeAll(async ({ browser }) => {
   for (const [section, course] of [[ids.s1, C1], [ids.s3, C2]] as const) {
     await page.goto(`/en/sections/${section}`);
     await page.getByTestId("register-button").click();
+    await page.getByTestId("register-confirm").click();
     await expect(page.getByTestId("register-status")).toContainText("Registration complete");
     if (course === C1) {
       await page.goto("/en/registrations");

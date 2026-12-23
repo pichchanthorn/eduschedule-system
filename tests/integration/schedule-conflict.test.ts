@@ -3,7 +3,7 @@ import { addDays, weekdayOf } from "@/domain/schedule";
 import { formatDateOnly } from "@/domain/timezone";
 import { adminChangeSection, adminRegisterStudent } from "@/features/registration/admin";
 import { RegistrationError, type ScheduleConflictInfo } from "@/features/registration/errors";
-import { cancelMyRegistration, registerForSection } from "@/features/registration/registrations";
+import { cancelMyRegistration, checkRegistration, registerForSection } from "@/features/registration/registrations";
 import { getMyNextClass, getMyTimetable } from "@/features/registration/timetable";
 import { prisma } from "@/server/db";
 import { assertConnectedToTestDatabase } from "../support/db-name";
@@ -118,6 +118,30 @@ describe("student registration", () => {
     await registerForSection(w.s1, { sectionId: w.secA }, ctx);
     const error = (await failure(registerForSection(w.s1, { sectionId: w.secC }, ctx))) as RegistrationError;
     expect(error.conflict).toMatchObject({ day: 1 });
+  });
+});
+
+describe("checking before registering", () => {
+  it("answers what registering would, names the clash, and writes nothing", async () => {
+    await meet(w.secA, 1, "09:00", "10:30");
+    await meet(w.secC, 1, "10:00", "11:30");
+    expect(await checkRegistration(w.s1, { sectionId: w.secA }, ctx)).toEqual({ sectionId: w.secA });
+    expect(await active(w.s1)).toBe(0);
+
+    await registerForSection(w.s1, { sectionId: w.secA }, ctx);
+    const checked = await failure(checkRegistration(w.s1, { sectionId: w.secC }, ctx));
+    const registered = await failure(registerForSection(w.s1, { sectionId: w.secC }, ctx));
+    expect(checked).toMatchObject({ code: "SCHEDULE_CONFLICT", conflict: { courseCode: "C-1", sectionCode: "A", day: 1, startTime: "09:00", endTime: "10:30" } });
+    expect((checked as RegistrationError).conflict).toEqual((registered as RegistrationError).conflict);
+    expect(await active(w.s1)).toBe(1);
+  });
+
+  it("applies the other rules too, and is for students only", async () => {
+    await registerForSection(w.s1, { sectionId: w.secA }, ctx);
+    expect(await codeOf(checkRegistration(w.s1, { sectionId: w.secA }, ctx))).toBe("ALREADY_REGISTERED");
+    expect(await codeOf(checkRegistration(w.s1, { sectionId: "no-such-section" }, ctx))).toBe("NOT_FOUND");
+    expect(await codeOf(checkRegistration(w.s1, {}, ctx))).toBe("VALIDATION");
+    expect(await codeOf(checkRegistration(w.admin, { sectionId: w.secA }, ctx))).toBe("FORBIDDEN");
   });
 });
 

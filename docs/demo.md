@@ -49,9 +49,10 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 | Do | Expect | និយាយ |
 |---|---|---|
 | Open **Timetable** | SAD301 on Monday and Thursday, DB201 on Tuesday and Friday | នេះជាកាលវិភាគប្រចាំសប្តាហ៍របស់និស្សិត មានបន្ទប់ និងសាស្ត្រាចារ្យ។ |
-| **Browse sections**, open **NET203 A**, press **Register for this section** | Refused: it overlaps SAD301 on Monday, 08:00–09:30 | ប្រព័ន្ធប្រាប់ច្បាស់ថាជាន់ជាមួយមុខវិជ្ជាណា និងម៉ោងណា។ |
+| **Browse sections**, open **NET203 A**, press **Register for this section** | Step 2 (the check) stops it: it overlaps SAD301 on Monday, 08:00–09:30 | ប្រព័ន្ធប្រាប់ច្បាស់ថាជាន់ជាមួយមុខវិជ្ជាណា និងម៉ោងណា។ |
 | Open **WEB202 A** | Full, 0 of 3 seats left, no register button | ថ្នាក់ពេញ មិនអាចចុះឈ្មោះលើសចំនួនបានទេ។ |
-| Open **NET203 B** (Saturday) and register | Registered | ជ្រើសថ្នាក់ម៉ោងផ្សេង ចុះឈ្មោះបានភ្លាម។ |
+| Go back to **Browse sections**, choose the day **Saturday** (on a phone, open **Filters** first) and press **Apply** | Only NET203 B is left | អាចស្វែងរក និងច្រោះតាមថ្ងៃ ម៉ោង និងសាស្ត្រាចារ្យ។ |
+| Open **NET203 B**, press **Register for this section**, then **Confirm registration** | The three steps turn green: registered | ជ្រើសថ្នាក់ម៉ោងផ្សេង ចុះឈ្មោះបានភ្លាម។ |
 | Open **Timetable** again, then the **bell** | NET203 is on Saturday; there is a notification | កាលវិភាគ និងការជូនដំណឹងធ្វើបច្ចុប្បន្នភាពភ្លាមៗ។ |
 
 ### 3. The administrator (3 minutes): sign in as the administrator

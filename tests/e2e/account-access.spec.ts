@@ -33,6 +33,8 @@ test("login page offers two clear paths and switches language", async ({ page })
   await expect(tabs.getByRole("tab", { name: "Sign in" })).toHaveAttribute("aria-selected", "true");
   await expect(tabs.getByRole("tab", { name: "New external learner" })).toBeVisible();
   await expect(page.getByText("BBU students cannot create their own account")).toBeVisible();
+  // There is no self-service reset: the page says who can help.
+  await expect(page.getByTestId("forgot-password")).toContainText("Please contact an administrator");
   await shot(page, "01-login-signin-en");
 
   await tabs.getByRole("tab", { name: "New external learner" }).click();

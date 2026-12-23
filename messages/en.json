@@ -28,7 +28,12 @@
     "subtitleSignInOnly": "Sign in to continue.",
     "pathsLabel": "Account access options",
     "tabSignIn": "Sign in",
-    "tabSignUp": "New external learner"
+    "tabSignUp": "New external learner",
+    "features": {
+      "browse": "Find a class and register online",
+      "conflict": "Clashes with your timetable are caught before you register",
+      "timetable": "See your weekly timetable at any time"
+    }
   },
   "signIn": {
     "title": "Sign in to your account",
@@ -38,7 +43,9 @@
     "password": "Password",
     "submit": "Sign in",
     "submitting": "Signing in…",
-    "invalidCredentials": "Incorrect email or password."
+    "invalidCredentials": "Incorrect email or password.",
+    "forgotTitle": "Forgot your password?",
+    "forgotNote": "Please contact an administrator. They can give you a new temporary password."
   },
   "signUp": {
     "title": "Create an external learner account",
@@ -581,7 +588,26 @@
       "FULL": "This section is full."
     },
     "errorTitle": "Something went wrong",
-    "errorDescription": "We could not load this page. Please try again."
+    "errorDescription": "We could not load this page. Please try again.",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Course code, title or instructor",
+    "search": "Search",
+    "filters": "Filters",
+    "filtersOn": "Filters ({count} in use)",
+    "dayLabel": "Day",
+    "anyDay": "Any day",
+    "timeLabel": "Time",
+    "anyTime": "Any time",
+    "parts": {
+      "morning": "Morning (before 12:00)",
+      "afternoon": "Afternoon (12:00–17:00)",
+      "evening": "Evening (from 17:00)"
+    },
+    "instructorLabel": "Instructor",
+    "anyInstructor": "Any instructor",
+    "resultCount": "Showing {count} of {total} sections",
+    "clearFilters": "Clear search and filters",
+    "noMatch": "No section matches your search and filters. Try another day or time, or choose another term."
   },
   "sectionDetail": {
     "title": "Section details",
@@ -595,9 +621,30 @@
       "registrationCloses": "Registration closes"
     },
     "register": {
+      "stepsLabel": "Registration steps",
+      "steps": {
+        "choose": "Choose a class",
+        "check": "Check for clashes",
+        "confirm": "Confirm"
+      },
+      "state": {
+        "done": "done",
+        "current": "current step",
+        "problem": "there is a problem",
+        "upcoming": "not reached yet"
+      },
+      "checkHint": "We check the free seats, the registration dates and your timetable first.",
       "button": "Register for this section",
+      "checking": "Checking…",
+      "checkAgain": "Check again",
+      "chooseOther": "Choose another class",
+      "noConflict": "No clash with your timetable, and a seat is free.",
+      "confirmHint": "You are not registered yet. Press the button to finish.",
+      "confirm": "Confirm registration",
       "busy": "Registering…",
-      "success": "Registration complete. You are now registered in this section."
+      "success": "Registration complete. You are now registered in this section.",
+      "seeTimetable": "See my timetable",
+      "chooseMore": "Choose another class"
     }
   },
   "myRegistrations": {

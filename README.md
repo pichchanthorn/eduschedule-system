@@ -65,9 +65,12 @@ production-ready.
 - **Student registration** (students; administrators can act for them):
   - **Browsing** (`/sections`, `/sections/<id>`): published sections only, grouped by term, each with its seats left and the term's registration
     state (not open yet, open, closed). The page opens on the newest term whose registration window is open (all terms when none is open); the
-    term filter picks one term or all of them. There is no text search.
-  - **Registering.** A student registers themself while the term's registration window is open (opens inclusive, closes exclusive; the exact
-    Cambodia times are shown). The server checks everything in one locked transaction: the account is a student who has replaced any temporary
+    term filter picks one term or all of them. A search box finds a course code, a title (either language) or an
+    instructor's name, and the list can be filtered by day, part of the day (by when a class starts) and instructor. Courses have no department, so
+    there is no department filter.
+  - **Registering** has three visible steps on the section's page: the chosen class, a check (seats, dates and clashes; it writes nothing), and the
+    confirmation. Confirming applies every rule again, so the check is only a preview. A student registers themself while the term's
+    registration window is open (opens inclusive, closes exclusive; the exact Cambodia times are shown). The server checks everything in one locked transaction: the account is a student who has replaced any temporary
     password and is not suspended; the section is published; the window is open; the student is not already in this section or in another
     section of the same course in the same term; a seat is free; and the section does not overlap another of the student's classes. No approval
     step is needed.
@@ -381,7 +384,7 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
    entered (surrounding spaces trimmed) and compared exactly, so `bbu-1` and `BBU-1` would currently be two different IDs.
 4. **Passwords are reset by an administrator only.** An administrator can reset a student's password: a one-time temporary password is shown once,
    the student's sessions are ended, the student must change it at the next sign-in, and a bilingual email is queued (see
-   [docs/email.md](docs/email.md)). There is **no self-service "forgotten password"**, and no menu link to change a password later; a signed-in
+   [docs/email.md](docs/email.md)). There is **no self-service "forgotten password"** (the sign-in page says to contact an administrator), and no menu link to change a password later; a signed-in
    user can open `/change-password` directly.
 5. The Khmer wording is a draft awaiting native-speaker review.
 6. **Rate-limiting residual risks.** (a) Anyone who can guess an email can lock that account for up to 15 minutes; that is the usual cost of

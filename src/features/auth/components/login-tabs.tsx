@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { Info, KeyRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,11 +33,20 @@ export async function SignInCard() {
         <CardDescription className="leading-relaxed text-pretty">{ts("description")}</CardDescription>
       </CardHeader>
       <CardContent className={`space-y-5 ${CARD_PADDING} ${FORM_LOOK}`}>
-        <Alert variant="info" className={NOTICE}>
-          <Info aria-hidden="true" />
-          <AlertDescription className="leading-relaxed text-pretty text-muted-foreground">{ts("bbuNote")}</AlertDescription>
-        </Alert>
         <SignInForm />
+        {/* After the form, so a phone shows the fields first. There is no self-service reset: an administrator gives a new temporary password. */}
+        <ul className="space-y-3 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
+          <li className="flex items-start gap-3" data-testid="forgot-password">
+            <KeyRound aria-hidden="true" className="mt-1 size-4 shrink-0 text-foreground" />
+            <span className="min-w-0 text-pretty">
+              <strong className="font-semibold text-foreground">{ts("forgotTitle")}</strong> {ts("forgotNote")}
+            </span>
+          </li>
+          <li className="flex items-start gap-3">
+            <Info aria-hidden="true" className="mt-1 size-4 shrink-0 text-foreground" />
+            <span className="min-w-0 text-pretty">{ts("bbuNote")}</span>
+          </li>
+        </ul>
       </CardContent>
     </Card>
   );

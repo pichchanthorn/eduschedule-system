@@ -241,6 +241,7 @@ test("the student sees their registrations, registers and cancels inside the win
   await expect(student.getByTestId("seats-left")).toHaveText("4 of 4");
   await expect(student.getByTestId("window-state")).toHaveAttribute("data-state", "OPEN");
   await student.getByTestId("register-button").click();
+  await student.getByTestId("register-confirm").click();
   await expect(student.getByTestId("register-status")).toContainText("Registration complete. You are now registered in this section.");
   await expect(student.getByTestId("seats-left")).toHaveText("3 of 4");
   expect(await seatsInDatabase(sec.S6)).toBe(3);

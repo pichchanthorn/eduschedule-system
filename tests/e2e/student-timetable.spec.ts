@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
+  activeRegistrations,
   cambodiaInput,
   chooseOptionContaining,
   contentOverflow,
@@ -77,6 +78,9 @@ async function createScheduledSection(page: Page, s: { course: { code: string; t
 const registerOn = async (page: Page, course: string, section: string, term: string) => {
   await page.goto(`/en/sections/${await sectionIdOf(course, section, term)}`);
   await page.getByTestId("register-button").click();
+  // The check either names what stands in the way or offers the confirmation; only confirming registers.
+  await expect(page.getByTestId("register-error").or(page.getByTestId("register-confirm"))).toBeVisible();
+  if (await page.getByTestId("register-confirm").isVisible()) await page.getByTestId("register-confirm").click();
 };
 
 const conflictText = (locale: Locale, course: string, section: string, day: number, start: string, end: string) =>
@@ -173,6 +177,10 @@ test("a student is refused an overlapping section, with the clashing course and 
   const error = student.getByTestId("register-error");
   await expect(error).toHaveAttribute("data-code", "SCHEDULE_CONFLICT");
   await expect(error).toHaveText(conflictText("en", C.A.code, "A", 1, "09:00", "10:30"));
+  // The check found it, so there is nothing to confirm, and the way out is another class.
+  await expect(student.getByTestId("register-step-2")).toHaveAttribute("data-state", "problem");
+  await expect(student.getByTestId("register-confirm")).toHaveCount(0);
+  await expect(student.getByTestId("register-choose-other")).toBeVisible();
   await shot(student, "71-student-conflict");
   expect(await db(async (c) => (await c.query(`SELECT 1 FROM registration WHERE student_id = $1`, [sokha.id])).rowCount)).toBe(1);
 
@@ -180,6 +188,57 @@ test("a student is refused an overlapping section, with the clashing course and 
   await expect(student.getByTestId("register-status")).toContainText("Registration complete");
   await registerOn(student, C.D.code, "A", T1.code); // no fixed time
   await expect(student.getByTestId("register-status")).toContainText("Registration complete");
+});
+
+test("registering takes three steps, and checking alone registers nothing", async ({ browser }) => {
+  const steps = await createStudent(admin, { name: "Time Steps", email: "time-steps@example.com", type: "EXTERNAL" });
+  const { context, page } = await firstLogin(browser, steps);
+  const sectionId = await sectionIdOf(C.B.code, "C", T1.code);
+  await page.goto(`/en/sections/${sectionId}`);
+  await expect(page.getByTestId("register-step-1")).toHaveAttribute("data-state", "done");
+  await expect(page.getByTestId("register-step-2")).toHaveAttribute("data-state", "current");
+  await page.getByTestId("register-button").click();
+  await expect(page.getByTestId("register-checked")).toBeVisible();
+  await expect(page.getByTestId("register-step-3")).toHaveAttribute("data-state", "current");
+  expect(await activeRegistrations(sectionId)).toBe(0);
+  await page.getByTestId("register-confirm").click();
+  await expect(page.getByTestId("register-status")).toContainText("Registration complete");
+  await expect(page.getByTestId("register-step-3")).toHaveAttribute("data-state", "done");
+  expect(await activeRegistrations(sectionId)).toBe(1);
+  await page.getByTestId("register-see-timetable").click();
+  await expect(page.getByTestId("timetable-entry")).toHaveAttribute("data-course", C.B.code);
+  await page.goto("/en/registrations");
+  await page.getByTestId("cancel-open").click();
+  await page.getByTestId("cancel-confirm-yes").click();
+  await expect(page.getByTestId("registration-status")).toContainText("Cancelled");
+  await context.close();
+});
+
+test("the browse page finds sections by text, day, time and instructor", async () => {
+  const term = await termIdOf(T1.code);
+  await student.goto(`/en/sections?term=${term}`);
+  const form = student.getByTestId("browse-filter");
+  const cards = student.getByTestId("section-card");
+  await expect(cards).toHaveCount(6);
+  await form.getByLabel("Day").selectOption({ label: "Monday" });
+  await form.getByRole("button", { name: "Apply" }).click();
+  await expect(student.getByTestId("browse-count")).toHaveText("Showing 3 of 6 sections");
+  await expect(cards).toHaveCount(3);
+  await form.getByRole("searchbox").fill(C.A.code.toLowerCase());
+  await form.getByRole("button", { name: "Search" }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(form.getByLabel("Day")).toHaveValue("1");
+  await student.getByTestId("browse-clear").click();
+  await expect(cards).toHaveCount(6);
+  await expect(form.getByLabel("Day")).toHaveValue("");
+  await form.getByLabel("Instructor").selectOption({ index: 1 });
+  await form.getByLabel("Time").selectOption("evening");
+  await form.getByRole("button", { name: "Apply" }).click();
+  await expect(student.getByTestId("browse-no-match")).toBeVisible();
+  // A hand-written address with values that do not exist is not filtered, and not an error.
+  await student.goto(`/en/sections?term=${term}&day=9&time=noon&instructor=Nobody`);
+  await expect(cards).toHaveCount(6);
+  await expect(student.getByTestId("browse-count")).toHaveCount(0);
 });
 
 test("the student's home page shows the next class first", async () => {

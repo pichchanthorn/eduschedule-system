@@ -338,6 +338,49 @@ export async function findSectionScheduleClashes(
 }
 
 /**
+ * Applies the registration rules (published, window, duplicates, seats) as they stand at `now`, and returns the section when all of them
+ * allow it; the first one that does not is thrown. The schedule is a rule of its own, checked by the caller after this.
+ */
+async function assertRulesAllow(db: Prisma.TransactionClient, args: { by: RegistrationActor; studentId: string; sectionId: string }, now: Date) {
+  const section = await db.section.findUnique({
+    where: { id: args.sectionId },
+    select: {
+      id: true,
+      status: true,
+      capacity: true,
+      courseId: true,
+      termId: true,
+      term: { select: { registrationOpensAt: true, registrationClosesAt: true } },
+    },
+  });
+  if (!section) throw new RegistrationError("NOT_FOUND");
+
+  const activeInSection = await db.registration.count({ where: { sectionId: section.id, status: "ACTIVE" } });
+  // One query for both duplicate flags: this section, or any section of the same course in the same term.
+  const mine = await db.registration.findMany({
+    where: {
+      studentId: args.studentId,
+      status: "ACTIVE",
+      OR: [{ sectionId: section.id }, { courseId: section.courseId, termId: section.termId }],
+    },
+    select: { sectionId: true },
+  });
+
+  const decision = evaluateRegistration({
+    by: args.by,
+    sectionStatus: section.status,
+    window: { opensAt: section.term.registrationOpensAt, closesAt: section.term.registrationClosesAt },
+    now,
+    capacity: section.capacity,
+    activeInSection,
+    studentActiveInSection: mine.some((r) => r.sectionId === section.id),
+    studentActiveInCourseTerm: mine.length > 0,
+  });
+  if (!decision.allowed) throw new RegistrationError(decision.refusal);
+  return section;
+}
+
+/**
  * Applies the registration rules and writes the registration. MUST run inside {@link withSectionLock}
  * (it relies on the section row lock for capacity and for the same-section duplicate check), and only
  * with the `tx` of that transaction.
@@ -362,41 +405,7 @@ export async function registerLocked(tx: Prisma.TransactionClient, args: Registe
   const account = await tx.$queryRaw<{ status: string }[]>`SELECT "account_status"::text AS status FROM "user" WHERE "id" = ${args.studentId} FOR SHARE`;
   if (account[0]?.status === "SUSPENDED") throw new RegistrationError("STUDENT_SUSPENDED");
 
-  const section = await tx.section.findUnique({
-    where: { id: args.sectionId },
-    select: {
-      id: true,
-      status: true,
-      capacity: true,
-      courseId: true,
-      termId: true,
-      term: { select: { registrationOpensAt: true, registrationClosesAt: true } },
-    },
-  });
-  if (!section) throw new RegistrationError("NOT_FOUND");
-
-  const activeInSection = await tx.registration.count({ where: { sectionId: section.id, status: "ACTIVE" } });
-  // One query for both duplicate flags: this section, or any section of the same course in the same term.
-  const mine = await tx.registration.findMany({
-    where: {
-      studentId: args.studentId,
-      status: "ACTIVE",
-      OR: [{ sectionId: section.id }, { courseId: section.courseId, termId: section.termId }],
-    },
-    select: { sectionId: true },
-  });
-
-  const decision = evaluateRegistration({
-    by: args.by,
-    sectionStatus: section.status,
-    window: { opensAt: section.term.registrationOpensAt, closesAt: section.term.registrationClosesAt },
-    now,
-    capacity: section.capacity,
-    activeInSection,
-    studentActiveInSection: mine.some((r) => r.sectionId === section.id),
-    studentActiveInCourseTerm: mine.length > 0,
-  });
-  if (!decision.allowed) throw new RegistrationError(decision.refusal);
+  const section = await assertRulesAllow(tx, args, now);
 
   await assertNoScheduleConflict(tx, { studentId: args.studentId, sectionId: section.id, termId: section.termId });
 
@@ -434,6 +443,21 @@ export async function registerForSection(
     await recordRegistrationAdded(tx, { actorId, studentId: actorId, facts: factsOf(dto), by: "STUDENT", at: new Date(dto.registeredAt) });
     return dto;
   });
+}
+
+/**
+ * What registering would answer right now, without registering: the same rules, in the same order, and the same schedule rule. It
+ * resolves when nothing stands in the way and otherwise throws what {@link registerForSection} would. Read-only and without locks, so
+ * it is a preview for the student's confirmation step and never a promise: registering checks everything again under the locks.
+ */
+export async function checkRegistration(actorId: string, rawInput: unknown, options: { clock?: Clock } = {}): Promise<{ sectionId: string }> {
+  await assertStudent(actorId);
+  const { sectionId } = parseRegisterInput(rawInput);
+  const section = await assertRulesAllow(prisma, { by: "STUDENT", studentId: actorId, sectionId }, (options.clock ?? systemClock)());
+  const meetings = await prisma.sectionMeeting.findMany({ where: { sectionId }, select: meetingSelect, orderBy: meetingOrder });
+  const conflict = meetings.length > 0 ? await firstClashOf(prisma, meetings.map(toMeeting), { studentId: actorId, sectionId, termId: section.termId }) : null;
+  if (conflict) throw new RegistrationError("SCHEDULE_CONFLICT", { conflict });
+  return { sectionId };
 }
 
 // --- Cancelling -----------------------------------------------------------------------------------------
