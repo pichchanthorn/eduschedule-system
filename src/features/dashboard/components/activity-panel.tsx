@@ -24,7 +24,7 @@ export async function ActivityPanel({ rows, now, className }: { rows: readonly A
   };
 
   return (
-    <Panel id="dash-activity" title={t("title")} action={<PanelLink href="/admin/activity">{t("all")}</PanelLink>} testId="admin-activity" {...(className ? { className } : {})}>
+    <Panel id="dash-activity" icon={History} title={t("title")} action={<PanelLink href="/admin/activity">{t("all")}</PanelLink>} testId="admin-activity" {...(className ? { className } : {})}>
       {rows.length === 0 ? (
         <PanelEmpty icon={History}>{t("empty")}</PanelEmpty>
       ) : (

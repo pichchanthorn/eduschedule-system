@@ -239,8 +239,8 @@
       "students": "Students",
       "courses": "Courses",
       "publishedSections": "Published sections",
-      "activeRegistrations": "Active registrations",
-      "seats": "Seats filled"
+      "seats": "Seats filled",
+      "instructors": "Instructors"
     },
     "quickActions": {
       "heading": "Quick actions",
@@ -268,12 +268,10 @@
         "manage": "Manage terms"
       },
       "kpi": {
-        "newRecent": "{count} new in {days} days",
-        "seats": "{filled} of {capacity} seats",
-        "noSeats": "No published sections",
-        "catalog": "{courses} courses · {terms} terms",
-        "published": "Published",
-        "draft": "Draft"
+        "accounts": "{count} can sign in",
+        "terms": "{count} terms",
+        "draft": "Draft",
+        "cancelled": "Cancelled"
       },
       "trend": {
         "title": "Registration trend",
@@ -315,6 +313,27 @@
         "title": "Recent activity",
         "all": "View all",
         "empty": "Nothing has happened yet."
+      },
+      "courses": {
+        "title": "Registrations by course",
+        "empty": "Nobody is registered in this term yet.",
+        "aria": "Active registrations by course: {list}"
+      },
+      "departments": {
+        "title": "Students by department",
+        "none": "No department",
+        "others": "Others",
+        "students": "students",
+        "empty": "There are no students yet.",
+        "aria": "Students by department: {list}"
+      },
+      "filled": {
+        "hint": "Published sections, all terms",
+        "filled": "Filled",
+        "free": "Free",
+        "ofSeats": "of {capacity} seats",
+        "empty": "No published sections",
+        "aria": "{filled} of {capacity} seats filled ({percent})"
       }
     }
   },

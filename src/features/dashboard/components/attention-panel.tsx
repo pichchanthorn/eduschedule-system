@@ -1,4 +1,4 @@
-import { CalendarX2, ChevronRight, CircleAlert, CircleCheck, FilePen, KeyRound, TriangleAlert, UserRoundX, UsersRound, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarX2, ChevronRight, CircleAlert, CircleCheck, FilePen, KeyRound, TriangleAlert, UserRoundX, UsersRound, type LucideIcon } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { IconTile } from "@/components/admin/icon-tile";
 import { Link } from "@/i18n/navigation";
@@ -25,7 +25,7 @@ export async function AttentionPanel({ items, className }: { items: readonly Att
   const format = await getFormatter();
 
   return (
-    <Panel id="dash-attention" title={t("title")} testId="admin-attention" {...(className ? { className } : {})}>
+    <Panel id="dash-attention" icon={BellRing} title={t("title")} testId="admin-attention" {...(className ? { className } : {})}>
       {items.length === 0 ? (
         <PanelEmpty icon={CircleCheck} tone="bg-tone-3">
           {t("clear")}

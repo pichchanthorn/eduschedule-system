@@ -5,7 +5,8 @@ import { cambodiaToday, formatDateOnly, parseDateOnly } from "@/domain/timezone"
 import { assertAdmin } from "@/features/catalog/authorization";
 import { meetingOrder, meetingSelect, toMeeting } from "@/features/catalog/meetings";
 import { getAdminOverview, type AdminOverviewDto } from "@/features/catalog/overview";
-import { getDailyCounts } from "@/features/reports/reports";
+import type { ReportScope } from "@/features/reports/filters";
+import { getCourseSummary, getDailyCounts, getDepartmentDistribution } from "@/features/reports/reports";
 import { prisma } from "@/server/db";
 import {
   attentionItems,
@@ -13,12 +14,16 @@ import {
   recentDays,
   registrationBanner,
   seatRows,
+  topCourses,
+  topDepartments,
   TREND_DAYS,
   weekOf,
   type AttentionItem,
+  type CourseCount,
   type DashboardSection,
   type DashboardTerm,
   type DayPoint,
+  type DepartmentCount,
   type RegistrationBanner,
   type SeatRow,
   type WeekDay,
@@ -29,15 +34,24 @@ export interface DashboardDto {
   /** Today's date in Cambodia, "YYYY-MM-DD". */
   today: string;
   overview: AdminOverviewDto;
+  /** Instructors who can be given a class, and how many of them can sign in. */
+  instructors: { active: number; withAccount: number };
   banner: RegistrationBanner;
   /** The term the seats and the week are about. Null when there is no term. */
   term: DashboardTerm | null;
   /** The last {@link TREND_DAYS} days, today last. */
   days: DayPoint[];
+  /** Active registrations in the term's published sections, by course and student type. */
+  courses: CourseCount[];
+  /** Students by their current department. */
+  departments: { named: DepartmentCount[]; others: number };
   seats: SeatRow[];
   week: WeekDay[];
   attention: AttentionItem[];
 }
+
+/** Every student in every term. */
+const ALL: ReportScope = { termId: null, type: null, department: null, course: null };
 
 /**
  * Everything the admin dashboard shows except the activity feed (which is the activity log's own query), read-only and counted from
@@ -48,7 +62,7 @@ export async function getDashboard(actorId: string, options: { clock?: Clock } =
   const now = (options.clock ?? systemClock)();
   const today = cambodiaToday(now);
 
-  const [overview, counts, termRows, newAccounts] = await Promise.all([
+  const [overview, counts, termRows, newAccounts, instructors, withAccount, departments] = await Promise.all([
     getAdminOverview(actorId, { clock: () => now }),
     getDailyCounts(actorId, addDays(today, 1 - TREND_DAYS)),
     prisma.term.findMany({
@@ -57,26 +71,32 @@ export async function getDashboard(actorId: string, options: { clock?: Clock } =
     }),
     // Accounts whose owner has never replaced the temporary password they were given.
     prisma.user.count({ where: { role: "STUDENT", mustChangePassword: true } }),
+    prisma.instructor.count({ where: { isActive: true } }),
+    prisma.instructor.count({ where: { isActive: true, userId: { not: null } } }),
+    getDepartmentDistribution(actorId, ALL),
   ]);
   const terms: DashboardTerm[] = termRows.map((t) => ({ ...t, startDate: formatDateOnly(t.startDate), endDate: formatDateOnly(t.endDate) }));
   const term = focusTerm(terms, today);
 
-  // Terms that are over are only read when nothing newer exists.
-  const rows = await prisma.section.findMany({
-    where: { status: { in: ["PUBLISHED", "DRAFT"] }, OR: [{ term: { endDate: { gte: parseDateOnly(today)! } } }, ...(term ? [{ termId: term.id }] : [])] },
-    select: {
-      id: true,
-      sectionCode: true,
-      status: true,
-      capacity: true,
-      instructorId: true,
-      instructorName: true,
-      termId: true,
-      course: { select: { code: true, titleEn: true, titleKm: true } },
-      meetings: { select: meetingSelect, orderBy: meetingOrder },
-      _count: { select: { registrations: { where: { status: "ACTIVE" } } } },
-    },
-  });
+  const [courses, rows] = await Promise.all([
+    term ? getCourseSummary(actorId, { ...ALL, termId: term.id }) : [],
+    // Terms that are over are only read when nothing newer exists.
+    prisma.section.findMany({
+      where: { status: { in: ["PUBLISHED", "DRAFT"] }, OR: [{ term: { endDate: { gte: parseDateOnly(today)! } } }, ...(term ? [{ termId: term.id }] : [])] },
+      select: {
+        id: true,
+        sectionCode: true,
+        status: true,
+        capacity: true,
+        instructorId: true,
+        instructorName: true,
+        termId: true,
+        course: { select: { code: true, titleEn: true, titleKm: true } },
+        meetings: { select: meetingSelect, orderBy: meetingOrder },
+        _count: { select: { registrations: { where: { status: "ACTIVE" } } } },
+      },
+    }),
+  ]);
   const sections: DashboardSection[] = rows.map((s) => ({
     id: s.id,
     sectionCode: s.sectionCode,
@@ -93,9 +113,12 @@ export async function getDashboard(actorId: string, options: { clock?: Clock } =
     now,
     today,
     overview,
+    instructors: { active: instructors, withAccount },
     banner: registrationBanner(terms, now),
     term,
     days: recentDays(counts, today, TREND_DAYS, overview.activeRegistrations),
+    courses: topCourses(courses.map((c) => ({ code: c.code, titleEn: c.titleEn, titleKm: c.titleKm, bbu: c.activeBbu, external: c.activeExternal }))),
+    departments: topDepartments(departments),
     seats: term ? seatRows(sections, term.id) : [],
     week: term ? weekOf(sections, term.id) : [],
     attention: attentionItems({ sections, terms, now, today, newAccounts }),
