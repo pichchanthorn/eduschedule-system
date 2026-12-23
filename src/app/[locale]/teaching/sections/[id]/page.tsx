@@ -6,6 +6,7 @@ import { PortalPageHeader } from "@/components/layout/portal-shell";
 import { TeachingShell } from "@/components/layout/teaching-shell";
 import { Button } from "@/components/ui/button";
 import { localizedTitle } from "@/domain/catalog";
+import { SectionTabs } from "@/features/gradebook/components/section-tabs";
 import { MaterialsManager } from "@/features/materials/components/materials-manager";
 import { listSectionMaterials } from "@/features/materials/materials";
 import { ReportTable, type ReportColumn } from "@/features/reports/components/report-table";
@@ -47,6 +48,7 @@ export default async function ClassListPage({ params }: { params: Promise<{ loca
         title={`${section.course.code} ${localizedTitle(section.course.titleEn, section.course.titleKm, locale)}`}
         description={`${tt("section", { code: section.sectionCode })} · ${section.term.code} — ${localizedTitle(section.term.nameEn, section.term.nameKm, locale)}`}
       />
+      <SectionTabs area="teaching" sectionId={section.id} current="students" />
       {materials ? <MaterialsManager sectionId={section.id} materials={materials} /> : null}
       <section aria-labelledby="class-list" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

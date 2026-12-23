@@ -242,8 +242,8 @@
       "students": "Students",
       "courses": "Courses",
       "publishedSections": "Published sections",
-      "activeRegistrations": "Active registrations",
-      "seats": "Seats filled"
+      "seats": "Seats filled",
+      "instructors": "Instructors"
     },
     "quickActions": {
       "heading": "Quick actions",
@@ -271,12 +271,10 @@
         "manage": "Manage terms"
       },
       "kpi": {
-        "newRecent": "{count} new in {days} days",
-        "seats": "{filled} of {capacity} seats",
-        "noSeats": "No published sections",
-        "catalog": "{courses} courses · {terms} terms",
-        "published": "Published",
-        "draft": "Draft"
+        "accounts": "{count} can sign in",
+        "terms": "{count} terms",
+        "draft": "Draft",
+        "cancelled": "Cancelled"
       },
       "trend": {
         "title": "Registration trend",
@@ -318,6 +316,27 @@
         "title": "Recent activity",
         "all": "View all",
         "empty": "Nothing has happened yet."
+      },
+      "courses": {
+        "title": "Registrations by course",
+        "empty": "Nobody is registered in this term yet.",
+        "aria": "Active registrations by course: {list}"
+      },
+      "departments": {
+        "title": "Students by department",
+        "none": "No department",
+        "others": "Others",
+        "students": "students",
+        "empty": "There are no students yet.",
+        "aria": "Students by department: {list}"
+      },
+      "filled": {
+        "hint": "Published sections, all terms",
+        "filled": "Filled",
+        "free": "Free",
+        "ofSeats": "of {capacity} seats",
+        "empty": "No published sections",
+        "aria": "{filled} of {capacity} seats filled ({percent})"
       }
     }
   },
@@ -1554,6 +1573,101 @@
     "back": "Back to my teaching",
     "notFoundTitle": "Section not found",
     "notFoundDescription": "There is no such section among the ones you teach."
+  },
+  "gradebook": {
+    "tabs": {
+      "label": "Pages of this section",
+      "students": "Students",
+      "attendance": "Attendance",
+      "grades": "Scores"
+    },
+    "back": "Back to the students",
+    "export": "Download CSV",
+    "noStudents": "No students are registered in this section yet. Attendance and scores start when they are.",
+    "student": "Student",
+    "legend": "What the codes mean",
+    "codes": {
+      "PRESENT": "Present",
+      "ABSENT": "Absent without permission",
+      "EXCUSED": "Absent with permission",
+      "LATE": "Late",
+      "DISCIPLINE": "Discipline problem",
+      "QUIT": "Quit"
+    },
+    "newSession": "Date of the class",
+    "addSession": "Add class",
+    "newSessionHint": "Add a class once for each time you meet, then mark the students. Two classes on one day are added one after the other.",
+    "termNotStarted": "The term has not started yet, so there is no class to mark.",
+    "noSessions": "No class has been added yet. Choose a date above and press “Add class”.",
+    "view": {
+      "label": "View",
+      "day": "One class",
+      "sheet": "Whole sheet"
+    },
+    "session": "Class",
+    "sessionOfDay": "{date} (class {slot})",
+    "restPresent": "Everyone else present",
+    "markedCount": "{marked} of {total} students marked",
+    "sheetHint": "Type 1, A, P, L, D or Q in a cell. Enter and the arrow keys move to the next one.",
+    "totalOf": "Total: {code}",
+    "attendanceRate": "Attendance",
+    "standingRule": "At risk: {absences} or more absences without permission, or half of the late limit. With {lates} late arrivals a student may not take the final exam.",
+    "removeSession": "Remove this class",
+    "removeSessionConfirm": "Remove {date} and all its marks? This cannot be undone.",
+    "close": "Close",
+    "removeSessionYes": "Yes, remove",
+    "keep": "Keep it",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "standing": {
+      "AT_RISK": "At risk",
+      "NO_FINAL": "No final exam",
+      "QUIT": "Quit"
+    },
+    "scoresHint": "The number in brackets is the highest score. Attendance is worked out: classes present ÷ {planned} × {weight}. An empty field means not scored yet.",
+    "parts": {
+      "ATTENDANCE": "Attendance",
+      "PARTICIPATION": "Participation",
+      "QUIZ": "Quiz",
+      "LAB": "Lab",
+      "MINI_PROJECT": "Mini project",
+      "MIDTERM": "Mid-term exam",
+      "FINAL": "Final exam"
+    },
+    "ongoing": "Before the final exam",
+    "deduction": "Deduction",
+    "deductionFor": "Deduction for discipline ({count})",
+    "total": "Total",
+    "scoreWrong": "A score in red is not a number, or is above the highest score of its column.",
+    "rules": {
+      "title": "Weights and limits",
+      "hint": "The usual BBU values are filled in. Use 0 for a part this class does not have.",
+      "sum": "Weights together: {sum} of 100",
+      "plannedSessions": "Classes in the term",
+      "absenceWarning": "Absences that are a risk",
+      "lateLimit": "Late arrivals that bar the final",
+      "disciplinePoints": "Points off per discipline mark",
+      "save": "Save weights and limits"
+    },
+    "mine": {
+      "title": "Attendance and scores",
+      "description": "Your own attendance and scores in each class. Only you, your instructor and the administrators see them.",
+      "empty": "You have no active registrations, so there is nothing to show yet.",
+      "nothingYet": "Your instructor has not recorded anything for this class yet.",
+      "totalSoFar": "Total so far",
+      "sessions": "Each class"
+    },
+    "errors": {
+      "VALIDATION": "Something in the form is not valid. Please check it and try again.",
+      "SESSION_DATE": "Choose a date in the term, up to today.",
+      "SESSION_DAY_FULL": "This day already has the most classes one day can have.",
+      "STUDENT_NOT_IN_SECTION": "A student has left this section. Reload the page and try again. Nothing was saved.",
+      "SCORE_TOO_HIGH": "A score is above the highest score of its column. Nothing was saved.",
+      "WEIGHTS_SUM": "The weights must add up to 100.",
+      "WEIGHT_BELOW_SCORE": "A student already has a score above the new weight. Lower that score first.",
+      "NOT_READY": "Attendance and scores are not switched on yet: the database needs an update. Run “pnpm db:deploy”, then reload this page."
+    }
   },
   "reports": {
     "title": "Reports",

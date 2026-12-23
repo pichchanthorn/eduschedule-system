@@ -110,6 +110,11 @@ model User {
   registrationsMade      Registration[] @relation("RegistrationRegistrar")
   registrationsCancelled Registration[] @relation("RegistrationCanceller")
 
+  attendance         AttendanceMark[] @relation("AttendanceStudent")
+  attendanceRecorded AttendanceMark[] @relation("AttendanceRecorder")
+  scores             SectionScore[]   @relation("ScoreStudent")
+  scoresRecorded     SectionScore[]   @relation("ScoreRecorder")
+
   @@map("user")
 }
 
@@ -302,6 +307,10 @@ model Section {
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at")
 
+  // The attendance sheet and the scores (see "Attendance and scores" at the end of this file).
+  gradingRules  SectionGrading?
+  classSessions ClassSession[]
+  scores        SectionScore[]
   registrations Registration[]
   // When it meets each week. Empty means "no fixed time". Days and times can be set while it is a DRAFT, or once in a published section that has none; after that they are locked.
   meetings      SectionMeeting[]
@@ -769,4 +778,97 @@ model AnnouncementRevision {
 
   @@index([announcementId, revision])
   @@map("announcement_revision")
+}
+
+// --- Attendance and scores (docs/attendance-and-scores.md) ---------------------------------------------------------------
+
+/// The codes of the BBU attendance sheet: 1, A, P, L, D and Q.
+enum AttendanceCode {
+  PRESENT
+  ABSENT
+  EXCUSED
+  LATE
+  DISCIPLINE
+  QUIT
+}
+
+/// The scores a person types in. The attendance score is never stored: it is worked out from the marks.
+enum ScoreComponent {
+  PARTICIPATION
+  QUIZ
+  LAB
+  MINI_PROJECT
+  MIDTERM
+  FINAL
+}
+
+// How one section is scored. A section without a row uses the defaults of src/domain/gradebook.ts (the BBU sheet's), so nothing has to be
+// created for the sections that already exist. Written by hand in the migration: the weights add up to 100, and every number has its range.
+model SectionGrading {
+  sectionId           String   @id @map("section_id")
+  section             Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  attendanceWeight    Int      @map("attendance_weight")
+  participationWeight Int      @map("participation_weight")
+  quizWeight          Int      @map("quiz_weight")
+  labWeight           Int      @map("lab_weight")
+  miniProjectWeight   Int      @map("mini_project_weight")
+  midtermWeight       Int      @map("midterm_weight")
+  finalWeight         Int      @map("final_weight")
+  // The attendance score is present sessions / planned sessions x weight.
+  plannedSessions     Int      @map("planned_sessions")
+  absenceWarning      Int      @map("absence_warning")
+  lateLimit           Int      @map("late_limit")
+  disciplinePoints    Int      @map("discipline_points")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("section_grading")
+}
+
+// One class that took place: a column of the attendance sheet. Two on one day are slot 1 and slot 2.
+model ClassSession {
+  id        String   @id @default(uuid())
+  sectionId String   @map("section_id")
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  date      DateTime @db.Date
+  slot      Int      @db.SmallInt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  marks AttendanceMark[]
+
+  @@unique([sectionId, date, slot])
+  @@map("class_session")
+}
+
+// One cell of the sheet. It names the student, not the registration: a student who cancels and registers again keeps their marks.
+model AttendanceMark {
+  sessionId    String         @map("session_id")
+  session      ClassSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId    String         @map("student_id")
+  student      User           @relation("AttendanceStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  code         AttendanceCode
+  recordedById String         @map("recorded_by_id")
+  recordedBy   User           @relation("AttendanceRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at")
+
+  @@id([sessionId, studentId])
+  @@index([studentId])
+  @@map("attendance_mark")
+}
+
+// One typed score, in points of the final 100 (a quiz of weight 10 is scored 0 to 10). No row means "not scored yet", which is not zero.
+model SectionScore {
+  sectionId    String         @map("section_id")
+  section      Section        @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  studentId    String         @map("student_id")
+  student      User           @relation("ScoreStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  component    ScoreComponent
+  points       Decimal        @db.Decimal(5, 2)
+  recordedById String         @map("recorded_by_id")
+  recordedBy   User           @relation("ScoreRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at")
+
+  @@id([sectionId, studentId, component])
+  @@index([studentId])
+  @@map("section_score")
 }

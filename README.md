@@ -18,7 +18,8 @@ production-ready.
 | [docs/registration-decisions.md](docs/registration-decisions.md) | The approved registration rules (one active registration per course per term, windows, cancellation, capacity) and where each one is implemented |
 | [docs/student-management.md](docs/student-management.md) | Student directory and profiles, suspension, password reset, the activity log, announcements and notifications, photos, the scheduler, backups |
 | [docs/email.md](docs/email.md) | The two security emails, Resend setup, retries |
-| [docs/demo.md](docs/demo.md) | Showing the system: loading demo data into an empty database, and a nine-minute script (Khmer and English) |
+| [docs/demo.md](docs/demo.md) | Showing the system: loading demo data into an empty database, and a ten-minute script (Khmer and English) |
+| [docs/attendance-and-scores.md](docs/attendance-and-scores.md) | Attendance codes, score weights, every calculation, who sees what, and what we assumed |
 | [docs/reports.md](docs/reports.md) | The admin reports: what every number means, filters, charts and the CSV exports |
 
 ## What exists
@@ -33,8 +34,13 @@ production-ready.
 - **Instructors who have an account** land on **My teaching** (`/teaching`): their weekly timetable, their sections and, for each section, the
   students registered in it now (name, student ID and department; no contact details and no photos). From **My account** they manage their own
   profile photo and password. They see only **published** sections that
-  have them as the instructor; anyone else's section is a 404. The only thing they can change in a class is its materials (next item), and the pages open nothing that
-  belongs to administrators or students. The rules are in `src/features/teaching/teaching.ts`.
+  have them as the instructor; anyone else's section is a 404. On a section they keep the **attendance and scores**
+  and the **class materials** (next items); they can change nothing else, and the pages open nothing that belongs to administrators or students. The rules are in `src/features/teaching/teaching.ts`.
+- **Attendance and scores** (`/teaching/sections/<id>/attendance` and `/grades`; the same for administrators under `/admin/sections/<id>`): the BBU
+  attendance sheet (codes 1, A, P, L, D, Q for each class), scores with weights that can be changed for each section, totals, warnings for
+  students at risk, and a CSV file. A student sees only their own at `/registrations/results`. The rules and what we assumed are in
+  [docs/attendance-and-scores.md](docs/attendance-and-scores.md). It needs its migration (`20261223180000_attendance_grades`); until
+  `pnpm db:deploy` has run, these pages say so and every other page works as before.
 - **Class materials**: links (title, `https://` address, type, optional note; at most 30 per section) that the section's instructor adds, edits
   and removes on its class page, and administrators on the section's edit page. A student sees them on the section's page only while they have
   an active registration in it. The server checks this on every request (`src/features/materials/materials.ts`). They are links, not files:
@@ -409,8 +415,8 @@ requirements. Not built, on purpose: waitlists, payments or prices, prerequisite
 10. **Courses, terms, classrooms, instructors and sections cannot be deleted** (cancel a section, make a classroom or an instructor inactive), and a course cannot be archived or retired. The admin lists for
     courses, terms, classrooms, instructors and sections are not paginated or searchable (the student directory, the activity log, announcements and reports are).
 11. **Rooms and instructor names typed before the lists existed stay as text** and are not checked for double booking until an administrator
-    picks the classroom or the instructor in the section form. **An instructor's account shows classes only**: apart from
-    its materials they cannot change anything about a class, export a class list or receive notifications. Creating, resetting and turning off their accounts is not logged.
+    picks the classroom or the instructor in the section form. **An instructor cannot plan classes**: apart from attendance, scores and
+    materials they cannot change anything about a class, and they receive no notifications. Creating, resetting and turning off their accounts is not logged.
 12. **Timetable and schedules are weekly patterns.** There are no one-off dates, holidays or per-date exceptions, and no calendar or print export.
     Student browsing has a term filter only.
 13. **Email and scheduling depend on outside services.** Real email delivery has not been verified (the tests use a mocked provider), and nothing runs

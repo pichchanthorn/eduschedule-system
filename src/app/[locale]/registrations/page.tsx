@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BookOpen, ClipboardList } from "lucide-react";
+import { BookOpen, ClipboardCheck, ClipboardList } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -25,6 +25,7 @@ export default async function MyRegistrationsPage({ params }: { params: Promise<
 
   const t = await getTranslations("myRegistrations");
   const tn = await getTranslations("studentNav");
+  const tg = await getTranslations("gradebook");
 
   // Only this student's own registrations come back (the id is the session's), active ones first, then
   // the cancelled ones as history, newest first within each.
@@ -33,7 +34,16 @@ export default async function MyRegistrationsPage({ params }: { params: Promise<
 
   return (
     <StudentShell current="registrations" userName={student.name}>
-      <StudentPageHeader title={t("title")} description={t("description")} />
+      <StudentPageHeader title={t("title")} description={t("description")}>
+        {hasActive ? (
+          <Button asChild variant="outline" className="mt-2">
+            <Link href="/registrations/results" data-testid="my-results-link">
+              <ClipboardCheck aria-hidden="true" />
+              {tg("mine.title")}
+            </Link>
+          </Button>
+        ) : null}
+      </StudentPageHeader>
 
       {registrations.length === 0 ? (
         <EmptyState

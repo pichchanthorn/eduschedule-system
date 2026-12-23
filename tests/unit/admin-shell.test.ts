@@ -152,10 +152,13 @@ describe("the dashboard wording", () => {
     "stats.students",
     "stats.courses",
     "stats.publishedSections",
-    "stats.activeRegistrations",
+    "stats.instructors",
     "stats.seats",
-    "dashboard.kpi.seats",
-    "dashboard.kpi.catalog",
+    "dashboard.kpi.accounts",
+    "dashboard.kpi.terms",
+    "dashboard.courses.title",
+    "dashboard.departments.title",
+    "dashboard.filled.filled",
     "dashboard.trend.title",
     "dashboard.attention.title",
     "dashboard.seats.title",
@@ -183,9 +186,9 @@ describe("the dashboard wording", () => {
   });
 
   it("the figures' placeholders are the ones the page fills in", () => {
-    expect(placeholders(get(en, "dashboard.kpi.seats"))).toBe("{capacity},{filled}");
-    expect(placeholders(get(en, "dashboard.kpi.catalog"))).toBe("{courses},{terms}");
-    expect(placeholders(get(en, "dashboard.kpi.newRecent"))).toBe("{count},{days}");
+    expect(placeholders(get(en, "dashboard.kpi.accounts"))).toBe("{count}");
+    expect(placeholders(get(en, "dashboard.kpi.terms"))).toBe("{count}");
+    expect(placeholders(get(en, "dashboard.filled.ofSeats"))).toBe("{capacity}");
     expect(placeholders(get(en, "welcome"))).toBe("{name}");
   });
 });
