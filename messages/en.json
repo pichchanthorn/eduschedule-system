@@ -588,7 +588,26 @@
       "FULL": "This section is full."
     },
     "errorTitle": "Something went wrong",
-    "errorDescription": "We could not load this page. Please try again."
+    "errorDescription": "We could not load this page. Please try again.",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Course code, title or instructor",
+    "search": "Search",
+    "filters": "Filters",
+    "filtersOn": "Filters ({count} in use)",
+    "dayLabel": "Day",
+    "anyDay": "Any day",
+    "timeLabel": "Time",
+    "anyTime": "Any time",
+    "parts": {
+      "morning": "Morning (before 12:00)",
+      "afternoon": "Afternoon (12:00–17:00)",
+      "evening": "Evening (from 17:00)"
+    },
+    "instructorLabel": "Instructor",
+    "anyInstructor": "Any instructor",
+    "resultCount": "Showing {count} of {total} sections",
+    "clearFilters": "Clear search and filters",
+    "noMatch": "No section matches your search and filters. Try another day or time, or choose another term."
   },
   "sectionDetail": {
     "title": "Section details",

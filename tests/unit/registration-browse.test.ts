@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   ALL_TERMS,
+  countFilters,
   defaultTermId,
+  filterGroups,
   groupSectionsByTerm,
+  instructorsOf,
+  matchesFilters,
+  readSectionFilters,
   sectionAvailability,
   sectionWindowState,
   selectTerms,
@@ -298,5 +303,51 @@ describe("default term and term selection", () => {
       selectTerms(mixed, ALL_TERMS, NOW).groups.reverse();
       expect(mixed.map((g) => g.term.id)).toEqual(ids);
     });
+  });
+});
+
+describe("search and filters", () => {
+  const NONE = { search: "", day: null, part: null, instructor: null } as const;
+  const meets = (day: number, startTime: string, endTime: string) => ({ day, startTime, endTime, room: null, building: null });
+  const base = makeSection();
+  const section: BrowsableSectionDto = {
+    ...base,
+    instructorName: "Dr. Sok Vanna",
+    meetings: [meets(1, "08:00", "09:30"), meets(4, "17:00", "18:30")],
+    course: { ...base.course, code: "SAD301", titleEn: "Systems Analysis", titleKm: "ការវិភាគប្រព័ន្ធ" },
+  };
+
+  it("finds words in the code, both titles and the instructor, in any letter case, and needs all of them", () => {
+    for (const search of ["", "sad", "SYSTEMS", "វិភាគ", "vanna", "sad vanna"]) expect(matchesFilters(section, { ...NONE, search }), search).toBe(true);
+    expect(matchesFilters(section, { ...NONE, search: "sad dara" })).toBe(false);
+  });
+
+  it("needs the day and the time in the same meeting", () => {
+    expect(matchesFilters(section, { ...NONE, day: 1, part: "morning" })).toBe(true);
+    expect(matchesFilters(section, { ...NONE, day: 4, part: "evening" })).toBe(true);
+    expect(matchesFilters(section, { ...NONE, day: 1, part: "evening" })).toBe(false);
+    expect(matchesFilters(section, { ...NONE, part: "afternoon" })).toBe(false); // 17:00 is already evening
+  });
+
+  it("leaves out a section with no fixed time only when a day or a time is chosen", () => {
+    expect(matchesFilters(base, NONE)).toBe(true);
+    expect(matchesFilters(base, { ...NONE, day: 1 })).toBe(false);
+    expect(matchesFilters(base, { ...NONE, part: "morning" })).toBe(false);
+  });
+
+  it("reads only values that exist from the address", () => {
+    const names = instructorsOf([section, base, section]);
+    expect(names).toEqual(["Dr. Sok Vanna"]);
+    const good = readSectionFilters({ q: " sad ", day: "4", time: "evening", instructor: "Dr. Sok Vanna" }, names);
+    expect(good).toEqual({ search: "sad", day: 4, part: "evening", instructor: "Dr. Sok Vanna" });
+    expect(countFilters(good)).toBe(3);
+    expect(readSectionFilters({ q: ["a", "b"], day: "8", time: "toString", instructor: "Nobody" }, names)).toEqual(NONE);
+    expect(readSectionFilters({ q: "x".repeat(500) }, names).search).toHaveLength(100);
+  });
+
+  it("drops a term with nothing left and keeps the order", () => {
+    const groups = groupSectionsByTerm([section, { ...base, id: "s2", term: makeTerm("t2", "2026-01-01") }]);
+    expect(filterGroups(groups, NONE)).toEqual(groups);
+    expect(filterGroups(groups, { ...NONE, search: "sad" }).map((g) => g.term.id)).toEqual(["t1"]);
   });
 });

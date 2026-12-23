@@ -6,6 +6,7 @@ import {
   type RegistrationWindowState,
 } from "@/domain/registration";
 import { parseIdFilter } from "@/domain/catalog";
+import { WEEKDAYS, type Weekday } from "@/domain/schedule";
 // Type-only: this module must stay free of the database so it can be unit-tested and used in any component.
 import type { BrowsableSectionDto } from "./registrations";
 
@@ -153,4 +154,73 @@ export function selectTerms(
   if (wanted === null) return showAll;
 
   return { mode: "term", selectedTermId: wanted, groups: groups.filter((g) => g.term.id === wanted) };
+}
+
+// --- Search and filters --------------------------------------------------------------------------------
+
+/** Parts of the day, by when a class starts. The end is not included, so every start time is in exactly one part. */
+export const DAY_PARTS = { morning: { from: "00:00", to: "12:00" }, afternoon: { from: "12:00", to: "17:00" }, evening: { from: "17:00", to: "24:00" } } as const;
+export type DayPart = keyof typeof DAY_PARTS;
+export const DAY_PART_KEYS = Object.keys(DAY_PARTS) as DayPart[];
+
+export const SEARCH_MAX = 100;
+
+export interface SectionFilters {
+  /** Words to look for in the course's code and titles and in the instructor's name. Empty means no search. */
+  search: string;
+  day: Weekday | null;
+  part: DayPart | null;
+  /** The instructor's name as the cards show it (a name typed by hand has no id). */
+  instructor: string | null;
+}
+
+type Query = { [key: string]: string | string[] | undefined };
+
+/** Every instructor named on these sections, once each, in alphabetical order: the choices of the instructor filter. */
+export function instructorsOf(sections: readonly Section[]): string[] {
+  return [...new Set(sections.flatMap((section) => (section.instructorName ? [section.instructorName] : [])))].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Reads the filters from the page's address, which anybody can write: a repeated value, or a day, part of the day or instructor that
+ * does not exist, just means "not filtered". Only the search text is free, and it is only ever compared and shown back as text.
+ */
+export function readSectionFilters(query: Query, instructors: readonly string[]): SectionFilters {
+  const one = (key: string) => {
+    const value = query[key];
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const day = WEEKDAYS.find((d) => String(d) === one("day")) ?? null;
+  const part = DAY_PART_KEYS.find((key) => key === one("time")) ?? null;
+  const instructor = one("instructor");
+  return { search: one("q").slice(0, SEARCH_MAX), day, part, instructor: instructors.includes(instructor) ? instructor : null };
+}
+
+/** How many of the choices (not the search) are in use. */
+export function countFilters(filters: SectionFilters): number {
+  return [filters.day, filters.part, filters.instructor].filter((value) => value !== null).length;
+}
+
+const fold = (text: string) => text.normalize("NFC").toLowerCase();
+
+/** Whether a section passes every filter. A class must meet on the day AND at the time in one and the same meeting. */
+export function matchesFilters(section: Section, filters: SectionFilters): boolean {
+  if (filters.instructor !== null && section.instructorName !== filters.instructor) return false;
+
+  if (filters.day !== null || filters.part !== null) {
+    const range = filters.part ? DAY_PARTS[filters.part] : null;
+    // "HH:MM" on both sides, so comparing the text compares the times.
+    const fits = section.meetings.some((m) => (filters.day === null || m.day === filters.day) && (!range || (m.startTime >= range.from && m.startTime < range.to)));
+    if (!fits) return false;
+  }
+
+  const words = fold(filters.search).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const text = fold([section.course.code, section.course.titleEn, section.course.titleKm, section.instructorName].filter(Boolean).join("\n"));
+  return words.every((word) => text.includes(word));
+}
+
+/** The same terms with only the sections that pass; a term with none left is dropped. */
+export function filterGroups(groups: readonly TermGroup[], filters: SectionFilters): TermGroup[] {
+  return groups.map((group) => ({ ...group, sections: group.sections.filter((section) => matchesFilters(section, filters)) })).filter((group) => group.sections.length > 0);
 }
