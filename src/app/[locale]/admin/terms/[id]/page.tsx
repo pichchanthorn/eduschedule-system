@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { TermForm } from "@/features/catalog/components/term-form";
 import { findTerm } from "@/features/catalog/terms";
+import { listSectionUsage } from "@/features/catalog/usage";
 import { requireAdmin } from "@/server/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -22,15 +22,12 @@ export default async function EditTermPage({ params }: { params: Promise<{ local
   // findTerm re-checks the ADMIN role itself. A missing term is a real 404, not an empty form.
   const term = await findTerm(admin.id, id);
   if (!term) notFound();
+  const usageOf = await listSectionUsage(admin.id, "termId");
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={t("editTitle")} description={t("editDescription")} />
-      <Card>
-        <CardContent>
-          <TermForm term={term} />
-        </CardContent>
-      </Card>
+      <TermForm term={term} usage={usageOf(term.id)} />
     </div>
   );
 }

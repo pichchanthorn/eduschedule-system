@@ -450,6 +450,15 @@ test("Sections: the term filter narrows the list, is kept in the URL, and surviv
   await filter.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByTestId("sections-table").getByRole("row")).toHaveCount(5);
 
+  // The search and the status chips narrow the rows already on the page.
+  const listFilter = page.getByTestId("list-filter");
+  await listFilter.getByRole("searchbox").fill("cs200");
+  await expect(page.getByTestId("sections-table").getByRole("row")).toHaveCount(3); // header + 2
+  await listFilter.getByRole("button", { name: "Published" }).click();
+  await expect(page.getByTestId("list-no-match")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search and filter" }).click();
+  await expect(page.getByTestId("sections-table").getByRole("row")).toHaveCount(5);
+
   // A made-up or hostile filter value is plain data: it matches nothing and breaks nothing.
   for (const value of ["no-such-term", "' OR '1'='1", "<script>alert(1)</script>"]) {
     const response = await page.goto(`/en/admin/sections?term=${encodeURIComponent(value)}`);

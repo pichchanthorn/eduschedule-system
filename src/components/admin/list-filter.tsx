@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { matchesSearch } from "@/lib/search-text";
 import { cn } from "@/lib/utils";
+import { chipClass } from "./chip";
 
 export interface FilterEntry {
   id: string;
@@ -66,10 +67,7 @@ export function ListFilter({ entries, chips, placeholder, children }: { entries:
                   type="button"
                   aria-pressed={chosen}
                   onClick={() => setGroup(chip.value)}
-                  className={cn(
-                    "inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                    chosen ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-white/90 bg-white/70 text-muted-foreground shadow-[var(--shadow-soft)] hover:bg-white hover:text-foreground",
-                  )}
+                  className={chipClass(chosen)}
                 >
                   {chip.label}
                   <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums", chosen ? "bg-white/20" : "bg-foreground/[0.06]")}>{count}</span>

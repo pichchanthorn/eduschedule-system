@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { AdminPageHeader } from "@/components/layout/admin-page-header";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { FilterBar } from "@/components/admin/filter-bar";
 import { DepartmentManager } from "@/features/students/components/department-manager";
 import { listDepartments } from "@/features/students/departments";
-import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/session";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -31,37 +27,23 @@ export default async function DepartmentsPage({ params, searchParams }: { params
   const filtered = Boolean(q || status);
 
   return (
-    <div className="space-y-6">
-      <AdminPageHeader title={t("title")} description={t("description")} />
-
-      <form method="get" action={`/${locale}/admin/departments`} role="search" aria-label={t("searchLabel")} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
-        <div className="space-y-1.5">
-          <label htmlFor="d-q" className="text-sm font-medium">
-            {t("searchLabel")}
-          </label>
-          <Input id="d-q" name="q" defaultValue={q} placeholder={t("searchPlaceholder")} maxLength={100} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="d-status" className="text-sm font-medium">
-            {t("filterStatus")}
-          </label>
-          <Select id="d-status" name="status" defaultValue={status ?? ""}>
-            <option value="">{t("all")}</option>
-            <option value="active">{t("active")}</option>
-            <option value="inactive">{t("inactive")}</option>
-          </Select>
-        </div>
-        <div className="flex items-end gap-3">
-          <Button type="submit">{t("apply")}</Button>
-          {filtered ? (
-            <Button asChild variant="outline">
-              <Link href="/admin/departments">{t("clear")}</Link>
-            </Button>
-          ) : null}
-        </div>
-      </form>
-
-      <DepartmentManager departments={departments.map((d) => ({ id: d.id, name: d.name, active: d.active, studentCount: d.studentCount }))} />
-    </div>
+    <DepartmentManager departments={departments.map((d) => ({ id: d.id, name: d.name, active: d.active, studentCount: d.studentCount }))}>
+      <FilterBar
+        action={`/${locale}/admin/departments`}
+        search={{ id: "d-q", label: t("searchLabel"), placeholder: t("searchPlaceholder"), value: q }}
+        applyLabel={t("apply")}
+        clear={filtered ? { href: "/admin/departments", label: t("clear") } : null}
+        keep={{ status }}
+        chips={{
+          label: t("filterStatus"),
+          options: (["", "active", "inactive"] as const).map((value) => ({
+            value,
+            label: value ? t(value) : t("all"),
+            href: `/admin/departments?${new URLSearchParams({ ...(q ? { q } : {}), ...(value ? { status: value } : {}) })}`,
+            current: (status ?? "") === value,
+          })),
+        }}
+      />
+    </DepartmentManager>
   );
 }

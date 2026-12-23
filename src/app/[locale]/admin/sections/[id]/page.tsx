@@ -14,7 +14,7 @@ import { listInstructors } from "@/features/catalog/instructors";
 import { SectionForm } from "@/features/catalog/components/section-form";
 import { SectionStatusActions } from "@/features/catalog/components/section-status-actions";
 import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
-import { classroomOptions, courseOptions, instructorOptions, termOptions } from "@/features/catalog/section-options";
+import { classroomOptions, courseOptions, coursePhotos, instructorOptions, termOptions } from "@/features/catalog/section-options";
 import { findSection } from "@/features/catalog/sections";
 import { listTerms } from "@/features/catalog/terms";
 import { Link } from "@/i18n/navigation";
@@ -64,7 +64,7 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
   const readOnly = section.status === "CANCELLED";
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title={readOnly ? t("viewTitle") : t("editTitle")}
         description={readOnly ? t("viewDescription") : t("editDescription")}
@@ -80,10 +80,10 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
           {tcat(`status.${section.status}`)}
         </Badge>
       </AdminPageHeader>
-      <Card>
-        <CardContent className="space-y-6">
-          {readOnly ? (
-            // Cancelled is final: a read-only summary, no form and no buttons.
+      {readOnly ? (
+        <Card>
+          <CardContent>
+            {/* Cancelled is final: a read-only summary, no form and no buttons. */}
             <div className="space-y-4">
               <Alert variant="info" role="status">
                 <Lock aria-hidden="true" />
@@ -109,16 +109,24 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
                 <Link href="/admin/sections">{t("backToList")}</Link>
               </Button>
             </div>
-          ) : (
-            <>
-              {/* Keyed by status: when a section is published, the form restarts from the saved record. Without
-                  this it would keep any unsaved text from the draft stage and send it with the next save. */}
-              <SectionForm key={section.status} section={section} courses={courseChoices} terms={termChoices} classrooms={classroomChoices} instructors={instructorChoices} />
-              <SectionStatusActions section={section} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          {/* Keyed by status: when a section is published, the form restarts from the saved record. Without
+              this it would keep any unsaved text from the draft stage and send it with the next save. */}
+          <SectionForm
+            key={section.status}
+            section={section}
+            courses={courseChoices}
+            photos={coursePhotos(courses)}
+            terms={termChoices}
+            classrooms={classroomChoices}
+            instructors={instructorChoices}
+          />
+          <SectionStatusActions section={section} />
+        </>
+      )}
     </div>
   );
 }

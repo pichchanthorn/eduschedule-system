@@ -19,7 +19,7 @@ export default async function NewStudentPage({ params }: { params: Promise<{ loc
   const departments = await listSelectableDepartments(admin.id);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={t("createTitle")} description={t("createDescription")} />
       <StudentForm departments={departments} />
     </div>

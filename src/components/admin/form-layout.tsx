@@ -2,7 +2,7 @@
 
 import { Lightbulb, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
@@ -86,6 +86,29 @@ export function FormFacts({ title, facts }: { title: string; facts: { label: str
   );
 }
 
+/** A yes/no setting: the name and what it means on the left, a switch on the right. It is an ordinary checkbox underneath. */
+export function FormSwitch({ id, label, hint, ...input }: { id: string; label: string; hint: string } & Omit<ComponentProps<"input">, "id" | "type" | "className">) {
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-2xl bg-foreground/[0.03] p-4 sm:col-span-2">
+      <div className="min-w-0 space-y-0.5">
+        <label htmlFor={id} className="cursor-pointer text-sm font-medium">
+          {label}
+        </label>
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      </div>
+      <input
+        id={id}
+        type="checkbox"
+        aria-describedby={`${id}-hint`}
+        className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-border-strong transition-colors outline-none before:absolute before:start-1 before:top-1 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-primary checked:before:translate-x-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 forced-colors:appearance-auto"
+        {...input}
+      />
+    </div>
+  );
+}
+
 interface FormActionsProps {
   submitLabel: string;
   disabled: boolean;
@@ -93,10 +116,11 @@ interface FormActionsProps {
   dirty: boolean;
   backHref: string;
   backLabel: string;
+  submitTestId?: string;
 }
 
 /** The form's buttons. The bar floats above the end of the screen (and above the phone's tab bar) until the form's end is reached. */
-export function FormActions({ submitLabel, disabled, dirty, backHref, backLabel }: FormActionsProps) {
+export function FormActions({ submitLabel, disabled, dirty, backHref, backLabel, submitTestId }: FormActionsProps) {
   const t = useTranslations("adminForm");
   return (
     <div className="form-actions glass-bar sticky z-20 flex items-center justify-end gap-2 rounded-full border p-2 sm:gap-3 sm:ps-5">
@@ -107,7 +131,7 @@ export function FormActions({ submitLabel, disabled, dirty, backHref, backLabel 
       <Button asChild variant="outline" className="max-sm:flex-1">
         <Link href={backHref}>{backLabel}</Link>
       </Button>
-      <Button type="submit" disabled={disabled} className="max-sm:flex-1 sm:min-w-32">
+      <Button type="submit" disabled={disabled} data-testid={submitTestId} className="max-sm:flex-1 sm:min-w-32">
         {submitLabel}
       </Button>
     </div>

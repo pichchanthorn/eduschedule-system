@@ -1,15 +1,19 @@
 "use client";
 
-import { AlertCircle, Pencil, Plus, Power } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { AlertCircle, Building2, Pencil, Plus, Power } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useState, type ReactNode } from "react";
+import { IconTile } from "@/components/admin/icon-tile";
+import { EmptyState } from "@/components/empty-state";
 import { Field, fieldAria } from "@/components/forms/field";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { toneAt } from "@/lib/tone";
 import { useRouter } from "@/i18n/navigation";
 import { createDepartmentAction, renameDepartmentAction, setDepartmentActiveAction } from "../actions";
 import { NAME_MAX } from "../schemas";
@@ -25,28 +29,39 @@ export interface DepartmentRow {
 type Mode = { kind: "create" } | { kind: "rename"; department: DepartmentRow } | { kind: "toggle"; department: DepartmentRow } | null;
 
 /**
- * The department list's tools: add, rename, and activate or deactivate. There is no delete: a department is only ever
+ * The department page: its title with the Add button, the search and filter (`children`), and the list with its tools, rename and activate
+ * or deactivate. There is no delete: a department is only ever
  * deactivated, so the history of students and changes always keeps its names. An inactive department cannot be chosen
  * for a new student; the students who already have it keep it.
  */
-export function DepartmentManager({ departments }: { departments: DepartmentRow[] }) {
+export function DepartmentManager({ departments, children }: { departments: DepartmentRow[]; children: ReactNode }) {
   const t = useTranslations("departments");
+  const format = useFormatter();
   const [mode, setMode] = useState<Mode>(null);
   const close = () => setMode(null);
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button type="button" onClick={() => setMode({ kind: "create" })} data-testid="add-department">
-          <Plus aria-hidden="true" />
-          {t("add")}
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        icon={Building2}
+        tone="bg-tone-2"
+        title={t("title")}
+        count={departments.length > 0 ? format.number(departments.length) : undefined}
+        description={t("description")}
+        action={
+          <Button type="button" onClick={() => setMode({ kind: "create" })} data-testid="add-department">
+            <Plus aria-hidden="true" />
+            {t("add")}
+          </Button>
+        }
+      />
+
+      {children}
 
       {departments.length === 0 ? (
-        <p className="rounded-lg border bg-card px-4 py-8 text-center text-muted-foreground" data-testid="departments-empty">
+        <EmptyState icon={Building2} testId="departments-empty">
           {t("empty")}
-        </p>
+        </EmptyState>
       ) : (
         <Table stackOnMobile data-testid="departments-table">
           <TableHeader>
@@ -60,10 +75,15 @@ export function DepartmentManager({ departments }: { departments: DepartmentRow[
             </TableRow>
           </TableHeader>
           <TableBody>
-            {departments.map((d) => (
+            {departments.map((d, index) => (
               <TableRow key={d.id}>
-                <TableCell label={t("columns.name")} className="font-medium [overflow-wrap:anywhere]">{d.name}</TableCell>
-                <TableCell label={t("columns.students")}>{d.studentCount}</TableCell>
+                <TableCell className="font-semibold [overflow-wrap:anywhere]">
+                  <span className="flex items-center gap-3.5">
+                    <IconTile icon={Building2} tone={d.active ? toneAt(index) : "bg-secondary"} />
+                    <span className="min-w-0">{d.name}</span>
+                  </span>
+                </TableCell>
+                <TableCell label={t("columns.students")} className="tabular-nums">{d.studentCount}</TableCell>
                 <TableCell label={t("columns.status")}>
                   <Badge variant={d.active ? "success" : "secondary"}>{t(d.active ? "active" : "inactive")}</Badge>
                 </TableCell>

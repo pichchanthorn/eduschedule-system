@@ -18,6 +18,18 @@ export function courseOptions(courses: readonly CourseDto[], locale: string): Se
   }));
 }
 
+/** What the course photo is drawn from, for the panel beside the section form. */
+export interface CoursePhoto {
+  code: string;
+  imageKey: CourseDto["imageKey"];
+  posterUploadId: string | null;
+}
+
+/** The photo of each course, by course id. */
+export function coursePhotos(courses: readonly CourseDto[]): Record<string, CoursePhoto> {
+  return Object.fromEntries(courses.map(({ id, code, imageKey, posterUploadId }) => [id, { code, imageKey, posterUploadId }]));
+}
+
 export function termOptions(terms: readonly TermDto[], locale: string): SectionOption[] {
   return terms.map((term) => ({
     id: term.id,

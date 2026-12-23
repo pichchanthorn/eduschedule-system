@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, DoorOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { FormActions, FormLayout, FormSection, FormSwitch, FormTips } from "@/components/admin/form-layout";
 import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MEETING_TEXT_MAX } from "@/domain/schedule";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { createClassroomAction, updateClassroomAction } from "../actions";
 import type { ClassroomDto } from "../classrooms";
 import { classroomInputSchema, type ClassroomFormInput, type ClassroomInput } from "../schemas";
@@ -33,7 +33,7 @@ export function ClassroomForm({ classroom }: { classroom?: ClassroomDto }) {
     handleSubmit,
     getValues,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<ClassroomFormInput, unknown, ClassroomInput>({
     resolver: zodResolver(classroomInputSchema),
     defaultValues: {
@@ -93,53 +93,46 @@ export function ClassroomForm({ classroom }: { classroom?: ClassroomDto }) {
         </Alert>
       ) : null}
 
-      <RequiredHint />
+      <FormLayout aside={<FormTips items={[tr("form.tipClash"), tr("form.tipSeats"), tr("form.tipInactive")]} />}>
+        <FormSection icon={DoorOpen} tone="bg-tone-2" title={tr("form.details")} description={<RequiredHint />}>
+          <Field id="classroom-name" required label={tr("name")} error={nameError}>
+            <Input type="text" autoComplete="off" maxLength={MEETING_TEXT_MAX} {...fieldAria("classroom-name", { error: nameError })} {...register("name")} />
+          </Field>
 
-      <Field id="classroom-name" required label={tr("name")} error={nameError}>
-        <Input type="text" autoComplete="off" maxLength={MEETING_TEXT_MAX} {...fieldAria("classroom-name", { error: nameError })} {...register("name")} />
-      </Field>
+          <Field id="classroom-building" label={tr("building")} hint={tr("buildingHint")} error={buildingError}>
+            <Input
+              type="text"
+              autoComplete="off"
+              maxLength={MEETING_TEXT_MAX}
+              {...fieldAria("classroom-building", { error: buildingError, hint: tr("buildingHint") })}
+              {...register("building")}
+            />
+          </Field>
 
-      <Field id="classroom-building" label={tr("building")} hint={tr("buildingHint")} error={buildingError}>
-        <Input
-          type="text"
-          autoComplete="off"
-          maxLength={MEETING_TEXT_MAX}
-          {...fieldAria("classroom-building", { error: buildingError, hint: tr("buildingHint") })}
-          {...register("building")}
-        />
-      </Field>
+          <Field id="classroom-seats" label={tr("seats")} hint={tr("seatsHint")} error={capacityError}>
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              autoComplete="off"
+              {...fieldAria("classroom-seats", { error: capacityError, hint: tr("seatsHint") })}
+              // An empty box means "not set", not zero.
+              {...register("capacity", { setValueAs: (value: unknown) => (value === "" || value === null ? null : Number(value)) })}
+            />
+          </Field>
 
-      <Field id="classroom-seats" label={tr("seats")} hint={tr("seatsHint")} error={capacityError}>
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          step={1}
-          autoComplete="off"
-          {...fieldAria("classroom-seats", { error: capacityError, hint: tr("seatsHint") })}
-          // An empty box means "not set", not zero.
-          {...register("capacity", { setValueAs: (value: unknown) => (value === "" || value === null ? null : Number(value)) })}
-        />
-      </Field>
+          <FormSwitch id="classroom-active" label={tr("activeLabel")} hint={tr("activeHint")} {...register("isActive")} />
+        </FormSection>
+      </FormLayout>
 
-      <div className="space-y-1">
-        <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-          <input type="checkbox" className="size-5 accent-primary" aria-describedby="classroom-active-hint" {...register("isActive")} />
-          {tr("activeLabel")}
-        </label>
-        <p id="classroom-active-hint" className="text-sm text-muted-foreground">
-          {tr("activeHint")}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={isSubmitting || saved}>
-          {isSubmitting ? t("actions.saving") : classroom ? t("actions.save") : t("actions.create")}
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/admin/classrooms">{tr("backToList")}</Link>
-        </Button>
-      </div>
+      <FormActions
+        submitLabel={isSubmitting ? t("actions.saving") : classroom ? t("actions.save") : t("actions.create")}
+        disabled={isSubmitting || saved}
+        dirty={isDirty}
+        backHref="/admin/classrooms"
+        backLabel={tr("backToList")}
+      />
     </form>
   );
 }

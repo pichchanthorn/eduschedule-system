@@ -1,11 +1,27 @@
+import { ArrowLeftRight, Building2, CalendarPlus, CalendarX2, KeyRound, LogOut, type LucideIcon, ShieldCheck, ShieldOff, UserPen, UserPlus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { IconTile } from "@/components/admin/icon-tile";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActivityRowDto } from "../activity-log";
-import type { DetailItem } from "../activity-query";
+import type { ActivityTypeName, DetailItem } from "../activity-query";
 import { EmailStatusBadge } from "./badges";
+
+/** Each kind of activity has its own icon and colour, so the log can be scanned. The words are always beside it. */
+const LOOK: Record<ActivityTypeName, { icon: LucideIcon; tone: string }> = {
+  STUDENT_CREATED: { icon: UserPlus, tone: "bg-tone-3" },
+  PROFILE_UPDATED: { icon: UserPen, tone: "bg-tone-1" },
+  DEPARTMENT_CHANGED: { icon: Building2, tone: "bg-tone-1" },
+  PASSWORD_RESET: { icon: KeyRound, tone: "bg-tone-5" },
+  SESSION_REVOKED: { icon: LogOut, tone: "bg-tone-5" },
+  ACCOUNT_SUSPENDED: { icon: ShieldOff, tone: "bg-red-100" },
+  ACCOUNT_REACTIVATED: { icon: ShieldCheck, tone: "bg-tone-3" },
+  REGISTRATION_ADDED: { icon: CalendarPlus, tone: "bg-tone-3" },
+  REGISTRATION_CANCELLED: { icon: CalendarX2, tone: "bg-red-100" },
+  SECTION_CHANGED: { icon: ArrowLeftRight, tone: "bg-tone-1" },
+};
 
 /** Values that are codes are shown in words; anything else is shown as it was written. */
 const CODED_VALUE: Record<string, string> = {
@@ -94,7 +110,10 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
               </TableCell>
             ) : null}
             <TableCell label={t("columns.activity")} className="font-medium">
-              {t(`types.${row.type}`)}
+              <span className="flex items-center gap-2.5">
+                <IconTile icon={LOOK[row.type].icon} tone={LOOK[row.type].tone} size="sm" className="max-md:hidden" />
+                <span className="min-w-0">{t(`types.${row.type}`)}</span>
+              </span>
               <span className="mt-0.5 block text-xs font-normal text-muted-foreground max-md:hidden lg:hidden">{row.reason ? reasonText(row.reason) : null}</span>
               {row.email ? (
                 // Which email this record sent (a suspension notice or a password-reset notice), and how it is doing.

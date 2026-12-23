@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Eye, Pencil, Plus } from "lucide-react";
+import { Eye, GraduationCap, Pencil, Plus } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { FilterBar, FilterField } from "@/components/admin/filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { PeopleTabs } from "@/components/layout/people-tabs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -69,6 +70,7 @@ export default async function StudentsPage({ params, searchParams }: { params: P
   return (
     <div className="space-y-6">
       <AdminPageHeader
+        icon={GraduationCap}
         title={t("title")}
         description={t("description")}
         action={
@@ -83,18 +85,16 @@ export default async function StudentsPage({ params, searchParams }: { params: P
 
       <PeopleTabs current="students" />
 
-      {/* A plain GET form: the search and the filters live in the address, so a page can be shared and the back button works. */}
-      <form method="get" action={`/${locale}/admin/students`} role="search" aria-label={t("searchLabel")} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 lg:grid-cols-4" data-testid="student-filters">
-        <div className="col-span-2 space-y-1.5">
-          <label htmlFor="f-q" className="text-sm font-medium">
-            {t("searchLabel")}
-          </label>
-          <Input id="f-q" name="q" defaultValue={query.q} placeholder={t("searchPlaceholder")} maxLength={100} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="f-type" className="text-sm font-medium">
-            {t("filters.type")}
-          </label>
+      <FilterBar
+        action={`/${locale}/admin/students`}
+        search={{ id: "f-q", label: t("searchLabel"), placeholder: t("searchPlaceholder"), value: query.q }}
+        applyLabel={t("filters.apply")}
+        clear={filtered ? { href: "/admin/students", label: t("filters.clear"), testId: "clear-filters" } : null}
+        active={[query.type, query.status, query.department].filter(Boolean).length}
+        className="md:grid-cols-3 xl:grid-cols-6"
+        testId="student-filters"
+      >
+        <FilterField id="f-type" label={t("filters.type")}>
           <Select id="f-type" name="type" defaultValue={query.type ?? ""}>
             <option value="">{t("filters.all")}</option>
             {STUDENT_TYPES.map((v) => (
@@ -103,11 +103,8 @@ export default async function StudentsPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="f-status" className="text-sm font-medium">
-            {t("filters.status")}
-          </label>
+        </FilterField>
+        <FilterField id="f-status" label={t("filters.status")}>
           <Select id="f-status" name="status" defaultValue={query.status ?? ""}>
             <option value="">{t("filters.all")}</option>
             {ACCOUNT_STATUSES.map((v) => (
@@ -116,11 +113,8 @@ export default async function StudentsPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="f-department" className="text-sm font-medium">
-            {t("filters.department")}
-          </label>
+        </FilterField>
+        <FilterField id="f-department" label={t("filters.department")}>
           <Select id="f-department" name="department" defaultValue={query.department ?? ""}>
             <option value="">{t("filters.all")}</option>
             <option value="none">{t("noDepartment")}</option>
@@ -130,11 +124,8 @@ export default async function StudentsPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="f-sort" className="text-sm font-medium">
-            {t("filters.sort")}
-          </label>
+        </FilterField>
+        <FilterField id="f-sort" label={t("filters.sort")}>
           <Select id="f-sort" name="sort" defaultValue={query.sort}>
             {SORT_KEYS.map((v) => (
               <option key={v} value={v}>
@@ -142,20 +133,14 @@ export default async function StudentsPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="f-dir" className="text-sm font-medium">
-            {t("filters.direction")}
-          </label>
+        </FilterField>
+        <FilterField id="f-dir" label={t("filters.direction")}>
           <Select id="f-dir" name="dir" defaultValue={query.dir}>
             <option value="asc">{t("direction.asc")}</option>
             <option value="desc">{t("direction.desc")}</option>
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="f-size" className="text-sm font-medium">
-            {t("filters.pageSize")}
-          </label>
+        </FilterField>
+        <FilterField id="f-size" label={t("filters.pageSize")}>
           <Select id="f-size" name="pageSize" defaultValue={String(query.pageSize)}>
             {PAGE_SIZES.map((v) => (
               <option key={v} value={v}>
@@ -163,27 +148,17 @@ export default async function StudentsPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
-        <div className="col-span-2 flex items-end gap-3 lg:col-span-1">
-          <Button type="submit">{t("filters.apply")}</Button>
-          {filtered ? (
-            <Button asChild variant="outline">
-              <Link href="/admin/students" data-testid="clear-filters">
-                {t("filters.clear")}
-              </Link>
-            </Button>
-          ) : null}
-        </div>
-      </form>
+        </FilterField>
+      </FilterBar>
 
       <p role="status" className="text-sm text-muted-foreground" data-testid="student-total">
         {t("total", { count: result.total })}
       </p>
 
       {result.rows.length === 0 ? (
-        <p data-testid="students-empty" className="rounded-lg border bg-card px-4 py-8 text-center text-muted-foreground">
+        <EmptyState icon={GraduationCap} testId="students-empty">
           {filtered ? t("emptyFiltered") : t("empty")}
-        </p>
+        </EmptyState>
       ) : (
         <Table stackOnMobile data-testid="students-table">
           <TableCaption className="sr-only">{t("listLabel")}</TableCaption>
