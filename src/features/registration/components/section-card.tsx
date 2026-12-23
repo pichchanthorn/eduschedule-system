@@ -54,7 +54,7 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
       data-availability={availability}
     >
       {/* The poster is full-width at the top, always 16:9, so every card in a row starts the same way. It is
-          decoration (the title is right below it). It is the course's chosen poster, or the neutral design picked
+          decoration (the title is right below it). It is the course's chosen poster, or the neutral photo picked
           from the course code when none is chosen. */}
       <CoursePoster
         posterUploadId={section.course.posterUploadId}

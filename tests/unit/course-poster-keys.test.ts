@@ -1,12 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   COURSE_POSTER_KEYS,
   COURSE_POSTER_KEY_FORMAT,
-  FALLBACK_DESIGNS,
   FALLBACK_VARIANT_COUNT,
-  fallbackDesign,
   fallbackVariant,
   normalizeCourseCode,
   toPosterKey,
@@ -97,7 +95,7 @@ describe("toPosterKey", () => {
 });
 
 describe("neutral fallback", () => {
-  it("has a fixed number of designs", () => {
+  it("has a fixed number of photos", () => {
     expect(FALLBACK_VARIANT_COUNT).toBe(6);
   });
 
@@ -110,7 +108,7 @@ describe("neutral fallback", () => {
     }
   });
 
-  it("is deterministic: the same code gives the same design every time", () => {
+  it("is deterministic: the same code gives the same photo every time", () => {
     for (let i = 0; i < 50; i++) expect(fallbackVariant("DEMO-CS101")).toBe(fallbackVariant("DEMO-CS101"));
   });
 
@@ -144,126 +142,41 @@ describe("neutral fallback", () => {
     }
   });
 
-  it("reaches every one of the 6 designs", () => {
+  it("reaches every one of the 6 photos", () => {
     const seen = new Set<number>();
     for (let i = 0; i < 300; i++) seen.add(fallbackVariant(`CODE-${i}`));
     expect([...seen].sort()).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
-  it("is spread out: no design takes more than a third of 600 sample codes", () => {
+  it("is spread out: no photo takes more than a third of 600 sample codes", () => {
     const counts = new Array<number>(FALLBACK_VARIANT_COUNT).fill(0);
     for (let i = 0; i < 600; i++) counts[fallbackVariant(`COURSE-${i}`)]!++;
     expect(Math.max(...counts)).toBeLessThan(200);
   });
 });
 
-describe("fallback designs (single source of truth)", () => {
-  it("the count is the length of the design list, so the two cannot drift apart", () => {
-    expect(FALLBACK_VARIANT_COUNT).toBe(FALLBACK_DESIGNS.length);
-    expect(FALLBACK_DESIGNS).toHaveLength(6);
-    expect(FALLBACK_DESIGNS.length).toBeGreaterThanOrEqual(1);
+describe("course photo files", () => {
+  const photosIn = (folder: string) => readdirSync(path.join(ART_DIR, folder)).filter((f) => f.endsWith(".webp"));
+  const files = [...photosIn("."), ...photosIn("neutral").map((f) => `neutral/${f}`)];
+
+  it("there is one subject photo per key, and none without a key", () => {
+    expect(photosIn(".").sort()).toEqual(COURSE_POSTER_KEYS.map((key) => `${key}.webp`).sort());
   });
 
-  it("keeps the six approved looks, in order (a change here changes how every course looks)", () => {
-    expect(FALLBACK_DESIGNS.map((d) => [d.from, d.to])).toEqual([
-      ["#EEF0FD", "#D5D9FB"],
-      ["#FDF7EA", "#FBECCB"],
-      ["#ECF8F1", "#CFEEDD"],
-      ["#FCEFED", "#F8D8D2"],
-      ["#F1F9FE", "#DCF0FC"],
-      ["#F3EFFD", "#E2D8FA"],
-    ]);
-    expect(FALLBACK_DESIGNS.map((d) => [d.ring, d.halo, d.dots])).toEqual([
-      [[26, 12, 30], [118, 70, 40], [112, 52]],
-      [[140, 82, 30], [34, 24, 36], [10, 8]],
-      [[136, 14, 28], [30, 72, 38], [14, 56]],
-      [[18, 76, 30], [128, 22, 34], [114, 56]],
-      [[30, 20, 24], [128, 74, 30], [100, 8]],
-      [[128, 76, 26], [30, 66, 40], [10, 10]],
-    ]);
+  it("there are as many neutral photos as the course code can pick", () => {
+    expect(photosIn("neutral")).toHaveLength(FALLBACK_VARIANT_COUNT);
   });
 
-  it("every design is well formed: hex colours, and shapes inside the 160 x 90 drawing", () => {
-    for (const d of FALLBACK_DESIGNS) {
-      expect(d.from).toMatch(/^#[0-9A-F]{6}$/);
-      expect(d.to).toMatch(/^#[0-9A-F]{6}$/);
-      for (const [x, y, r] of [d.ring, d.halo]) {
-        expect(r).toBeGreaterThan(0);
-        expect(x).toBeGreaterThanOrEqual(0);
-        expect(x).toBeLessThanOrEqual(160);
-        expect(y).toBeGreaterThanOrEqual(0);
-        expect(y).toBeLessThanOrEqual(90);
-      }
-      // The dot grid is 5 columns x 3 rows, 8 units apart, so it must fit.
-      expect(d.dots[0] + 4 * 8).toBeLessThanOrEqual(160);
-      expect(d.dots[1] + 2 * 8).toBeLessThanOrEqual(90);
-    }
-  });
-
-  it("the designs are all different from one another", () => {
-    expect(new Set(FALLBACK_DESIGNS.map((d) => JSON.stringify(d))).size).toBe(FALLBACK_DESIGNS.length);
-  });
-
-  it("fallbackDesign is the design at the course's variant index", () => {
-    for (const code of ["CS101", "DEMO-CS101", "DEMO-CS201", "DEMO-IS220", "DEMO-BA110", "DEMO-EN101"]) {
-      expect(fallbackDesign(code)).toBe(FALLBACK_DESIGNS[fallbackVariant(code)]);
-    }
-    expect(fallbackDesign("DEMO-CS201")).toBe(FALLBACK_DESIGNS[0]);
-    expect(fallbackDesign("DEMO-CS101")).toBe(FALLBACK_DESIGNS[5]);
-  });
-
-  it("fallbackDesign always returns a real design, for any input", () => {
-    const inputs: unknown[] = ["", " ", "CS101", "សាកល", "🙂", "A".repeat(1000), null, undefined, 7, {}, [], Symbol.iterator.toString()];
-    for (let i = 0; i < 200; i++) inputs.push(`CODE-${i}`);
-    for (const input of inputs) {
-      const design = fallbackDesign(input);
-      expect(design).toBeDefined();
-      expect(FALLBACK_DESIGNS).toContain(design);
-      expect(typeof design.from).toBe("string");
-    }
-  });
-
-  it("every index the variant function can return has a design, and nothing returns outside the list", () => {
-    const seen = new Set<number>();
-    for (let i = 0; i < 400; i++) {
-      const variant = fallbackVariant(`SAMPLE-${i}`);
-      seen.add(variant);
-      expect(FALLBACK_DESIGNS[variant]).toBeDefined();
-    }
-    expect(seen.size).toBe(FALLBACK_DESIGNS.length);
-    expect(FALLBACK_DESIGNS[FALLBACK_DESIGNS.length]).toBeUndefined();
-  });
-});
-
-describe("poster artwork files", () => {
-  it.each([...COURSE_POSTER_KEYS])("%s has a WebP and an SVG source", (key) => {
-    expect(existsSync(path.join(ART_DIR, `${key}.webp`))).toBe(true);
-    expect(existsSync(path.join(ART_DIR, "source", `${key}.svg`))).toBe(true);
-  });
-
-  it.each([...COURSE_POSTER_KEYS])("%s WebP is small enough for a card (under 100 KB) and is a real WebP", (key) => {
-    const file = path.join(ART_DIR, `${key}.webp`);
+  it.each(files)("%s is small enough for a card (under 100 KB) and is a real WebP", (name) => {
+    const file = path.join(ART_DIR, name);
     expect(statSync(file).size).toBeLessThan(100 * 1024);
     const head = readFileSync(file).subarray(0, 12);
     expect(head.subarray(0, 4).toString("ascii")).toBe("RIFF");
     expect(head.subarray(8, 12).toString("ascii")).toBe("WEBP");
   });
 
-  it.each([...COURSE_POSTER_KEYS])("%s SVG is 1280x720 and has no text, script or external reference", (key) => {
-    const svg = readFileSync(path.join(ART_DIR, "source", `${key}.svg`), "utf8");
-    expect(svg).toMatch(/viewBox="0 0 1280 720"/);
-    expect(svg).not.toMatch(/<text[\s>]/i);
-    expect(svg).not.toMatch(/<script/i);
-    expect(svg).not.toMatch(/<image[\s>]/i);
-    expect(svg).not.toMatch(/(href|src)\s*=\s*["'](?!#)/i);
-  });
-
-  it("there is no artwork without a key (and no key without artwork)", () => {
-    const keys = new Set<string>(COURSE_POSTER_KEYS);
-    const webp = readdirSync(ART_DIR).filter((f) => f.endsWith(".webp")).map((f) => f.replace(/\.webp$/, ""));
-    const svg = readdirSync(path.join(ART_DIR, "source")).filter((f) => f.endsWith(".svg")).map((f) => f.replace(/\.svg$/, ""));
-    expect(webp.sort()).toEqual([...keys].sort());
-    expect(svg.sort()).toEqual([...keys].sort());
+  it.each(files)("%s has its source and licence written down", (name) => {
+    expect(readFileSync(path.join(ART_DIR, "CREDITS.md"), "utf8")).toContain(`| \`${name}\` |`);
   });
 });
 

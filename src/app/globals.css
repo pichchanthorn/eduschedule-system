@@ -321,59 +321,80 @@ html:has(.student-theme) {
   background: #fff;
 }
 
-.admin-theme main div[data-slot="table-container"].border.bg-card {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.admin-theme main [data-slot="table"] {
-  border-collapse: separate;
-  border-spacing: 0 0.5rem;
-}
+/* A list is one glass panel: quiet column names, thin lines between the rows, and a row that lights up under the pointer. */
 .admin-theme main thead[data-slot="table-header"] {
-  background: transparent;
+  background: rgb(255 255 255 / 0.45);
 }
 .admin-theme main thead th {
   color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
-.admin-theme main thead th.sticky {
-  background: transparent;
+.admin-theme main :is(thead, tbody) tr {
+  border-color: rgb(30 27 75 / 0.07);
 }
-/* Where a wide table scrolls sideways, the pinned header cell fades over the headings that pass under it. */
-@media (max-width: 1023px) {
-  .admin-theme main thead th.sticky {
-    background: linear-gradient(90deg, transparent, #e9edfb 35%);
-  }
+.admin-theme main :is(th, td)[data-slot]:first-child {
+  padding-inline-start: 1.25rem;
 }
-.admin-theme main tbody td {
-  background: rgb(255 255 255 / 0.84);
+.admin-theme main :is(th, td)[data-slot]:last-child {
+  padding-inline-end: 1.25rem;
 }
-.admin-theme main tbody td.sticky {
-  background: #fff;
+.admin-theme main tbody tr:hover {
+  background: rgb(255 255 255 / 0.75);
 }
-.admin-theme main tbody tr:hover td {
-  background: #fff;
+.admin-theme main :is(th, td).sticky {
+  background: #f8f9fd;
 }
-.admin-theme main tbody td:first-child {
-  border-start-start-radius: 1rem;
-  border-end-start-radius: 1rem;
-}
-.admin-theme main tbody td:last-child {
-  border-start-end-radius: 1rem;
-  border-end-end-radius: 1rem;
+/* Inside a card the panel is already there. */
+.admin-theme main [data-slot="card"] [data-slot="table-container"] {
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: none;
+  border-color: rgb(30 27 75 / 0.08);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
+.admin-theme {
+  /* Softer than the site's, and still 3.4:1 against the white fields. */
+  --input: #8f8b88;
+}
 .admin-theme main :is([data-slot="input"], [data-slot="select"], textarea) {
   border-radius: 0.875rem;
   background-color: rgb(255 255 255 / 0.9);
+  box-shadow: inset 0 1px 2px rgb(30 27 75 / 0.05);
+}
+.admin-theme main :is([data-slot="input"], [data-slot="select"], textarea):hover:not(:disabled, [aria-invalid="true"]) {
+  border-color: #57534e;
 }
 
-/* A table that turns into cards on a phone: the card is the row, not each cell. */
+/* The bar with a form's buttons (components/admin/form-layout.tsx). On a phone it stays above the tab bar. */
+.student-theme .form-actions {
+  bottom: 1rem;
+  background: rgb(255 255 255 / 0.95);
+}
+html:has(.form-actions) {
+  scroll-padding-bottom: 7rem;
+}
 @media (max-width: 767px) {
+  .student-theme .form-actions {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+  html:has(.form-actions) {
+    scroll-padding-bottom: 11rem;
+  }
+}
+
+/* A table that turns into cards on a phone: the card is the row, not the table. */
+@media (max-width: 767px) {
+  .admin-theme main div[data-slot="table-container"].border.bg-card:has(> [data-stacked]) {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .admin-theme main [data-slot="table"][data-stacked] tbody tr {
     margin-bottom: 0.75rem;
     border: 1px solid var(--glass-edge);
@@ -382,7 +403,9 @@ html:has(.student-theme) {
     box-shadow: var(--glass-shadow);
   }
   .admin-theme main [data-slot="table"][data-stacked] tbody td {
-    background: transparent;
-    border-radius: 0;
+    padding-inline-end: 0;
+  }
+  .admin-theme main [data-slot="table"][data-stacked] tbody td:not([data-label]) {
+    padding-inline-start: 0;
   }
 }

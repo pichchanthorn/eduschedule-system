@@ -373,7 +373,28 @@
     "empty": "No courses yet. Create the first one.",
     "listLabel": "List of courses",
     "titleColumn": "Title",
-    "backToList": "Back to courses"
+    "backToList": "Back to courses",
+    "searchPlaceholder": "Search by code or title",
+    "filters": {
+      "offered": "With sections",
+      "unused": "No sections yet"
+    },
+    "creditsValue": "{count, plural, one {# credit} other {# credits}}",
+    "sectionsValue": "{count, plural, =0 {No sections yet} one {# section} other {# sections}}",
+    "form": {
+      "basics": "Course details",
+      "basicsHint": "What students read when they browse courses.",
+      "photo": "Course photo",
+      "preview": "What students see",
+      "previewTitle": "Course title",
+      "previewCode": "CODE",
+      "use": "Where it is used",
+      "published": "Published sections",
+      "drafts": "Draft sections",
+      "tipCode": "Keep the code short and unique, for example DB201.",
+      "tipKhmer": "Add the Khmer title so that students who use Khmer can read it.",
+      "tipLive": "Changes show at once on every section of this course."
+    }
   },
   "terms": {
     "title": "Terms",
@@ -500,24 +521,23 @@
     "notPublished": "Not published"
   },
   "coursePoster": {
-    "legend": "Course poster",
-    "hint": "Choose the poster students see on this course's card: Automatic, one of the built-in posters, or your own picture. Automatic uses a neutral design picked from the course code.",
+    "legend": "Course photo",
+    "hint": "Choose the photo students see on this course's card: Automatic, one of the built-in photos, or your own picture. Automatic uses a classroom or library photo picked from the course code.",
     "automatic": "Automatic",
     "preview": "Preview: {name}",
-    "custom": "Custom poster",
-    "builtinHeading": "Built-in posters",
+    "custom": "Custom photo",
     "upload": {
-      "heading": "Upload custom poster",
+      "heading": "Upload your own photo",
       "hint": "JPEG, PNG or WebP, up to {maxMb} MB, at least {minWidth} × {minHeight} pixels. The picture is cropped to 16:9 from the centre.",
       "choose": "Choose image",
       "replace": "Choose a different image",
-      "none": "No custom image selected.",
-      "available": "A custom poster is available. Choose a new image to replace it.",
+      "none": "No photo of your own yet.",
+      "available": "A custom photo is available. Choose a new image to replace it.",
       "uploading": "Uploading…",
-      "ready": "Upload complete. Save the course to use this poster.",
-      "previewAlt": "Preview of the uploaded course poster",
+      "ready": "Upload complete. Save the course to use this photo.",
+      "previewAlt": "Preview of the uploaded course photo",
       "cancelNew": "Cancel new image",
-      "cancelled": "The new image was cancelled. The previous poster is selected again.",
+      "cancelled": "The new image was cancelled. The previous photo is selected again.",
       "errors": {
         "UNSUPPORTED_TYPE": "This file type is not supported. Choose a JPEG, PNG or WebP image.",
         "TOO_LARGE": "This file is larger than {maxMb} MB. Choose a smaller image.",
@@ -526,7 +546,7 @@
         "DIMENSIONS_TOO_LARGE": "This image is too large. Choose an image with smaller dimensions.",
         "BUSY": "The system is busy right now. Please try again in a moment.",
         "UNAUTHENTICATED": "Please sign in again to continue.",
-        "FORBIDDEN": "You do not have permission to upload posters.",
+        "FORBIDDEN": "You do not have permission to upload photos.",
         "NETWORK": "The upload could not reach the server. Check your connection and try again.",
         "UNKNOWN": "The upload did not work. Please try again."
       }
@@ -1696,5 +1716,18 @@
     "sendAgain": "Send a new code",
     "otherAddress": "Use another address",
     "verified": "You are verified as a BBU student with {email}."
+  },
+  "adminList": {
+    "filter": "Filter the list",
+    "all": "All",
+    "clearSearch": "Clear the search",
+    "clear": "Clear search and filter",
+    "noMatch": "Nothing matches your search.",
+    "showing": "Showing {count} of {total}"
+  },
+  "adminForm": {
+    "tips": "Good to know",
+    "unsaved": "Unsaved changes",
+    "unchanged": "No changes yet"
   }
 }

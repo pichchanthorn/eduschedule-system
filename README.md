@@ -38,7 +38,7 @@ production-ready.
 - **Admin course catalog** (administrators only; start at `/admin`, see [First sign-in as the administrator](#first-sign-in-as-the-administrator)).
   Each list has create and edit pages. Nothing can be deleted.
   - **Courses** (`/admin/courses`): code, English title, optional Khmer title, description and credits (a whole number, 1 or more), and an
-    optional poster (one of the built-in designs, or an uploaded picture that is converted before it is stored).
+    optional poster (one of the built-in photos, or an uploaded picture that is converted before it is stored).
   - **Terms** (`/admin/terms`): code, English name, optional Khmer name, start and end dates (date-only), and a registration window.
     Admins enter the registration times in Cambodia time (`Asia/Phnom_Penh`); they are stored in UTC and shown in Cambodia time.
     Terms may overlap, and the registration window is not tied to the term dates.

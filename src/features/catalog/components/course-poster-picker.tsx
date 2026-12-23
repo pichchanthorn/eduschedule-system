@@ -31,7 +31,7 @@ interface CoursePosterPickerProps {
   value: PosterChoice;
   onChange: (next: PosterChoice) => void;
   /**
-   * The uploaded picture offered as the "Custom poster" option: the one the course already has, or the one just
+   * The uploaded picture offered as the "Custom photo" option: the one the course already has, or the one just
    * uploaded. Null when there is none. Kept by the form, so it survives choosing a built-in poster and choosing back.
    */
   uploadId: string | null;
@@ -76,7 +76,7 @@ function PosterTile({
       <input type="radio" name={groupName} value={value} checked={selected} onChange={onSelect} className="peer sr-only" />
       <span
         className={cn(
-          "block overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow group-hover:shadow-md",
+          "block overflow-hidden rounded-xl border bg-white shadow-sm transition-shadow group-hover:shadow-md",
           "peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:opacity-60",
           selected ? "border-primary ring-2 ring-primary" : "border-border",
         )}
@@ -99,10 +99,10 @@ function PosterTile({
 
 /**
  * A visual picker for a course's poster, with three ways to choose:
- *  1. Automatic: the neutral design picked from the course code;
+ *  1. Automatic: the neutral photo picked from the course code;
  *  2. one of the 12 built-in posters;
- *  3. the administrator's own picture: "Upload custom poster" sends the file to the server, which checks and converts
- *     it, and then offers it as a "Custom poster" option.
+ *  3. the administrator's own picture: "Upload your own photo" sends the file to the server, which checks and converts
+ *     it, and then offers it as a "Custom photo" option.
  * A larger preview shows the current choice, using the same picture students will see.
  *
  * It is a plain controlled component: the course form owns the choice and the uploaded picture's id. Uploading a
@@ -198,30 +198,78 @@ export function CoursePosterPicker({
           : t("upload.none");
 
   return (
-    <fieldset disabled={disabled} className="min-w-0 space-y-4" aria-describedby={error ? `${errorId} ${hintId}` : hintId}>
-      <legend className="text-sm font-medium">{t("legend")}</legend>
+    <fieldset disabled={disabled} className="min-w-0 space-y-5" aria-describedby={error ? `${errorId} ${hintId}` : hintId}>
+      <legend className="sr-only">{t("legend")}</legend>
       <p id={hintId} className="text-sm text-muted-foreground">
         {t("hint")}
       </p>
 
-      <div className="max-w-md">
-        {/* Drawn up to 28rem (448px) wide, or the width of the form on a narrow screen, so it gets its own size hint
-            instead of the card's. An uploaded picture is the large one: the same file the detail page shows. */}
-        <CoursePoster
-          posterUploadId={value.kind === "upload" ? value.uploadId : null}
-          uploadSize="large"
-          alt={t("upload.previewAlt")}
-          posterKey={value.kind === "builtin" ? value.key : null}
-          courseCode={courseCode}
-          sizes={PREVIEW_SIZES}
-          className="rounded-2xl border border-border shadow-sm"
-        />
-        <p aria-live="polite" className="mt-2 text-sm text-muted-foreground" data-testid="poster-preview-caption">
-          {t("preview", { name: previewName })}
-        </p>
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <div className="min-w-0">
+          {/* Drawn up to 28rem (448px) wide, or the width of the form on a narrow screen, so it gets its own size hint
+              instead of the card's. An uploaded picture is the large one: the same file the detail page shows. */}
+          <CoursePoster
+            posterUploadId={value.kind === "upload" ? value.uploadId : null}
+            uploadSize="large"
+            alt={t("upload.previewAlt")}
+            posterKey={value.kind === "builtin" ? value.key : null}
+            courseCode={courseCode}
+            sizes={PREVIEW_SIZES}
+            className="rounded-2xl border border-border shadow-sm"
+          />
+          <p aria-live="polite" className="mt-2 text-sm text-muted-foreground" data-testid="poster-preview-caption">
+            {t("preview", { name: previewName })}
+          </p>
+        </div>
+
+        <div className="min-w-0 space-y-3 rounded-2xl border border-dashed border-border-strong bg-white/50 p-5">
+          <p className="text-sm font-medium">{t("upload.heading")}</p>
+          <p id={uploadHintId} className="text-sm text-muted-foreground">
+            {t("upload.hint", LIMIT_TEXT)}
+          </p>
+          {/* The real file input stays out of sight; the button below opens it, so the control is an ordinary button
+              for keyboard and screen-reader users. The type and size are only checked quickly here: the server decides. */}
+          <input
+            ref={fileInput}
+            type="file"
+            accept={POSTER_ACCEPT_ATTRIBUTE}
+            onChange={onFileChosen}
+            className="hidden"
+            data-testid="poster-file-input"
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={uploading}
+              aria-describedby={`${uploadHintId} ${statusId}`}
+              onClick={() => fileInput.current?.click()}
+            >
+              {uploading ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Upload aria-hidden="true" />}
+              {uploadId ? t("upload.replace") : t("upload.choose")}
+            </Button>
+            {/* Only for a picture uploaded in this form and not saved yet. A poster the course already has is never
+                cancelled from here: to clear it, choose Automatic (or a built-in poster) and save. */}
+            {canCancel ? (
+              <Button type="button" variant="outline" disabled={uploading} onClick={cancelNewImage} data-testid="poster-cancel-new">
+                <X aria-hidden="true" />
+                {t("upload.cancelNew")}
+              </Button>
+            ) : null}
+          </div>
+          <p id={statusId} role="status" className="text-sm text-muted-foreground" data-testid="poster-upload-status">
+            {status}
+          </p>
+          {failure ? (
+            <p role="alert" className="flex items-start gap-1.5 text-sm text-destructive" data-testid="poster-upload-error">
+              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>{t(`upload.errors.${failure}`, LIMIT_TEXT)}</span>
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <PosterTile groupName={groupName} value="" label={t("automatic")} selected={isBuiltin(null)} onSelect={() => onChange(AUTOMATIC)}>
           <CoursePoster posterKey={null} courseCode={courseCode} variant="thumb" />
         </PosterTile>
@@ -236,70 +284,18 @@ export function CoursePosterPicker({
             <CoursePoster posterUploadId={uploadId} alt={t("upload.previewAlt")} courseCode={courseCode} variant="thumb" />
           </PosterTile>
         ) : null}
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t("builtinHeading")}</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {COURSE_POSTER_KEYS.map((key) => (
-            <PosterTile
-              key={key}
-              groupName={groupName}
-              value={key}
-              label={labelOf(key)}
-              selected={isBuiltin(key)}
-              onSelect={() => onChange({ kind: "builtin", key })}
-            >
-              <CoursePoster posterKey={key} courseCode={courseCode} variant="thumb" />
-            </PosterTile>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-md space-y-2 rounded-xl border border-border bg-secondary/40 p-4">
-        <p className="text-sm font-medium">{t("upload.heading")}</p>
-        <p id={uploadHintId} className="text-sm text-muted-foreground">
-          {t("upload.hint", LIMIT_TEXT)}
-        </p>
-        {/* The real file input stays out of sight; the button below opens it, so the control is an ordinary button
-            for keyboard and screen-reader users. The type and size are only checked quickly here: the server decides. */}
-        <input
-          ref={fileInput}
-          type="file"
-          accept={POSTER_ACCEPT_ATTRIBUTE}
-          onChange={onFileChosen}
-          className="hidden"
-          data-testid="poster-file-input"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={uploading}
-            aria-describedby={`${uploadHintId} ${statusId}`}
-            onClick={() => fileInput.current?.click()}
+        {COURSE_POSTER_KEYS.map((key) => (
+          <PosterTile
+            key={key}
+            groupName={groupName}
+            value={key}
+            label={labelOf(key)}
+            selected={isBuiltin(key)}
+            onSelect={() => onChange({ kind: "builtin", key })}
           >
-            {uploading ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Upload aria-hidden="true" />}
-            {uploadId ? t("upload.replace") : t("upload.choose")}
-          </Button>
-          {/* Only for a picture uploaded in this form and not saved yet. A poster the course already has is never
-              cancelled from here: to clear it, choose Automatic (or a built-in poster) and save. */}
-          {canCancel ? (
-            <Button type="button" variant="outline" disabled={uploading} onClick={cancelNewImage} data-testid="poster-cancel-new">
-              <X aria-hidden="true" />
-              {t("upload.cancelNew")}
-            </Button>
-          ) : null}
-        </div>
-        <p id={statusId} role="status" className="text-sm text-muted-foreground" data-testid="poster-upload-status">
-          {status}
-        </p>
-        {failure ? (
-          <p role="alert" className="flex items-start gap-1.5 text-sm text-destructive" data-testid="poster-upload-error">
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <span>{t(`upload.errors.${failure}`, LIMIT_TEXT)}</span>
-          </p>
-        ) : null}
+            <CoursePoster posterKey={key} courseCode={courseCode} variant="thumb" />
+          </PosterTile>
+        ))}
       </div>
 
       {error ? (

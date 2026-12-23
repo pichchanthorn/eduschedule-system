@@ -8,7 +8,7 @@ import { isUuid } from "./poster-upload/http";
  */
 export type PosterChoice = { kind: "builtin"; key: CoursePosterKey | null } | { kind: "upload"; uploadId: string };
 
-/** Automatic: no built-in key and no upload, so the neutral design picked from the course code is shown. */
+/** Automatic: no built-in key and no upload, so the neutral photo picked from the course code is shown. */
 export const AUTOMATIC: PosterChoice = { kind: "builtin", key: null };
 
 /** The parts of the poster state that "Cancel new image" has to put back. */

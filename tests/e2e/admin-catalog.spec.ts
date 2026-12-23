@@ -49,6 +49,10 @@ async function signIn(page: Page, email: string, password: string) {
 const rowWithLink = (page: Page, linkName: string) =>
   page.getByRole("row").filter({ has: page.getByRole("link", { name: linkName }) });
 
+/** The course card that holds a given link: courses are cards, not table rows. */
+const cardWithLink = (page: Page, linkName: string) =>
+  page.getByTestId("course-card").filter({ has: page.getByRole("link", { name: linkName }) });
+
 async function createCourse(page: Page, c: { code: string; titleEn: string; titleKm?: string; credits: string }) {
   await page.goto("/en/admin/courses/new");
   await page.getByLabel("Code", { exact: true }).fill(c.code);
@@ -165,7 +169,7 @@ test("Courses: the list starts empty, the form validates, and a course can be cr
   await expect(page.getByText("Enter a whole number of at least 1.")).toBeVisible();
 
   await createCourse(page, COURSE_A);
-  const row = rowWithLink(page, `Edit ${COURSE_A.code}`);
+  const row = cardWithLink(page, `Edit ${COURSE_A.code}`);
   await expect(row).toContainText(COURSE_A.titleEn);
   await expect(row).toContainText("3");
   await expect(page.getByTestId("courses-empty")).toHaveCount(0);
@@ -192,10 +196,20 @@ test("Courses: a duplicate code is refused, and a course can be edited", async (
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/en\/admin\/courses$/);
 
-  const row = rowWithLink(page, `Edit ${COURSE_A.code}`);
+  const row = cardWithLink(page, `Edit ${COURSE_A.code}`);
   await expect(row).toContainText(COURSE_A_RENAMED);
   await expect(row).toContainText("4");
   await shot(page, "23-courses-list");
+
+  // The search looks at the code and both titles, and says so when nothing matches.
+  const search = page.getByRole("searchbox", { name: "Search by code or title" });
+  await search.fill("ប្រព័ន្ធ");
+  await expect(page.getByTestId("course-card")).toHaveCount(1);
+  await expect(row).toBeVisible();
+  await search.fill("no such course");
+  await expect(page.getByTestId("list-no-match")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search and filter" }).click();
+  await expect(page.getByTestId("course-card")).toHaveCount(2);
 });
 
 test("Courses: a poster can be chosen, is kept by a save that does not touch it, and Automatic clears it", async () => {
