@@ -49,7 +49,7 @@ export function ReportTable<T>({
   }
   return (
     <div data-testid={testId}>
-      <Table stackOnMobile className={cn(CARD_GRID, columns.filter((column) => column.numeric).length > 3 && THREE_IN_A_ROW)}>
+      <Table stackOnMobile labelsAbove className={cn(CARD_GRID, columns.filter((column) => column.numeric).length > 3 && THREE_IN_A_ROW)}>
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader>
           <TableRow>

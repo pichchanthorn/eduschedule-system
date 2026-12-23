@@ -186,6 +186,7 @@
     },
     "keptByAdministrators": "An administrator keeps your name and email address up to date.",
     "instructorDescription": "Your photo and password. Your name and email address are kept by an administrator.",
+    "adminDescription": "Your photo, password and account details.",
     "verifiedBySchoolEmail": "Verified by school email on {date}",
     "discountNoteSchoolEmail": "Eligibility depends on verification: by an administrator, or by a code sent to your BBU school email.",
     "nextClass": {
@@ -365,8 +366,7 @@
     "empty": "No courses yet. Create the first one.",
     "listLabel": "List of courses",
     "titleColumn": "Title",
-    "backToList": "Back to courses",
-    "backToAdmin": "Back to administration"
+    "backToList": "Back to courses"
   },
   "terms": {
     "title": "Terms",
@@ -381,8 +381,7 @@
     "nameColumn": "Name",
     "datesColumn": "Term dates",
     "registrationColumn": "Registration window",
-    "backToList": "Back to terms",
-    "backToAdmin": "Back to administration"
+    "backToList": "Back to terms"
   },
   "classrooms": {
     "title": "Classrooms",
@@ -405,8 +404,7 @@
     "inactive": "Inactive",
     "activeLabel": "Can be chosen for classes",
     "activeHint": "Turn this off when the room is no longer used. Classes that already use it keep it.",
-    "backToList": "Back to classrooms",
-    "backToAdmin": "Back to administration"
+    "backToList": "Back to classrooms"
   },
   "instructors": {
     "title": "Instructors",
@@ -428,7 +426,6 @@
     "activeLabel": "Can be chosen for sections",
     "activeHint": "Turn this off when the instructor no longer teaches. Sections that already have this instructor keep them.",
     "backToList": "Back to instructors",
-    "backToAdmin": "Back to administration",
     "account": {
       "title": "Account",
       "description": "With an account, the instructor signs in to see their own timetable and class lists.",
@@ -476,7 +473,6 @@
     "emptyFiltered": "There are no sections in this term yet.",
     "listLabel": "List of sections",
     "backToList": "Back to sections",
-    "backToAdmin": "Back to administration",
     "filterLabel": "Show sections for",
     "filterAll": "All terms",
     "filterApply": "Apply",

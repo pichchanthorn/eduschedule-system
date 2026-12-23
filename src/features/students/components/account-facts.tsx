@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { CurrentUser } from "@/server/session";
 
 /**
- * The account facts, as one description list. Shared by the student's profile and the administrator's page. `schoolEmail` is given only
+ * The account facts, as one description list. Shown on the student's own profile. `schoolEmail` is given only
  * to a learner who can verify a school email.
  */
 export async function AccountFacts({ user, schoolEmail = null }: { user: CurrentUser; schoolEmail?: { verifiedAt: Date | null } | null }) {
@@ -18,7 +18,7 @@ export async function AccountFacts({ user, schoolEmail = null }: { user: Current
   const day = (date: Date) => format.dateTime(date, { dateStyle: "long", timeZone: "Asia/Phnom_Penh" });
 
   // The layout follows the width of the card holding the list (a container query), not the width of the
-  // screen: a wide card (the administrator's page or the profile) shows label and value
+  // screen: a wide card shows label and value
   // side by side, and a narrow one (a side card) stacks each label above its value.
   return (
     <div className="@container">

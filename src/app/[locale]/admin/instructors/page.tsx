@@ -89,10 +89,6 @@ export default async function InstructorsPage({ params }: { params: Promise<{ lo
           </TableBody>
         </Table>
       )}
-
-      <Button asChild variant="outline">
-        <Link href="/admin">{t("backToAdmin")}</Link>
-      </Button>
     </div>
   );
 }

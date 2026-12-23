@@ -2,6 +2,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import type { ActivityRowDto } from "../activity-log";
 import type { DetailItem } from "../activity-query";
 import { EmailStatusBadge } from "./badges";
@@ -103,14 +104,14 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
                 </span>
               ) : null}
             </TableCell>
-            <TableCell label={t("columns.reason")} className={COLUMN.reason}>
+            <TableCell label={t("columns.reason")} className={cn(COLUMN.reason, !row.reason && "max-md:hidden!")}>
               {reasonText(row.reason)}
             </TableCell>
             <TableCell label={t("columns.admin")} className={`[overflow-wrap:anywhere] ${COLUMN.admin}`}>
               {row.actor.name}
             </TableCell>
             <TableCell label={t("columns.details")} className="text-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="activity-details">
-              {row.items.length > 0 ? <ul className="space-y-0.5">{row.items.map(renderItem)}</ul> : "-"}
+              {row.items.length > 0 ? <ul className="gap-x-3 max-md:flex max-md:flex-wrap md:space-y-0.5">{row.items.map(renderItem)}</ul> : "-"}
             </TableCell>
           </TableRow>
         ))}

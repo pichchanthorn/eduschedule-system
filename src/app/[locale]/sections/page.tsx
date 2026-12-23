@@ -80,7 +80,7 @@ export default async function BrowseSectionsPage({
             className="student-card student-rise flex flex-wrap items-end gap-3 rounded-2xl border border-border/60 bg-card p-4"
             data-testid="browse-filter"
           >
-            <div className="min-w-0 flex-1 basis-60 space-y-2 sm:max-w-md">
+            <div className="min-w-0 flex-1 basis-40 space-y-1.5 sm:max-w-md">
               <label htmlFor="browse-term" className="text-sm font-medium">
                 {t("filterLabel")}
               </label>
@@ -93,7 +93,7 @@ export default async function BrowseSectionsPage({
                 ))}
               </Select>
             </div>
-            <Button type="submit" variant="outline">
+            <Button type="submit">
               {t("filterApply")}
             </Button>
           </form>

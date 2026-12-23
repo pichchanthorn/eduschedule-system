@@ -62,7 +62,7 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
                 <TableCell className="font-medium">{course.code}</TableCell>
                 <TableCell>{localizedTitle(course.titleEn, course.titleKm, locale)}</TableCell>
                 <TableCell>{course.credits}</TableCell>
-                <TableCell className="sticky end-0 bg-card text-end shadow-[-8px_0_8px_-8px_rgb(15_23_42/0.18)]">
+                <TableCell className="sticky end-0 bg-card text-end">
                   <Button asChild variant="outline">
                     <Link href={`/admin/courses/${course.id}`}>
                       {tcat("actions.edit")}
@@ -75,10 +75,6 @@ export default async function CoursesPage({ params }: { params: Promise<{ locale
           </TableBody>
         </Table>
       )}
-
-      <Button asChild variant="outline">
-        <Link href="/admin">{t("backToAdmin")}</Link>
-      </Button>
     </div>
   );
 }

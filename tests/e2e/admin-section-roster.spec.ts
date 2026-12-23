@@ -331,8 +331,12 @@ for (const [name, size] of [["phone", { width: 390, height: 844 }], ["tablet", {
       await page.goto(rosterUrl(ids.s1, locale));
       const tiles = await page.getByTestId("roster-stats").locator("> div").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
       expect(tiles).toHaveLength(3);
-      if (name === "phone") expect(new Set(tiles.map((t) => Math.round(t.left))).size).toBe(1); // stacked
-      else expect(new Set(tiles.map((t) => Math.round(t.top))).size).toBe(1); // side by side
+      if (name === "phone") {
+        // The capacity on a row of its own, then the two figures it is made of, side by side.
+        expect(tiles[0]!.bottom).toBeLessThanOrEqual(tiles[1]!.top);
+        expect(Math.round(tiles[1]!.top)).toBe(Math.round(tiles[2]!.top));
+        expect(tiles[1]!.right).toBeLessThanOrEqual(tiles[2]!.left);
+      } else expect(new Set(tiles.map((t) => Math.round(t.top))).size).toBe(1); // side by side
 
       const firstCell = page.getByTestId("roster-students").getByRole("cell").first();
       if (name === "phone") {

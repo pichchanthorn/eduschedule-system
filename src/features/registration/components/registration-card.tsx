@@ -82,7 +82,7 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
         </Badge>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+      <dl className="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
         <div className="min-w-0">
           <dt className="text-muted-foreground">{t("fields.registeredOn")}</dt>
           <dd className="font-medium">{moment(registration.registeredAt)}</dd>

@@ -43,7 +43,7 @@ export async function AdminShell({ userName, children }: { userName: string; chi
             <ProfileMenu name={userName} email={me?.email} profileHref="/account" avatar={<UserAvatar userId={me?.id ?? ""} name={userName} photoFile={me?.photoFile} />} />
           </header>
 
-          <main id="main" className="min-w-0 flex-1 px-4 pt-5 pb-32 sm:px-6 md:pt-7 md:pb-12 lg:px-8">
+          <main id="main" className="min-w-0 flex-1 px-4 pt-5 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-6 md:pt-7 md:pb-12 lg:px-8">
             <div className="mx-auto w-full max-w-6xl space-y-6">
               <Breadcrumbs area="admin" placement="page" />
               {children}

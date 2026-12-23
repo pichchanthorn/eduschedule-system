@@ -37,7 +37,7 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
       data-testid={testId}
     >
       {brand ? <div className="hidden min-w-0 lg:mb-8 lg:flex">{brand}</div> : null}
-      <ul className="grid auto-cols-fr grid-flow-col gap-1 py-1 md:flex md:flex-col md:gap-2 md:py-0">
+      <ul className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-0.5 py-1 md:flex md:flex-col md:gap-2 md:py-0">
         {items.map(({ key, label: text, href, icon: Icon }) => {
           const isCurrent = key === current;
           return (
@@ -47,7 +47,7 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
                 title={text}
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm lg:justify-start lg:px-4 lg:text-start",
+                  "flex h-full min-h-12 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] max-[359px]:px-0.5 max-[359px]:text-[0.65rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:h-auto md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm md:leading-normal lg:justify-start lg:px-4 lg:text-start",
                   isCurrent
                     ? "bg-primary font-semibold text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-white/80 hover:text-foreground",

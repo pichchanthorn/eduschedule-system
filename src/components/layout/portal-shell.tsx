@@ -66,7 +66,7 @@ export async function PortalShell({ area, nav, homeHref, profileHref = "/account
             ) : null}
           </header>
 
-          <main id="main" className="min-w-0 flex-1 px-4 pb-32 pt-5 sm:px-6 md:pt-7 md:pb-12 lg:px-8">
+          <main id="main" className="min-w-0 flex-1 px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 md:pt-7 md:pb-12 lg:px-8">
             <div className="mx-auto w-full max-w-6xl space-y-6">
               <Breadcrumbs area={area} placement="page" />
               {children}

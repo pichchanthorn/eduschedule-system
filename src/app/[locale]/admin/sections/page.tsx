@@ -95,8 +95,8 @@ export default async function SectionsPage({
       />
 
       {/* A plain GET form: it works without JavaScript and keeps the filter in the URL. */}
-      <form method="get" className="flex flex-wrap items-end gap-3" data-testid="section-filter">
-        <div className="min-w-60 flex-1 space-y-2 sm:max-w-md">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4" data-testid="section-filter">
+        <div className="min-w-0 flex-1 basis-40 space-y-1.5 sm:max-w-md">
           <label htmlFor="filter-term" className="text-sm font-medium">
             {t("filterLabel")}
           </label>
@@ -109,7 +109,7 @@ export default async function SectionsPage({
             ))}
           </Select>
         </div>
-        <Button type="submit" variant="outline">
+        <Button type="submit">
           {t("filterApply")}
         </Button>
       </form>
@@ -149,14 +149,14 @@ export default async function SectionsPage({
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{section.term.code}</TableCell>
                     <TableCell className="font-medium">{section.sectionCode}</TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="min-w-48 text-sm">
                       <ScheduleSummary meetings={section.meetings} instructorName={section.instructorName} />
                     </TableCell>
                     <TableCell>{section.capacity}</TableCell>
                     <TableCell>
                       <Badge variant={SECTION_STATUS_VARIANT[section.status]}>{tcat(`status.${section.status}`)}</Badge>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap">{publishedCell(section.publishedAt)}</TableCell>
+                    <TableCell className="min-w-28">{publishedCell(section.publishedAt)}</TableCell>
                     <TableCell className="text-end">
                       <div className="flex justify-end gap-2">
                         <Button asChild variant="outline">
@@ -188,7 +188,7 @@ export default async function SectionsPage({
                   </p>
                   <Badge variant={SECTION_STATUS_VARIANT[section.status]}>{tcat(`status.${section.status}`)}</Badge>
                 </div>
-                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-3 text-sm">
                   <div>
                     <dt className="text-muted-foreground">{tcat("fields.term")}</dt>
                     <dd className="font-medium whitespace-nowrap" data-testid="section-term-code">
@@ -203,13 +203,13 @@ export default async function SectionsPage({
                     <dt className="text-muted-foreground">{tcat("fields.capacity")}</dt>
                     <dd className="font-medium">{section.capacity}</dd>
                   </div>
-                  <div className="col-span-2">
+                  <div className="col-span-full">
                     <dt className="text-muted-foreground">{tsch("column")}</dt>
                     <dd className="font-medium">
                       <ScheduleSummary meetings={section.meetings} instructorName={section.instructorName} />
                     </dd>
                   </div>
-                  <div>
+                  <div className="col-span-full">
                     <dt className="text-muted-foreground">{tcat("fields.publishedAt")}</dt>
                     <dd className="font-medium">{publishedCell(section.publishedAt)}</dd>
                   </div>
@@ -229,10 +229,6 @@ export default async function SectionsPage({
           </ul>
         </>
       )}
-
-      <Button asChild variant="outline">
-        <Link href="/admin">{t("backToAdmin")}</Link>
-      </Button>
     </div>
   );
 }

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Lock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import { listClassrooms } from "@/features/catalog/classrooms";
 import { listCourses } from "@/features/catalog/courses";
@@ -64,23 +65,22 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
+      <AdminPageHeader
+        title={readOnly ? t("viewTitle") : t("editTitle")}
+        description={readOnly ? t("viewDescription") : t("editDescription")}
+        action={
+          <Button asChild variant="outline">
+            <Link href={`/admin/sections/${section.id}/roster`} data-testid="section-view-roster">
+              {troster("viewRoster")}
+            </Link>
+          </Button>
+        }
+      >
+        <Badge data-testid="section-status" variant={SECTION_STATUS_VARIANT[section.status]}>
+          {tcat(`status.${section.status}`)}
+        </Badge>
+      </AdminPageHeader>
       <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-            <h1>{readOnly ? t("viewTitle") : t("editTitle")}</h1>
-            <Badge data-testid="section-status" variant={SECTION_STATUS_VARIANT[section.status]}>
-              {tcat(`status.${section.status}`)}
-            </Badge>
-          </CardTitle>
-          <CardDescription>{readOnly ? t("viewDescription") : t("editDescription")}</CardDescription>
-          <div>
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/admin/sections/${section.id}/roster`} data-testid="section-view-roster">
-                {troster("viewRoster")}
-              </Link>
-            </Button>
-          </div>
-        </CardHeader>
         <CardContent className="space-y-6">
           {readOnly ? (
             // Cancelled is final: a read-only summary, no form and no buttons.

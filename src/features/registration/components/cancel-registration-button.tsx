@@ -139,7 +139,7 @@ export function CancelRegistrationButton({ registrationId, label, canCancel }: C
       ) : null}
 
       {showOpen ? (
-        <Button ref={openRef} type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setConfirming(true)} data-testid="cancel-open">
+        <Button ref={openRef} type="button" variant="outline" className="w-full" onClick={() => setConfirming(true)} data-testid="cancel-open">
           {t("cancel.button")}
         </Button>
       ) : null}

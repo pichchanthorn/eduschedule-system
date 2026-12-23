@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -8,6 +8,12 @@ import "../globals.css";
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
+
+/**
+ * EduSchedule has one look, a light one. "only light" says so to the browser: without it, Safari on a phone in dark mode repaints the
+ * pages itself, with dark cards and dim text (globals.css says the same for the parts the browser draws).
+ */
+export const viewport: Viewport = { colorScheme: "only light", themeColor: "#eef0f7" };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;

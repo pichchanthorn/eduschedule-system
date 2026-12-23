@@ -27,6 +27,8 @@ test.describe.configure({ mode: "serial" });
 test("login page offers two clear paths and switches language", async ({ page }) => {
   await page.goto("/en/login");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome to EduSchedule" })).toBeVisible();
+  // One light look: a phone browser in dark mode is told not to repaint the pages.
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "only light");
   const tabs = page.getByRole("tablist", { name: "Account access options" });
   await expect(tabs.getByRole("tab", { name: "Sign in" })).toHaveAttribute("aria-selected", "true");
   await expect(tabs.getByRole("tab", { name: "New external learner" })).toBeVisible();
@@ -116,6 +118,9 @@ test("an admin provisions a BBU student and sees the temporary password once", a
   await page.goto("/en/account");
   await expect(page).toHaveURL(/\/en\/account$/);
   await expect(page.getByTestId("account-kind")).toHaveText("Administrator");
+  // BBU verification and the student discount are about students, so an administrator's page does not mention them.
+  await expect(page.getByTestId("bbu-status")).toHaveCount(0);
+  await expect(page.getByTestId("discount-eligibility")).toHaveCount(0);
 
   // A BBU student needs a department, so one is created first (the e2e database starts without any).
   await page.goto("/en/admin/departments");
