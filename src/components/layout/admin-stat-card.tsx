@@ -12,19 +12,21 @@ interface AdminStatCardProps {
   testId: string;
   /** Position in the row: picks the icon tile's colour (decoration only). */
   index?: number;
+  /** Two fit side by side on a phone: a smaller icon in the corner, and less space. From 640px it is the ordinary card. */
+  compact?: boolean;
 }
 
 /**
  * One figure on the admin dashboard. Render it inside a <dl>: the label is the term and the figure is its description,
  * so a screen reader announces "Courses, 12". Compact, with a light border and one icon size.
  */
-export function AdminStatCard({ icon: Icon, label, value, detail, testId, index = 0 }: AdminStatCardProps) {
+export function AdminStatCard({ icon: Icon, label, value, detail, testId, index = 0, compact = false }: AdminStatCardProps) {
   return (
-    <div className="relative min-w-0 rounded-2xl border border-border bg-card p-4 ps-16 shadow-[var(--shadow-admin)]" data-testid={testId}>
+    <div className={cn("relative min-w-0 rounded-2xl border border-border bg-card shadow-[var(--shadow-admin)]", compact ? "p-3 sm:p-4 sm:ps-16" : "p-4 ps-16")} data-testid={testId}>
       {/* The icon sits inside the term: a <dl> group may hold only <dt> and <dd>. */}
-      <dt className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-        <span aria-hidden="true" className={cn("absolute start-4 top-4 grid size-9 place-items-center rounded-xl text-foreground", toneAt(index))}>
-          <Icon className="size-5" />
+      <dt className={cn("text-sm text-muted-foreground [overflow-wrap:anywhere]", compact && "max-sm:min-h-7 max-sm:pe-8 max-sm:text-xs")}>
+        <span aria-hidden="true" className={cn("absolute grid place-items-center text-foreground", compact ? "end-2.5 top-2.5 size-7 rounded-lg sm:start-4 sm:end-auto sm:top-4 sm:size-9 sm:rounded-xl" : "start-4 top-4 size-9 rounded-xl", toneAt(index))}>
+          <Icon className={compact ? "size-4 sm:size-5" : "size-5"} />
         </span>
         {label}
       </dt>

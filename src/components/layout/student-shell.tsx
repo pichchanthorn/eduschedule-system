@@ -30,6 +30,7 @@ async function unreadCount(): Promise<number> {
 export async function StudentShell({ current, userName, children }: StudentShellProps) {
   return (
     <PortalShell
+      area="student"
       nav={<StudentNav current={current === "notifications" ? undefined : current} brand={<BrandLockup variant="sidebar" />} />}
       homeHref="/account"
       profileHref="/profile"

@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+/** `full` is the row in the profile menu: the whole width, and the words at every size. */
+export function SignOutButton({ full = false }: { full?: boolean }) {
   const t = useTranslations("common");
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -20,10 +21,10 @@ export function SignOutButton() {
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={pending}>
+    <Button type="button" variant="outline" size={full ? "default" : "sm"} className={full ? "w-full" : undefined} onClick={onClick} disabled={pending}>
       <LogOut aria-hidden="true" />
       {/* Icon only on phones, so the header fits a narrow screen; the label is still the button's accessible name. */}
-      <span className="sr-only sm:not-sr-only">{t("signOut")}</span>
+      <span className={full ? undefined : "sr-only sm:not-sr-only"}>{t("signOut")}</span>
     </Button>
   );
 }

@@ -15,9 +15,14 @@ export interface ReportColumn<T> {
   strong?: boolean;
 }
 
+// Under 768px: two values in a row, or three when they are mostly numbers and the phone is not a very narrow one. The name's own label is
+// hidden, because the name says what it is.
+const CARD_GRID = "max-md:[&_tr]:grid max-md:[&_tr]:grid-cols-2 max-md:[&_tr]:items-start max-md:[&_tr]:gap-x-3";
+const THREE_IN_A_ROW = "min-[360px]:max-md:[&_tr]:grid-cols-3";
+
 /**
  * One report as a table. Wide screens: a real table with a screen-reader caption. Phones: each row becomes a small card (the
- * ordinary Table's stack-on-mobile), so nothing is cut off and the page never scrolls sideways.
+ * ordinary Table's stack-on-mobile) with the row's name on top and the other values side by side under it, so nothing is cut off and the page never scrolls sideways.
  */
 export function ReportTable<T>({
   caption,
@@ -44,7 +49,7 @@ export function ReportTable<T>({
   }
   return (
     <div data-testid={testId}>
-      <Table stackOnMobile>
+      <Table stackOnMobile className={cn(CARD_GRID, columns.filter((column) => column.numeric).length > 3 && THREE_IN_A_ROW)}>
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader>
           <TableRow>
@@ -59,7 +64,7 @@ export function ReportTable<T>({
           {rows.map((row) => (
             <TableRow key={rowKey(row)}>
               {columns.map((column) => (
-                <TableCell key={column.key} data-label={column.label} className={cn(column.numeric && "md:text-end tabular-nums", column.strong && "font-medium md:min-w-40 [overflow-wrap:break-word]")}>
+                <TableCell key={column.key} data-label={column.label} className={cn(column.numeric && "md:text-end tabular-nums", column.strong && "max-md:col-span-full max-md:before:hidden! font-medium md:min-w-40 [overflow-wrap:break-word]")}>
                   {column.cell(row)}
                 </TableCell>
               ))}

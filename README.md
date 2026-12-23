@@ -284,8 +284,8 @@ administrator terminal).
 | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`, `SUPPORT_CONTACT` | The suspension and password-reset emails. **Production must set `EMAIL_PROVIDER` explicitly** (`resend`, or `none` on purpose); `resend` also needs `EMAIL_FROM`, `RESEND_API_KEY` and `SUPPORT_CONTACT`, or the server will not start. With `none` nothing is sent and each email is recorded as failed, never as sent, with a warning in the log and on the admin screen. See [docs/email.md](docs/email.md). |
 | `JOBS_SECRET` | At least 32 characters. Turns on `POST /api/jobs/run` for a scheduler (retry emails, publish and expire announcements, remove notifications older than 90 days). **Unset by default: the endpoint is off.** |
 
-Khmer is the default language for **all** visitors, regardless of browser language. English is always one click away
-(language switcher, or `/en/...` URLs). Configured in `src/i18n/routing.ts`.
+Khmer is the default language for **all** visitors, regardless of browser language. English is always available
+(the language buttons on the sign-in page, the profile menu in the top bar once signed in, or `/en/...` URLs). Configured in `src/i18n/routing.ts`.
 
 ## Rate limiting
 

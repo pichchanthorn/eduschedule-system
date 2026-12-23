@@ -655,7 +655,7 @@ test("phone screens: every admin page fits without sideways scrolling, in Khmer 
   await phone.close();
 });
 
-test("phone screens: the signed-in header fits, down to 320px, and sign-out is still a named, visible button", async ({ browser }) => {
+test("phone screens: the signed-in header fits, down to 320px, and sign-out is a named, visible button in the profile menu", async ({ browser }) => {
   const state = await context.storageState();
   for (const width of [375, 320]) {
     const phone = await browser.newContext({ storageState: state, viewport: { width, height: 800 }, locale: "en-US" });
@@ -666,11 +666,12 @@ test("phone screens: the signed-in header fits, down to 320px, and sign-out is s
         const overflow = await pageOverflow(p);
         expect(overflow, `${width}px ${locale}${path}: the page is ${overflow}px wider than the screen`).toBeLessThanOrEqual(0);
       }
-      // The button is still there, visible, with its full name, even though only its icon is drawn on a phone.
       await p.goto(`/${locale}/account`);
+      await p.getByTestId("topbar-avatar").click();
       const button = p.getByRole("button", { name: signOut });
       await expect(button).toBeVisible();
       const box = await button.boundingBox();
+      expect(box!.x, `${width}px ${locale}: the profile menu starts outside the screen`).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width, `${width}px ${locale}: the sign-out button sticks out of the screen`).toBeLessThanOrEqual(width);
     }
     if (width === 375) await shot(p, "41-header-mobile");

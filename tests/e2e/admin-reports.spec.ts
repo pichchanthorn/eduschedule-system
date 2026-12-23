@@ -401,8 +401,19 @@ test("in Khmer: the page, the filters, the charts and the table read in Khmer", 
 
 // --- responsive ------------------------------------------------------------------------------------------------------------------------
 
-async function noSidewaysScroll(page: Page, locale: Locale) {
+/** On a phone most of the page starts closed. Opens every part that is not open yet. */
+async function openEverything(page: Page) {
+  for (const id of ["report-trend", "report-terms", "report-courses", "report-sections", "report-export", "chart-course", "chart-type", "chart-status", "chart-department"]) {
+    const toggle = page.getByTestId(`${id}-toggle`);
+    if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  }
+}
+
+async function noSidewaysScroll(page: Page, locale: Locale, phone: boolean) {
   await openReport(page, `term=${openId}`, locale);
+  if (phone) await openEverything(page);
+  else await expect(page.getByTestId("report-trend-toggle")).toBeHidden(); // nothing to open on a wider screen
   await expect(page.getByTestId("chart-trend-columns-svg")).toBeVisible();
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
   expect(await contentOverflow(page)).toBeLessThanOrEqual(0);
@@ -413,13 +424,12 @@ for (const [name, size] of [["phone", { width: 390, height: 844 }], ["tablet", {
     for (const locale of ["en", "km"] as const) {
       const { context, page } = await openAdmin(browser, locale);
       await page.setViewportSize(size);
-      await noSidewaysScroll(page, locale);
+      await noSidewaysScroll(page, locale, name === "phone");
 
-      // KPI tiles: one column on a phone, more on wider screens; never cut off.
+      // KPI tiles: two columns on a phone and on a tablet, four on a desktop; never cut off.
       const tiles = await page.getByTestId("report-kpis").locator("> div").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
       expect(tiles.length).toBe(8);
-      if (name === "phone") expect(new Set(tiles.map((t) => Math.round(t.left))).size).toBe(1);
-      else expect(new Set(tiles.map((t) => Math.round(t.top))).size).toBeLessThan(8);
+      expect(new Set(tiles.map((t) => Math.round(t.left))).size).toBe(name === "desktop" ? 4 : 2);
 
       // The section table: a real table on a wide screen, cards with the column name above each value on a phone.
       const firstCell = page.getByTestId("table-sections").getByRole("cell").first();
@@ -441,6 +451,37 @@ for (const [name, size] of [["phone", { width: 390, height: 844 }], ["tablet", {
     }
   });
 }
+
+test("on a phone the page starts short, and a link to the section table opens it", async ({ browser }) => {
+  const { context, page } = await openAdmin(browser);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReport(page, `term=${openId}`);
+  await expect(page.getByTestId("report-kpis")).toBeVisible();
+  await expect(page.getByTestId("chart-course-bars")).toBeVisible();
+  for (const id of ["chart-type-bar", "chart-trend-columns-svg", "table-terms", "table-courses", "table-sections", "export-sections"]) await expect(page.getByTestId(id), id).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight)).toBeLessThan(5);
+
+  await page.getByTestId("report-terms-toggle").click();
+  await expect(page.getByTestId("table-terms")).toBeVisible();
+  await page.getByTestId("report-terms-toggle").click();
+  await expect(page.getByTestId("table-terms")).toBeHidden();
+
+  await page.getByTestId("attention-FULL").click();
+  await expect(page).toHaveURL(/flag=FULL/);
+  await expect(page.getByTestId("table-sections")).toBeInViewport();
+  // The address asks for part of the table, so it is open after a reload too.
+  await page.reload();
+  await expect(page.getByTestId("table-sections")).toBeVisible();
+  await context.close();
+
+  // Without scripts nothing could be opened, so nothing is closed.
+  const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, storageState: await adminContext.storageState() });
+  const plainPage = await plain.newPage();
+  await plainPage.goto(`/en/admin/reports?term=${openId}`);
+  await expect(plainPage.getByTestId("table-terms")).toBeVisible();
+  await expect(plainPage.getByTestId("table-sections")).toBeVisible();
+  await plain.close();
+});
 
 test("the filter form works without scripts and keeps its choices", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });

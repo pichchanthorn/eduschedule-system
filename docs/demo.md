@@ -68,6 +68,8 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 
 ### 4. The instructor (1 minute): sign out, then sign in as Dr. Sok Vanna
 
+Sign out and the language are in the menu under your photo or initials, at the top right.
+
 | Do | Expect | និយាយ |
 |---|---|---|
 | Look at **My teaching** | SAD301 on Monday and Thursday | សាស្ត្រាចារ្យឃើញតែថ្នាក់ដែលខ្លួនបង្រៀនប៉ុណ្ណោះ។ |

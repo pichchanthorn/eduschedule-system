@@ -11,6 +11,7 @@ import { systemClock } from "@/domain/registration";
 import { percentOf, type SeatStatus } from "@/domain/reports";
 import { mondayOf } from "@/domain/schedule";
 import { ChartFigure, Legend, RankedBars, SegmentedBar, TrendColumns, TrendLine } from "@/features/reports/components/charts";
+import { PhoneCollapse } from "@/features/reports/components/phone-collapse";
 import { ReportFilters } from "@/features/reports/components/report-filters";
 import { ReportTable, type ReportColumn } from "@/features/reports/components/report-table";
 import { parseReportQuery, reportSearch, type ReportSearchOverride, type SectionFlag, type SectionSortKey } from "@/features/reports/filters";
@@ -227,6 +228,10 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
     { key: "schedule", header: t("tables.schedule"), label: t("tables.schedule"), cell: (r) => (r.scheduled ? t("tables.scheduled") : t("tables.notScheduled")) },
   ];
 
+  // The address already asks something of the section table (a link was shared, or a page was reloaded), so a phone opens it.
+  const { flag, sort, dir, page, pageSize } = query.table;
+  const tableChosen = flag !== null || sort !== "course" || dir !== "asc" || page !== 1 || pageSize !== 10;
+
   const flagLabel = (flag: SectionFlag | null) => (flag === null ? t("flags.ALL") : t(`flags.${flag}`));
   const flagCount = (flag: SectionFlag | null) =>
     flag === null ? summary.publishedSections : flag === "FULL" ? attention.full : flag === "NEARLY_FULL" ? attention.nearlyFull : flag === "AVAILABLE" ? attention.available : flag === "EMPTY" ? attention.empty : attention.unscheduled;
@@ -237,7 +242,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
 
   // ---- the page ------------------------------------------------------------------------------------------------------------
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 md:space-y-8">
       <AdminPageHeader title={t("title")} description={t("description")} />
 
       <ReportFilters options={report.options} selection={selection} query={query} />
@@ -259,9 +264,9 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
         <h2 id="report-kpi-heading" className="text-lg font-semibold">
           {t("kpi.heading")}
         </h2>
-        <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="report-kpis">
+        <dl className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4" data-testid="report-kpis">
           {kpis.map(({ key, icon, label, value, detail }, index) => (
-            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`report-kpi-${key}`} index={index} />
+            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`report-kpi-${key}`} index={index} compact />
           ))}
         </dl>
         {summary.activeRegistrations === 0 && summary.cancelledRegistrations === 0 ? (
@@ -278,10 +283,10 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           </h2>
           <p className="text-sm text-muted-foreground">{t("attention.hint")}</p>
         </div>
-        <ul className="flex flex-wrap gap-2">
+        <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {(["FULL", "NEARLY_FULL", "EMPTY", "UNSCHEDULED"] as const).map((flag) => (
             <li key={flag}>
-              <Link href={`/admin/reports?${search({ flag, page: 1 })}#sections`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring" data-testid={`attention-${flag}`}>
+              <Link href={`/admin/reports?${search({ flag, page: 1 })}#sections`} className="flex min-h-11 items-center justify-between gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring" data-testid={`attention-${flag}`}>
                 {t(`flags.${flag}`)}
                 <span className="rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums">{count(flagCount(flag))}</span>
               </Link>
@@ -294,9 +299,10 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
         <h2 id="report-charts-heading" className="text-lg font-semibold">
           {t("charts.heading")}
         </h2>
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-2.5 md:gap-4 xl:grid-cols-2">
           <ChartFigure
             testId="chart-course"
+            openOnPhone
             title={t("charts.course.title")}
             description={rankedCourses.length > COURSE_BARS ? t("charts.course.descriptionTop", { count: COURSE_BARS }) : t("charts.course.description")}
             tableLabel={t("charts.viewTable")}
@@ -321,7 +327,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
           </ChartFigure>
 
           {/* Beside both of the bar charts, so no hole is left under the shorter one. */}
-          <div className="grid min-w-0 gap-4 xl:row-span-2">
+          <div className="grid min-w-0 gap-2.5 md:gap-4 xl:row-span-2">
             <ChartFigure
               testId="chart-type"
               title={t("charts.type.title")}
@@ -417,131 +423,123 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
       </section>
 
       <section aria-labelledby="report-trend-heading" className="space-y-3" data-testid="report-trend">
-        <div>
-          <h2 id="report-trend-heading" className="text-lg font-semibold">
-            {t("trend.heading")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("trend.hint")}</p>
-        </div>
-        {trendPoints.length === 0 ? (
-          <p className="rounded-lg border bg-card px-4 py-6 text-center text-sm text-muted-foreground" data-testid="trend-empty">
-            {t("trend.empty")}
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground" data-testid="trend-range">
-              {pointsLabel}
-              {markers.length > 0 ? ` · ${t("trend.markersNote")}` : ""}
+        <PhoneCollapse titleId="report-trend-heading" title={t("trend.heading")} description={t("trend.hint")} testId="report-trend">
+          {trendPoints.length === 0 ? (
+            <p className="rounded-lg border bg-card px-4 py-6 text-center text-sm text-muted-foreground" data-testid="trend-empty">
+              {t("trend.empty")}
             </p>
-            <div className="grid items-start gap-4 xl:grid-cols-2">
-              <ChartFigure
-                testId="chart-trend-columns"
-                title={t("trend.columnsTitle", { unit: weekly ? t("trend.perWeek") : t("trend.perDay") })}
-                tableLabel={t("charts.viewTable")}
-                legend={<Legend items={[{ id: "new", label: t("trend.newRegistrations"), slot: 1 }, { id: "cancelled", label: t("trend.cancellations"), slot: 2 }]} />}
-                table={
-                  <ReportTable
-                    caption={t("trend.columnsTitle", { unit: weekly ? t("trend.perWeek") : t("trend.perDay") })}
-                    columns={[
-                      { key: "day", header: weekly ? t("trend.weekStarting") : t("trend.day"), label: weekly ? t("trend.weekStarting") : t("trend.day"), strong: true, cell: (p: (typeof trendPoints)[number]) => dateLong(p.key) },
-                      { key: "new", header: t("trend.newRegistrations"), label: t("trend.newRegistrations"), numeric: true, cell: (p) => count(p.registrations) },
-                      { key: "cancelled", header: t("trend.cancellations"), label: t("trend.cancellations"), numeric: true, cell: (p) => count(p.cancellations) },
-                      { key: "running", header: t("trend.runningTotal"), label: t("trend.runningTotal"), numeric: true, cell: (p) => count(p.running) },
-                    ]}
-                    rows={trendPoints}
-                    rowKey={(p) => p.key}
-                    testId="chart-trend-rows"
-                    empty={t("trend.empty")}
-                  />
-                }
-              >
-                <TrendColumns testId="chart-trend-columns-svg" points={trendPoints} markers={markers} pointTitle={pointTitle} labelOf={labelOf} ariaLabel={t("trend.columnsAria", { range: pointsLabel })} />
-              </ChartFigure>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground" data-testid="trend-range">
+                {pointsLabel}
+                {markers.length > 0 ? ` · ${t("trend.markersNote")}` : ""}
+              </p>
+              <div className="grid items-start gap-2.5 md:gap-4 xl:grid-cols-2">
+                <ChartFigure
+                  testId="chart-trend-columns"
+                  openOnPhone
+                  title={t("trend.columnsTitle", { unit: weekly ? t("trend.perWeek") : t("trend.perDay") })}
+                  tableLabel={t("charts.viewTable")}
+                  legend={<Legend items={[{ id: "new", label: t("trend.newRegistrations"), slot: 1 }, { id: "cancelled", label: t("trend.cancellations"), slot: 2 }]} />}
+                  table={
+                    <ReportTable
+                      caption={t("trend.columnsTitle", { unit: weekly ? t("trend.perWeek") : t("trend.perDay") })}
+                      columns={[
+                        { key: "day", header: weekly ? t("trend.weekStarting") : t("trend.day"), label: weekly ? t("trend.weekStarting") : t("trend.day"), strong: true, cell: (p: (typeof trendPoints)[number]) => dateLong(p.key) },
+                        { key: "new", header: t("trend.newRegistrations"), label: t("trend.newRegistrations"), numeric: true, cell: (p) => count(p.registrations) },
+                        { key: "cancelled", header: t("trend.cancellations"), label: t("trend.cancellations"), numeric: true, cell: (p) => count(p.cancellations) },
+                        { key: "running", header: t("trend.runningTotal"), label: t("trend.runningTotal"), numeric: true, cell: (p) => count(p.running) },
+                      ]}
+                      rows={trendPoints}
+                      rowKey={(p) => p.key}
+                      testId="chart-trend-rows"
+                      empty={t("trend.empty")}
+                    />
+                  }
+                >
+                  <TrendColumns testId="chart-trend-columns-svg" points={trendPoints} markers={markers} pointTitle={pointTitle} labelOf={labelOf} ariaLabel={t("trend.columnsAria", { range: pointsLabel })} />
+                </ChartFigure>
 
-              <ChartFigure
-                testId="chart-trend-line"
-                title={t("trend.lineTitle")}
-                description={t("trend.lineDescription")}
-                tableLabel={t("charts.viewTable")}
-                table={<p className="text-sm text-muted-foreground">{t("trend.lineTableNote")}</p>}
-              >
-                <TrendLine testId="chart-trend-line-svg" points={trendPoints} markers={markers} pointTitle={pointTitle} labelOf={labelOf} ariaLabel={t("trend.lineAria", { total: count(trendPoints.at(-1)!.running), range: pointsLabel })} />
-              </ChartFigure>
-            </div>
-          </>
-        )}
+                <ChartFigure
+                  testId="chart-trend-line"
+                  openOnPhone
+                  title={t("trend.lineTitle")}
+                  description={t("trend.lineDescription")}
+                  tableLabel={t("charts.viewTable")}
+                  table={<p className="text-sm text-muted-foreground">{t("trend.lineTableNote")}</p>}
+                >
+                  <TrendLine testId="chart-trend-line-svg" points={trendPoints} markers={markers} pointTitle={pointTitle} labelOf={labelOf} ariaLabel={t("trend.lineAria", { total: count(trendPoints.at(-1)!.running), range: pointsLabel })} />
+                </ChartFigure>
+              </div>
+            </>
+          )}
+        </PhoneCollapse>
       </section>
 
       <section aria-labelledby="report-terms-heading" className="space-y-3">
-        <div>
-          <h2 id="report-terms-heading" className="text-lg font-semibold">
-            {t("tables.termsHeading")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("tables.termsHint")}</p>
-        </div>
-        <ReportTable caption={t("tables.termsHeading")} columns={termColumns} rows={report.termComparison} rowKey={(r) => r.term.id} testId="table-terms" empty={t("charts.empty")} />
+        <PhoneCollapse titleId="report-terms-heading" title={t("tables.termsHeading")} description={t("tables.termsHint")} testId="report-terms">
+          <ReportTable caption={t("tables.termsHeading")} columns={termColumns} rows={report.termComparison} rowKey={(r) => r.term.id} testId="table-terms" empty={t("charts.empty")} />
+        </PhoneCollapse>
       </section>
 
       <section aria-labelledby="report-courses-heading" className="space-y-3">
-        <h2 id="report-courses-heading" className="text-lg font-semibold">
-          {t("tables.coursesHeading")}
-        </h2>
-        <ReportTable caption={t("tables.coursesHeading")} columns={courseColumns} rows={report.courses} rowKey={(r) => r.courseId} testId="table-courses" empty={t("charts.empty")} />
+        <PhoneCollapse titleId="report-courses-heading" title={t("tables.coursesHeading")} testId="report-courses">
+          <ReportTable caption={t("tables.coursesHeading")} columns={courseColumns} rows={report.courses} rowKey={(r) => r.courseId} testId="table-courses" empty={t("charts.empty")} />
+        </PhoneCollapse>
       </section>
 
       <section id="sections" aria-labelledby="report-sections-heading" className="scroll-mt-4 space-y-3">
-        <div>
-          <h2 id="report-sections-heading" className="text-lg font-semibold">
-            {t("tables.sectionsHeading")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{hasStudentFilter ? t("tables.sectionsHintGroup") : t("tables.sectionsHint")}</p>
-        </div>
-        <nav aria-label={t("flags.label")} className="flex flex-wrap gap-2" data-testid="section-flags">
-          {FLAG_ORDER.map((flag) => {
-            const current = query.table.flag === flag;
-            return (
-              <Link
-                key={flag ?? "ALL"}
-                href={`/admin/reports?${search({ flag, page: 1 })}#sections`}
-                aria-current={current ? "page" : undefined}
-                data-testid={`flag-${flag ?? "ALL"}`}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring ${current ? "border-primary bg-accent text-accent-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}
-              >
-                {flagLabel(flag)}
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums text-secondary-foreground">{count(flagCount(flag))}</span>
-              </Link>
-            );
-          })}
-        </nav>
-        <ReportTable caption={t("tables.sectionsHeading")} columns={sectionColumns} rows={report.sections.rows} rowKey={(r) => r.sectionId} testId="table-sections" empty={query.table.flag ? t("tables.sectionsEmptyFiltered") : t("charts.empty")} />
-        <Pagination
-          page={report.sections.page}
-          pageCount={report.sections.pageCount}
-          hrefFor={(page) => `/admin/reports?${search({ page })}#sections`}
-          labels={{ navigation: t("pagination.label"), previous: t("pagination.previous"), next: t("pagination.next"), position: t("pagination.position", { page: report.sections.page, count: report.sections.pageCount }) }}
-        />
+        <PhoneCollapse
+          titleId="report-sections-heading"
+          title={t("tables.sectionsHeading")}
+          description={hasStudentFilter ? t("tables.sectionsHintGroup") : t("tables.sectionsHint")}
+          defaultOpen={tableChosen}
+          anchor="sections"
+          testId="report-sections"
+        >
+          <nav aria-label={t("flags.label")} className="flex flex-wrap gap-2" data-testid="section-flags">
+            {FLAG_ORDER.map((flag) => {
+              const current = query.table.flag === flag;
+              return (
+                <Link
+                  key={flag ?? "ALL"}
+                  href={`/admin/reports?${search({ flag, page: 1 })}#sections`}
+                  aria-current={current ? "page" : undefined}
+                  data-testid={`flag-${flag ?? "ALL"}`}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring ${current ? "border-primary bg-accent text-accent-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}
+                >
+                  {flagLabel(flag)}
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums text-secondary-foreground">{count(flagCount(flag))}</span>
+                </Link>
+              );
+            })}
+          </nav>
+          <ReportTable caption={t("tables.sectionsHeading")} columns={sectionColumns} rows={report.sections.rows} rowKey={(r) => r.sectionId} testId="table-sections" empty={query.table.flag ? t("tables.sectionsEmptyFiltered") : t("charts.empty")} />
+          <Pagination
+            page={report.sections.page}
+            pageCount={report.sections.pageCount}
+            hrefFor={(page) => `/admin/reports?${search({ page })}#sections`}
+            labels={{ navigation: t("pagination.label"), previous: t("pagination.previous"), next: t("pagination.next"), position: t("pagination.position", { page: report.sections.page, count: report.sections.pageCount }) }}
+          />
+        </PhoneCollapse>
       </section>
 
       <section aria-labelledby="report-export-heading" className="space-y-3" data-testid="report-exports">
-        <div>
-          <h2 id="report-export-heading" className="text-lg font-semibold">
-            {t("export.heading")}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("export.hint")}</p>
-        </div>
-        <ul className="flex flex-wrap gap-3">
-          {(["sections", "courses", "trend"] as const).map((name) => (
-            <li key={name}>
-              {/* A plain link to the download address: the browser saves the file; it is not a page. */}
-              <Button asChild variant="outline">
-                <a href={exportHref(name)} download data-testid={`export-${name}`}>
-                  <Download aria-hidden="true" />
-                  {t(`export.${name}`)}
-                </a>
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <PhoneCollapse titleId="report-export-heading" title={t("export.heading")} description={t("export.hint")} testId="report-export">
+          <ul className="flex flex-wrap gap-3">
+            {(["sections", "courses", "trend"] as const).map((name) => (
+              <li key={name}>
+                {/* A plain link to the download address: the browser saves the file; it is not a page. */}
+                <Button asChild variant="outline">
+                  <a href={exportHref(name)} download data-testid={`export-${name}`}>
+                    <Download aria-hidden="true" />
+                    {t(`export.${name}`)}
+                  </a>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </PhoneCollapse>
       </section>
     </div>
   );
