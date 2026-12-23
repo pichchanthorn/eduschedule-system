@@ -233,40 +233,14 @@
   "admin": {
     "title": "Administration",
     "description": "Manage students and the course catalog.",
-    "tools": {
-      "students": {
-        "title": "Students",
-        "description": "Create verified BBU student accounts."
-      },
-      "courses": {
-        "title": "Courses",
-        "description": "Course codes, titles and credits."
-      },
-      "terms": {
-        "title": "Terms",
-        "description": "Term dates and registration windows."
-      },
-      "sections": {
-        "title": "Sections",
-        "description": "Offer a course in a term, then publish it."
-      }
-    },
     "welcome": "Welcome back, {name}",
-    "subtitle": "A quick overview of students, courses, sections and registrations.",
     "stats": {
       "heading": "Overview",
       "students": "Students",
-      "studentsDetail": "{bbu} BBU · {external} external",
       "courses": "Courses",
       "publishedSections": "Published sections",
-      "sectionsDetail": "{draft} draft · {cancelled} cancelled",
       "activeRegistrations": "Active registrations",
-      "activeRegistrationsDetail": "Registrations that are not cancelled",
-      "seats": "Seats filled",
-      "seatsValue": "{filled} of {capacity}",
-      "seatsDetail": "Published sections only",
-      "terms": "Terms",
-      "termsDetail": "{open} open for registration"
+      "seats": "Seats filled"
     },
     "quickActions": {
       "heading": "Quick actions",
@@ -279,13 +253,69 @@
       "heading": "Recent sections",
       "viewAll": "View all sections"
     },
-    "charts": {
-      "heading": "At a glance",
-      "seats": "Seats in published sections",
-      "filled": "Filled",
-      "free": "Free",
-      "students": "Students by type",
-      "sections": "Sections by status"
+    "dashboard": {
+      "registration": {
+        "open": "Registration is open",
+        "upcoming": "Registration opens soon",
+        "none": "No term is open for registration",
+        "noneHint": "Create a term, or change the registration dates of one.",
+        "daysLeft": "Days left",
+        "opensIn": "Days to go",
+        "closes": "Closes {date}",
+        "opens": "Opens {date}",
+        "elapsed": "{percent}% of the registration period has passed",
+        "others": "More open terms: {count}",
+        "manage": "Manage terms"
+      },
+      "kpi": {
+        "newRecent": "{count} new in {days} days",
+        "seats": "{filled} of {capacity} seats",
+        "noSeats": "No published sections",
+        "catalog": "{courses} courses · {terms} terms",
+        "published": "Published",
+        "draft": "Draft"
+      },
+      "trend": {
+        "title": "Registration trend",
+        "hint": "The last {days} days, all terms",
+        "new": "New",
+        "cancelled": "Cancelled",
+        "active": "Active",
+        "day": "Day",
+        "empty": "No registrations yet. The chart fills in as students register.",
+        "aria": "Line chart of active registrations over the last {days} days: from {first} to {last}."
+      },
+      "attention": {
+        "title": "Needs attention",
+        "clear": "Nothing needs your attention right now.",
+        "more": "+{count} more",
+        "FULL": "Full sections",
+        "NEARLY_FULL": "Nearly full sections",
+        "DRAFT": "Drafts to publish",
+        "UNSCHEDULED": "No days and times",
+        "NO_INSTRUCTOR": "No instructor",
+        "EMPTY": "No students yet",
+        "NEW_ACCOUNTS": "Temporary password not changed",
+        "NEW_ACCOUNTSHint": "Students who have not signed in and chosen their own password"
+      },
+      "seats": {
+        "title": "Seats by section",
+        "empty": "This term has no published sections yet.",
+        "taken": "{active} of {capacity}",
+        "all": "All sections"
+      },
+      "week": {
+        "title": "Classes in a week",
+        "empty": "No published section has days and times yet.",
+        "today": "Today, {day}",
+        "none": "No classes today.",
+        "aria": "Classes on each day: {list}"
+      },
+      "activity": {
+        "title": "Recent activity",
+        "all": "View all",
+        "empty": "Nothing has happened yet."
+      }
     }
   },
   "adminNav": {

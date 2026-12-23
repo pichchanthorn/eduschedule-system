@@ -148,20 +148,19 @@ describe("the shared admin components", () => {
 describe("the dashboard wording", () => {
   const KEYS = [
     "welcome",
-    "subtitle",
     "stats.heading",
     "stats.students",
-    "stats.studentsDetail",
     "stats.courses",
     "stats.publishedSections",
-    "stats.sectionsDetail",
     "stats.activeRegistrations",
-    "stats.activeRegistrationsDetail",
     "stats.seats",
-    "stats.seatsValue",
-    "stats.seatsDetail",
-    "stats.terms",
-    "stats.termsDetail",
+    "dashboard.kpi.seats",
+    "dashboard.kpi.catalog",
+    "dashboard.trend.title",
+    "dashboard.attention.title",
+    "dashboard.seats.title",
+    "dashboard.week.title",
+    "dashboard.activity.title",
     "quickActions.heading",
     "quickActions.addStudent",
     "quickActions.createCourse",
@@ -184,10 +183,9 @@ describe("the dashboard wording", () => {
   });
 
   it("the figures' placeholders are the ones the page fills in", () => {
-    expect(placeholders(get(en, "stats.studentsDetail"))).toBe("{bbu},{external}");
-    expect(placeholders(get(en, "stats.sectionsDetail"))).toBe("{cancelled},{draft}");
-    expect(placeholders(get(en, "stats.seatsValue"))).toBe("{capacity},{filled}");
-    expect(placeholders(get(en, "stats.termsDetail"))).toBe("{open}");
+    expect(placeholders(get(en, "dashboard.kpi.seats"))).toBe("{capacity},{filled}");
+    expect(placeholders(get(en, "dashboard.kpi.catalog"))).toBe("{courses},{terms}");
+    expect(placeholders(get(en, "dashboard.kpi.newRecent"))).toBe("{count},{days}");
     expect(placeholders(get(en, "welcome"))).toBe("{name}");
   });
 });

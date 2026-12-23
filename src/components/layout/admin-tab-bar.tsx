@@ -39,6 +39,7 @@ export function AdminTabBar() {
 
   return (
     <>
+      <div aria-hidden="true" className="tab-bar-fade pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[calc(6.5rem+env(safe-area-inset-bottom))] md:hidden" />
       <nav
         aria-label={t("label")}
         data-testid="admin-tab-bar"

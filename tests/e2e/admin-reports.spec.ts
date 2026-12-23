@@ -112,10 +112,20 @@ test.afterAll(async () => {
 
 // --- finding the page -----------------------------------------------------------------------------------------------------
 
-test("the dashboard and the menu lead to Reports; the dashboard is otherwise unchanged", async () => {
+test("the dashboard draws its panels from the same data, and leads to Reports", async () => {
   await admin.goto("/en/admin");
   await expect(admin.getByTestId("admin-stats")).toBeVisible();
   await expect(admin.getByTestId("admin-tool-sections")).toBeVisible(); // the quick actions are still there
+  await expect(admin.getByTestId("admin-trend-chart")).toBeVisible();
+  await expect(admin.getByTestId("admin-seat-row").first()).toBeVisible();
+  // On a phone nothing is wider than the screen, and the last panel ends above the floating tab bar.
+  await admin.setViewportSize({ width: 390, height: 844 });
+  expect(await admin.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await admin.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const panel = (await admin.getByTestId("admin-recent-sections").boundingBox())!;
+  const bar = (await admin.getByTestId("admin-tab-bar").boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThan(bar.y);
+  await admin.setViewportSize({ width: 1280, height: 720 });
   await admin.getByTestId("admin-reports-link").click();
   await expect(admin).toHaveURL(/\/en\/admin\/reports$/);
   await expect(admin.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();

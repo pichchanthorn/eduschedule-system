@@ -6,6 +6,7 @@ import {
   resolveTermSelection,
   seatsLeft as seatsLeftOf,
   seatStatus,
+  type DayCount,
   type SeatStatus,
   type TermSelection,
   type Trend,
@@ -501,17 +502,22 @@ function departmentRows(departments: ReportFilterOptions["departments"], student
   return rows.sort((a, b) => b.activeRegistrations - a.activeRegistrations || (a.name ?? "￿").localeCompare(b.name ?? "￿"));
 }
 
-async function trendOf(scope: ReportScope, term: ReportTermDto | null, today: string): Promise<TrendReportDto> {
+/** New registrations and real cancellations per Cambodia day; with `from` ("YYYY-MM-DD"), only that day and later. */
+async function dailyCounts(scope: ReportScope, from?: string): Promise<DayCount[]> {
   const cond = registrationConditions(scope);
-  const rows = await prisma.$queryRaw<Raw<{ day: string; registrations: number; cancellations: number }>>(Prisma.sql`
+  return prisma.$queryRaw<Raw<DayCount>>(Prisma.sql`
     SELECT day, SUM(registrations)::int AS registrations, SUM(cancellations)::int AS cancellations FROM (
       SELECT to_char((r.registered_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Phnom_Penh', 'YYYY-MM-DD') AS day, 1 AS registrations, 0 AS cancellations
       ${REGISTRATIONS} WHERE ${cond} AND r.previous_registration_id IS NULL
       UNION ALL
       SELECT to_char((r.cancelled_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Phnom_Penh', 'YYYY-MM-DD'), 0, 1
       ${REGISTRATIONS} WHERE ${cond} AND r.status = 'CANCELLED' AND n.id IS NULL
-    ) x GROUP BY day ORDER BY day
+    ) x WHERE ${from ? Prisma.sql`day >= ${from}` : Prisma.sql`TRUE`} GROUP BY day ORDER BY day
   `);
+}
+
+async function trendOf(scope: ReportScope, term: ReportTermDto | null, today: string): Promise<TrendReportDto> {
+  const rows = await dailyCounts(scope);
 
   // For one term, stretch the chart to the days its registration window ran, up to today (never into the future).
   let opens: string | null = null;
@@ -619,6 +625,12 @@ function statusOf(t: AggregateRow): StatusBreakdownDto {
     newBySelfService: t.new_by_student,
     newByAdmin: t.new_by_admin,
   };
+}
+
+/** The days since `from` on which anything was registered or cancelled, in every term (the dashboard's chart). */
+export async function getDailyCounts(actorId: string, from: string): Promise<DayCount[]> {
+  await assertAdmin(actorId);
+  return dailyCounts({ termId: null, type: null, department: null, course: null }, from);
 }
 
 export async function getTrendReport(actorId: string, scope: ReportScope, options: { clock?: Clock } = {}): Promise<TrendReportDto> {

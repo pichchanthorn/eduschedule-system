@@ -10,7 +10,7 @@ import type { ActivityTypeName, DetailItem } from "../activity-query";
 import { EmailStatusBadge } from "./badges";
 
 /** Each kind of activity has its own icon and colour, so the log can be scanned. The words are always beside it. */
-const LOOK: Record<ActivityTypeName, { icon: LucideIcon; tone: string }> = {
+export const ACTIVITY_LOOK: Record<ActivityTypeName, { icon: LucideIcon; tone: string }> = {
   STUDENT_CREATED: { icon: UserPlus, tone: "bg-tone-3" },
   PROFILE_UPDATED: { icon: UserPen, tone: "bg-tone-1" },
   DEPARTMENT_CHANGED: { icon: Building2, tone: "bg-tone-1" },
@@ -111,7 +111,7 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
             ) : null}
             <TableCell label={t("columns.activity")} className="font-medium">
               <span className="flex items-center gap-2.5">
-                <IconTile icon={LOOK[row.type].icon} tone={LOOK[row.type].tone} size="sm" className="max-md:hidden" />
+                <IconTile icon={ACTIVITY_LOOK[row.type].icon} tone={ACTIVITY_LOOK[row.type].tone} size="sm" className="max-md:hidden" />
                 <span className="min-w-0">{t(`types.${row.type}`)}</span>
               </span>
               <span className="mt-0.5 block text-xs font-normal text-muted-foreground max-md:hidden lg:hidden">{row.reason ? reasonText(row.reason) : null}</span>

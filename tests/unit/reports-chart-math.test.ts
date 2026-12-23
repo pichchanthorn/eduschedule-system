@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisLabelIndexes, barPercent, columnHeight, columnPath, niceMax } from "@/features/reports/components/chart-math";
+import { axisLabelIndexes, axisTicks, barPercent, columnHeight, columnPath, niceMax } from "@/features/reports/components/chart-math";
 
 describe("niceMax", () => {
   it("rounds up to 1, 2 or 5 times a power of ten", () => {
@@ -48,5 +48,19 @@ describe("barPercent and axisLabelIndexes", () => {
     expect(axisLabelIndexes(2)).toEqual([0, 1]);
     expect(axisLabelIndexes(3)).toEqual([0, 1, 2]);
     expect(axisLabelIndexes(10)).toEqual([0, 4, 9]);
+  });
+});
+
+describe("axisTicks", () => {
+  it("goes from 0 to at least the value, in clean steps", () => {
+    expect(axisTicks(22)).toEqual([0, 10, 20, 30]);
+    expect(axisTicks(30)).toEqual([0, 10, 20, 30]);
+    expect(axisTicks(3)).toEqual([0, 1, 2, 3]);
+    expect(axisTicks(5)).toEqual([0, 2, 4, 6]);
+    expect(axisTicks(900)).toEqual([0, 500, 1000]);
+  });
+  it("still draws an axis for zero or a value that is not a number", () => {
+    expect(axisTicks(0)).toEqual([0, 1]);
+    expect(axisTicks(Number.NaN)).toEqual([0, 1]);
   });
 });

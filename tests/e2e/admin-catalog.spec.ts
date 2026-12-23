@@ -125,12 +125,16 @@ test.afterAll(async () => {
 
 test("the admin landing page shows the overview and links to Courses, Terms and Sections", async () => {
   await expect(page).toHaveURL(/\/en\/admin$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Welcome back, / })).toBeVisible();
   // The overview figures and the quick actions (each one links to an existing admin page).
   await expect(page.getByTestId("admin-stats")).toBeVisible();
   for (const key of ["students", "courses", "terms", "sections"]) {
     await expect(page.getByTestId(`admin-tool-${key}`).getByRole("link")).toBeVisible();
   }
+  // Nothing exists yet, so the panels say so instead of drawing empty charts.
+  await expect(page.getByTestId("admin-registration")).toHaveAttribute("data-state", "NONE");
+  await expect(page.getByTestId("admin-attention")).toContainText("Nothing needs your attention");
+  await expect(page.getByTestId("admin-trend-chart")).toHaveCount(0);
   // One menu, with the current page marked.
   await expect(page.getByTestId("admin-nav-dashboard")).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Coming soon")).toHaveCount(0);
