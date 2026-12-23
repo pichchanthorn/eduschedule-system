@@ -621,9 +621,30 @@
       "registrationCloses": "Registration closes"
     },
     "register": {
+      "stepsLabel": "Registration steps",
+      "steps": {
+        "choose": "Choose a class",
+        "check": "Check for clashes",
+        "confirm": "Confirm"
+      },
+      "state": {
+        "done": "done",
+        "current": "current step",
+        "problem": "there is a problem",
+        "upcoming": "not reached yet"
+      },
+      "checkHint": "We check the free seats, the registration dates and your timetable first.",
       "button": "Register for this section",
+      "checking": "Checking…",
+      "checkAgain": "Check again",
+      "chooseOther": "Choose another class",
+      "noConflict": "No clash with your timetable, and a seat is free.",
+      "confirmHint": "You are not registered yet. Press the button to finish.",
+      "confirm": "Confirm registration",
       "busy": "Registering…",
-      "success": "Registration complete. You are now registered in this section."
+      "success": "Registration complete. You are now registered in this section.",
+      "seeTimetable": "See my timetable",
+      "chooseMore": "Choose another class"
     }
   },
   "myRegistrations": {

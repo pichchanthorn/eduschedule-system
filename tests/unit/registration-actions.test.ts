@@ -7,7 +7,7 @@ import { RegistrationError, type RegistrationErrorCode } from "@/features/regist
 const session = vi.hoisted(() => ({ current: null as { id: string; mustChangePassword: boolean } | null }));
 vi.mock("@/server/session", () => ({ getCurrentUser: async () => session.current }));
 
-const student = vi.hoisted(() => ({ registerForSection: vi.fn(), cancelMyRegistration: vi.fn() }));
+const student = vi.hoisted(() => ({ registerForSection: vi.fn(), checkRegistration: vi.fn(), cancelMyRegistration: vi.fn() }));
 vi.mock("@/features/registration/registrations", () => student);
 
 const admin = vi.hoisted(() => ({ adminRegisterStudent: vi.fn(), adminCancelRegistration: vi.fn(), findStudents: vi.fn() }));
@@ -17,6 +17,7 @@ const actions = await import("@/features/registration/actions");
 
 const CASES = [
   { name: "registerForSectionAction", call: (input: unknown) => actions.registerForSectionAction(input), mock: student.registerForSection },
+  { name: "checkRegistrationAction", call: (input: unknown) => actions.checkRegistrationAction(input), mock: student.checkRegistration },
   { name: "cancelMyRegistrationAction", call: (input: unknown) => actions.cancelMyRegistrationAction(input), mock: student.cancelMyRegistration },
   { name: "adminRegisterStudentAction", call: (input: unknown) => actions.adminRegisterStudentAction(input), mock: admin.adminRegisterStudent },
   { name: "adminCancelRegistrationAction", call: (input: unknown) => actions.adminCancelRegistrationAction(input), mock: admin.adminCancelRegistration },
@@ -39,12 +40,13 @@ const signedIn = (id = "user-1") => {
 };
 
 describe("the module", () => {
-  it("exports exactly the five approved actions, and nothing else", () => {
+  it("exports exactly the six approved actions, and nothing else", () => {
     expect(Object.keys(actions).sort()).toEqual(
       [
         "adminCancelRegistrationAction",
         "adminRegisterStudentAction",
         "cancelMyRegistrationAction",
+        "checkRegistrationAction",
         "findStudentsAction",
         "registerForSectionAction",
       ].sort(),

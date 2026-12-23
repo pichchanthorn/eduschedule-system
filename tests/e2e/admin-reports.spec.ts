@@ -93,9 +93,11 @@ test.beforeAll(async ({ browser }) => {
   const { context, page } = await firstLogin(browser, stuC);
   await page.goto(`/en/sections/${await sectionIdOf(C2.code, "A", OPEN.code)}`);
   await page.getByTestId("register-button").click();
+  await page.getByTestId("register-confirm").click();
   await expect(page.getByTestId("register-status")).toContainText("Registration complete");
   await page.goto(`/en/sections/${await sectionIdOf(C1.code, "B", OPEN.code)}`);
   await page.getByTestId("register-button").click();
+  await page.getByTestId("register-confirm").click();
   await expect(page.getByTestId("register-status")).toContainText("Registration complete");
   await page.goto("/en/registrations");
   await page.getByTestId("registration-card").filter({ hasText: C1.code }).getByTestId("cancel-open").click();

@@ -13,7 +13,7 @@ import { CourseCode } from "@/features/catalog/components/course-code";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
 import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
 import { sectionAvailability, sectionWindowState, type SectionAvailability } from "@/features/registration/browse";
-import { RegisterButton } from "@/features/registration/components/register-button";
+import { RegisterSteps } from "@/features/registration/components/register-steps";
 import { SectionChip } from "@/features/registration/components/section-chip";
 import { findBrowsableSection } from "@/features/registration/registrations";
 import { cn } from "@/lib/utils";
@@ -114,18 +114,44 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
         </div>
       </header>
 
-      {/* One grid, so the poster exists once in the page: on a narrow screen it comes first, below the title; from
-          1024px it sits at the top of the right column, above the registration card, while the two information cards
-          fill the left column beside both. The poster is the course's chosen one, or the neutral design from the
-          course code when none is chosen. */}
+      {/* One grid, so everything exists once in the page: on a narrow screen registering comes first, below the title, then the poster and
+          the information cards; from 1024px the information cards fill the left column beside the first two. The poster is the course's
+          chosen one, or the neutral design from the course code when none is chosen. */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
+        <Card className="student-card student-rise rounded-2xl border-border/60 lg:col-start-2 lg:row-start-1">
+          <CardHeader>
+            <CardTitle>
+              <h2>{t("registrationHeading")}</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className={cn("flex items-start gap-2 text-sm", NOTE_TONE[availability])} data-testid="availability-note" data-availability={availability}>
+              <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0">{tb(`availability.${availability}`, { date: noteDate })}</span>
+            </p>
+            {/* Always rendered, so a confirmation survives the refresh that follows a registration. */}
+            <RegisterSteps
+              sectionId={section.id}
+              termId={section.term.id}
+              canRegister={availability === "AVAILABLE"}
+              summary={
+                <>
+                  <p className="font-medium text-foreground [overflow-wrap:anywhere]">
+                    <CourseCode code={section.course.code} /> <SectionChip code={section.sectionCode} />
+                  </p>
+                  <ScheduleSummary meetings={section.meetings} />
+                </>
+              }
+            />
+          </CardContent>
+        </Card>
         <CoursePoster
           posterUploadId={section.course.posterUploadId}
           uploadSize="large"
           posterKey={section.course.imageKey}
           courseCode={section.course.code}
           alt={localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
-          className="student-card student-rise max-w-xl rounded-2xl border border-border/60 lg:col-start-2 lg:row-start-1 lg:max-w-none"
+          className="student-card student-rise max-w-xl rounded-2xl border border-border/60 lg:col-start-2 lg:row-start-2 lg:max-w-none"
         />
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <Card className="student-card student-rise rounded-2xl border-border/60">
@@ -159,7 +185,7 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
             </CardContent>
           </Card>
 
-          <Card className="student-card student-rise rounded-2xl border-border/60" style={{ "--i": 1 } as CSSProperties}>
+          <Card className="student-card student-rise rounded-2xl border-border/60" style={{ "--i": 2 } as CSSProperties}>
             <CardHeader>
               <CardTitle>
                 <h2>{t("descriptionHeading")}</h2>
@@ -177,22 +203,6 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
             </CardContent>
           </Card>
         </div>
-
-        <Card className="student-card student-rise rounded-2xl border-border/60 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2" style={{ "--i": 2 } as CSSProperties}>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("registrationHeading")}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className={cn("flex items-start gap-2 text-sm", NOTE_TONE[availability])} data-testid="availability-note" data-availability={availability}>
-              <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <span className="min-w-0">{tb(`availability.${availability}`, { date: noteDate })}</span>
-            </p>
-            {/* Always rendered, so a confirmation survives the refresh that follows a registration. */}
-            <RegisterButton sectionId={section.id} canRegister={availability === "AVAILABLE"} />
-          </CardContent>
-        </Card>
       </div>
     </StudentShell>
   );

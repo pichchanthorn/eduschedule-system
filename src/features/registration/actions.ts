@@ -3,7 +3,7 @@
 import { getCurrentUser } from "@/server/session";
 import { adminCancelRegistration, adminRegisterStudent, findStudents, type AdminRegistrationDto, type StudentSummaryDto } from "./admin";
 import { RegistrationError, type RegistrationActionResult } from "./errors";
-import { cancelMyRegistration, registerForSection, type RegistrationDto } from "./registrations";
+import { cancelMyRegistration, checkRegistration, registerForSection, type RegistrationDto } from "./registrations";
 
 /**
  * Shared wrapper for every registration action. A server action is a public POST endpoint, so each one
@@ -51,6 +51,14 @@ async function run<T>(
  */
 export async function registerForSectionAction(input: unknown): Promise<RegistrationActionResult<RegistrationDto>> {
   return run("registerForSectionAction", (actorId) => registerForSection(actorId, input));
+}
+
+/**
+ * Student: would registering for this section work right now? Writes nothing. It takes the same input as registerForSectionAction and
+ * refuses with the same codes, so the student sees a clash before confirming; registering checks everything again.
+ */
+export async function checkRegistrationAction(input: unknown): Promise<RegistrationActionResult<{ sectionId: string }>> {
+  return run("checkRegistrationAction", (actorId) => checkRegistration(actorId, input));
 }
 
 /** Student: cancel one of the signed-in student's own registrations, until the registration window closes. */
