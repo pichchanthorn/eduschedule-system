@@ -19,7 +19,7 @@ export default async function NewAnnouncementPage({ params }: { params: Promise<
   const departments = await listDepartments(admin.id);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={t("createTitle")} description={t("createDescription")} />
       <AnnouncementForm departments={departments.map((d) => ({ id: d.id, name: d.name }))} />
     </div>

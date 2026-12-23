@@ -103,7 +103,7 @@ test("a published section appears in the timetable, with its class list", async 
   await expect(lecturer.getByTestId("teaching-empty")).toBeVisible(); // still a draft
 
   await admin.getByRole("link", { name: `Edit ${COURSE.code} A ${TERM.code}` }).click();
-  await admin.getByRole("button", { name: "Publish" }).click();
+  await admin.getByRole("button", { name: "Publish", exact: true }).click();
   await admin.getByTestId("section-confirm-yes").click();
   await expect(admin.getByTestId("section-status")).toHaveText("Published");
 

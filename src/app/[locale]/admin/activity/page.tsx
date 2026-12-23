@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { Download } from "lucide-react";
+import { Download, History } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { FilterBar, FilterField } from "@/components/admin/filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +11,6 @@ import { Select } from "@/components/ui/select";
 import { listActivities, listActivityFilterOptions } from "@/features/students/activity-log";
 import { ACTIVITY_PAGE_SIZES, ACTIVITY_TYPES, activityQueryToParams, parseActivityQuery } from "@/features/students/activity-query";
 import { ActivityTable } from "@/features/students/components/activity-table";
-import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/session";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -44,6 +45,8 @@ export default async function ActivityPage({ params, searchParams }: { params: P
   return (
     <div className="space-y-6">
       <AdminPageHeader
+        icon={History}
+        tone="bg-tone-5"
         title={t("title")}
         description={t("description")}
         action={
@@ -56,17 +59,16 @@ export default async function ActivityPage({ params, searchParams }: { params: P
         }
       />
 
-      <form method="get" action={`/${locale}/admin/activity`} role="search" aria-label={t("searchLabel")} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 lg:grid-cols-4" data-testid="activity-filters">
-        <div className="col-span-2 space-y-1.5">
-          <label htmlFor="a-q" className="text-sm font-medium">
-            {t("searchLabel")}
-          </label>
-          <Input id="a-q" name="q" defaultValue={query.q} placeholder={t("searchPlaceholder")} maxLength={100} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="a-type" className="text-sm font-medium">
-            {t("filters.type")}
-          </label>
+      <FilterBar
+        action={`/${locale}/admin/activity`}
+        search={{ id: "a-q", label: t("searchLabel"), placeholder: t("searchPlaceholder"), value: query.q }}
+        applyLabel={t("filters.apply")}
+        clear={filtered ? { href: "/admin/activity", label: t("filters.clear") } : null}
+        active={[query.type, query.admin, query.from, query.to].filter(Boolean).length}
+        className="md:grid-cols-3 xl:grid-cols-5"
+        testId="activity-filters"
+      >
+        <FilterField id="a-type" label={t("filters.type")}>
           <Select id="a-type" name="type" defaultValue={query.type ?? ""}>
             <option value="">{t("filters.all")}</option>
             {ACTIVITY_TYPES.map((type) => (
@@ -75,11 +77,8 @@ export default async function ActivityPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="a-admin" className="text-sm font-medium">
-            {t("filters.admin")}
-          </label>
+        </FilterField>
+        <FilterField id="a-admin" label={t("filters.admin")}>
           <Select id="a-admin" name="admin" defaultValue={query.admin ?? ""}>
             <option value="">{t("filters.all")}</option>
             {options.admins.map((a) => (
@@ -88,23 +87,14 @@ export default async function ActivityPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="a-from" className="text-sm font-medium">
-            {t("filters.from")}
-          </label>
+        </FilterField>
+        <FilterField id="a-from" label={t("filters.from")}>
           <Input id="a-from" name="from" type="date" defaultValue={query.from ?? ""} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="a-to" className="text-sm font-medium">
-            {t("filters.to")}
-          </label>
+        </FilterField>
+        <FilterField id="a-to" label={t("filters.to")}>
           <Input id="a-to" name="to" type="date" defaultValue={query.to ?? ""} />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="a-size" className="text-sm font-medium">
-            {t("filters.pageSize")}
-          </label>
+        </FilterField>
+        <FilterField id="a-size" label={t("filters.pageSize")}>
           <Select id="a-size" name="pageSize" defaultValue={String(query.pageSize)}>
             {ACTIVITY_PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -112,26 +102,18 @@ export default async function ActivityPage({ params, searchParams }: { params: P
               </option>
             ))}
           </Select>
-        </div>
+        </FilterField>
         {query.student ? <input type="hidden" name="student" value={query.student} /> : null}
-        <div className="flex items-end gap-3">
-          <Button type="submit">{t("filters.apply")}</Button>
-          {filtered ? (
-            <Button asChild variant="outline">
-              <Link href="/admin/activity">{t("filters.clear")}</Link>
-            </Button>
-          ) : null}
-        </div>
-      </form>
+      </FilterBar>
 
       <p role="status" className="text-sm text-muted-foreground" data-testid="activity-total">
         {t("total", { count: result.total })}
       </p>
 
       {result.rows.length === 0 ? (
-        <p data-testid="activity-empty" className="rounded-lg border bg-card px-4 py-8 text-center text-muted-foreground">
+        <EmptyState icon={History} testId="activity-empty">
           {filtered ? t("emptyFiltered") : t("empty")}
-        </p>
+        </EmptyState>
       ) : (
         <ActivityTable rows={result.rows} showStudent />
       )}

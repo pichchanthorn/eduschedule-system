@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { Layers } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { EmptyState } from "@/components/empty-state";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { parseIdFilter } from "@/domain/catalog";
 import { listClassrooms } from "@/features/catalog/classrooms";
 import { listCourses } from "@/features/catalog/courses";
 import { listInstructors } from "@/features/catalog/instructors";
 import { SectionForm } from "@/features/catalog/components/section-form";
-import { classroomOptions, courseOptions, instructorOptions, termOptions } from "@/features/catalog/section-options";
+import { classroomOptions, courseOptions, coursePhotos, instructorOptions, termOptions } from "@/features/catalog/section-options";
 import { listTerms } from "@/features/catalog/terms";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/session";
@@ -47,33 +48,35 @@ export default async function NewSectionPage({
   const defaultTermId = terms.find((term) => term.id === requestedTerm)?.id;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={t("createTitle")} description={t("createDescription")} />
-      <Card>
-        <CardContent>
-          {courses.length === 0 || terms.length === 0 ? (
-            <div className="space-y-4" data-testid="section-prerequisites">
-              <p>{t("needCourseAndTerm")}</p>
-              <div className="flex flex-wrap gap-3">
-                <Button asChild>
-                  <Link href="/admin/courses">{t("goToCourses")}</Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/admin/terms">{t("goToTerms")}</Link>
-                </Button>
-              </div>
+      {courses.length === 0 || terms.length === 0 ? (
+        <EmptyState
+          icon={Layers}
+          testId="section-prerequisites"
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button asChild>
+                <Link href="/admin/courses">{t("goToCourses")}</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/admin/terms">{t("goToTerms")}</Link>
+              </Button>
             </div>
-          ) : (
-            <SectionForm
-              courses={courseOptions(courses, locale)}
-              terms={termOptions(terms, locale)}
-              classrooms={classroomChoices}
-              instructors={instructorChoices}
-              {...(defaultTermId ? { defaultTermId } : {})}
-            />
-          )}
-        </CardContent>
-      </Card>
+          }
+        >
+          {t("needCourseAndTerm")}
+        </EmptyState>
+      ) : (
+        <SectionForm
+          courses={courseOptions(courses, locale)}
+          photos={coursePhotos(courses)}
+          terms={termOptions(terms, locale)}
+          classrooms={classroomChoices}
+          instructors={instructorChoices}
+          {...(defaultTermId ? { defaultTermId } : {})}
+        />
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { AlertCircle, KeyRound, RotateCcw, ShieldOff, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { FormSection } from "@/components/admin/form-layout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export function InstructorAccount({ instructor, account }: { instructor: Instruc
   const status = !account ? "none" : !account.canSignIn ? "off" : account.mustChangePassword ? "waiting" : "on";
 
   return (
-    <div className="space-y-4" data-testid="instructor-account">
+    <FormSection icon={KeyRound} tone="bg-tone-5" title={t("title")} description={t("description")} grid={false} testId="instructor-account">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={status === "on" ? "success" : status === "waiting" ? "warning" : "secondary"} data-testid="instructor-account-status">
           {t(`status.${status}`)}
@@ -134,6 +135,6 @@ export function InstructorAccount({ instructor, account }: { instructor: Instruc
           </>
         )}
       </Dialog>
-    </div>
+    </FormSection>
   );
 }

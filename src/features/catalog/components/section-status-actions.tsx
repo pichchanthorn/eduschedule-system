@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { FormSection } from "@/components/admin/form-layout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { canTransition } from "@/domain/catalog";
@@ -51,10 +52,7 @@ export function SectionStatusActions({ section }: { section: SectionDto }) {
   }
 
   return (
-    <section aria-labelledby="section-status-heading" className="space-y-4 border-t border-border pt-6" data-testid="section-status-actions">
-      <h2 id="section-status-heading" className="text-base font-semibold">
-        {t("fields.status")}
-      </h2>
+    <FormSection icon={Send} tone="bg-tone-5" title={t("fields.status")} description={section.status === "DRAFT" ? ts("form.draftNote") : ts("form.publishedNote")} grid={false} testId="section-status-actions">
       {error ? (
         <Alert variant="destructive">
           <AlertCircle aria-hidden="true" />
@@ -102,6 +100,6 @@ export function SectionStatusActions({ section }: { section: SectionDto }) {
           ) : null}
         </div>
       )}
-    </section>
+    </FormSection>
   );
 }

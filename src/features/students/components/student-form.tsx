@@ -1,19 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, GraduationCap, UserRound, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { FormActions, FormLayout, FormSection, FormTips } from "@/components/admin/form-layout";
 import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { createStudentAction, updateStudentAction } from "../actions";
 import {
   ADDRESS_MAX,
@@ -76,7 +76,7 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
     handleSubmit,
     setError,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<FormShape, unknown, CreateStudentInput | UpdateStudentInput>({
     resolver: zodResolver(editing ? updateStudentSchema : createStudentSchema) as never,
     defaultValues: {
@@ -151,22 +151,14 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
           </Alert>
         ) : null}
 
-        <RequiredHint />
-
-        {!editing ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>{t("sections.type")}</h2>
-              </CardTitle>
-              <CardDescription>{t("sections.typeHint")}</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <FormLayout aside={<FormTips items={editing ? [t("tips.department"), t("tips.email")] : [t("accountHint"), t("tips.signIn")]} />}>
+          {!editing ? (
+            <FormSection icon={UsersRound} tone="bg-tone-4" title={t("sections.type")} description={t("sections.typeHint")} grid={false}>
               <fieldset className="grid gap-3 sm:grid-cols-2">
                 <legend className="sr-only">{t("sections.type")}</legend>
                 {(["BBU", "EXTERNAL"] as const).map((value) => (
-                  <label key={value} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 has-[:checked]:border-primary has-[:checked]:bg-accent">
-                    <input type="radio" value={value} className="mt-1 size-4" {...register("type")} data-testid={`type-${value}`} />
+                  <label key={value} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border bg-white/60 p-4 transition-colors hover:bg-white has-[:checked]:border-primary has-[:checked]:bg-white has-[:checked]:shadow-sm">
+                    <input type="radio" value={value} className="mt-1 size-4 accent-primary" {...register("type")} data-testid={`type-${value}`} />
                     <span>
                       <span className="block font-medium">{t(`typeOptions.${value}`)}</span>
                       <span className="block text-sm text-muted-foreground">{t(`typeOptions.${value}Hint`)}</span>
@@ -174,17 +166,10 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
                   </label>
                 ))}
               </fieldset>
-            </CardContent>
-          </Card>
-        ) : null}
+            </FormSection>
+          ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("sections.personal")}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
+          <FormSection icon={UserRound} tone="bg-tone-3" title={t("sections.personal")} description={<RequiredHint />}>
             <div className="sm:col-span-2">
               <Field id="student-name" required label={t("name")} error={err("name")}>
                 <Input autoComplete="off" {...fieldAria("student-name", { error: err("name") })} {...register("name")} />
@@ -214,20 +199,13 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
                 <Textarea rows={3} maxLength={ADDRESS_MAX} {...fieldAria("student-address", { error: err("address") })} {...register("address")} />
               </Field>
             </div>
-          </CardContent>
-        </Card>
+          </FormSection>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("sections.academic")}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
+          <FormSection icon={GraduationCap} tone="bg-tone-1" title={t("sections.academic")}>
             {editing ? (
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t("studentId")}</p>
-                <p className="min-h-11 rounded-md border bg-secondary px-3 py-2.5 text-sm [overflow-wrap:anywhere]" data-testid="student-code">
+                <p className="min-h-11 rounded-xl bg-foreground/[0.04] px-3.5 py-3 text-sm [overflow-wrap:anywhere]" data-testid="student-code">
                   {student?.systemStudentId ?? "-"}
                 </p>
                 <p className="text-sm text-muted-foreground">{t("studentIdLocked")}</p>
@@ -236,7 +214,7 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
             {!editing ? (
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t("studentId")}</p>
-                <p className="min-h-11 rounded-md border bg-secondary px-3 py-2.5 text-sm text-muted-foreground" data-testid="system-id-auto">
+                <p className="min-h-11 rounded-xl bg-foreground/[0.04] px-3.5 py-3 text-sm text-muted-foreground" data-testid="system-id-auto">
                   {t("systemIdAuto")}
                 </p>
               </div>
@@ -263,28 +241,17 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
                 </Field>
               </div>
             ) : null}
-          </CardContent>
-        </Card>
+          </FormSection>
+        </FormLayout>
 
-        {!editing ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>{t("sections.account")}</h2>
-              </CardTitle>
-              <CardDescription>{t("accountHint")}</CardDescription>
-            </CardHeader>
-          </Card>
-        ) : null}
-
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={busy} data-testid="student-submit">
-            {busy ? t("saving") : editing ? t("save") : t("create")}
-          </Button>
-          <Button asChild variant="outline">
-            <Link href={editing && student ? `/admin/students/${encodeURIComponent(student.id)}` : "/admin/students"}>{t("cancel")}</Link>
-          </Button>
-        </div>
+        <FormActions
+          submitLabel={busy ? t("saving") : editing ? t("save") : t("create")}
+          disabled={busy}
+          dirty={isDirty}
+          backHref={editing && student ? `/admin/students/${encodeURIComponent(student.id)}` : "/admin/students"}
+          backLabel={t("cancel")}
+          submitTestId="student-submit"
+        />
       </form>
 
       <Dialog

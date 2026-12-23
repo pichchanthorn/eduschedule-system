@@ -43,8 +43,7 @@ describe("the three ways to choose", () => {
   it("offers Automatic, the 12 built-in posters and an upload, as one keyboard-friendly radio group", () => {
     const html = render("en");
     expect(html).toContain("Automatic");
-    expect(html).toContain("Built-in posters");
-    expect(html).toContain("Upload custom poster");
+    expect(html).toContain("Upload your own photo");
     expect(html).toContain("<fieldset");
     expect(html).toContain("<legend");
     expect(count(html, 'type="radio"')).toBe(13); // Automatic + 12; no custom option until there is an upload
@@ -53,10 +52,10 @@ describe("the three ways to choose", () => {
     expect(names.size).toBe(1);
   });
 
-  it("adds a Custom poster option once there is an uploaded picture", () => {
+  it("adds a Custom photo option once there is an uploaded picture", () => {
     const html = render("en", { uploadId: ID });
     expect(count(html, 'type="radio"')).toBe(14);
-    expect(html).toContain("Custom poster");
+    expect(html).toContain("Custom photo");
   });
 
   it("marks exactly the current choice as chosen", () => {
@@ -77,12 +76,12 @@ describe("the preview", () => {
     const html = render("en", { value: UPLOAD, uploadId: ID });
     expect(html).toContain(`src="/api/course-posters/${ID}/large"`);
     expect(html).toContain("aspect-video");
-    expect(html).toContain("Preview: Custom poster");
-    expect(html).toContain('alt="Preview of the uploaded course poster"');
+    expect(html).toContain("Preview: Custom photo");
+    expect(html).toContain('alt="Preview of the uploaded course photo"');
     expect(html).toContain("data-unoptimized=\"true\""); // the signed-in route is fetched as it is, not through the optimiser
   });
 
-  it("the Custom poster option's thumbnail is the small version", () => {
+  it("the Custom photo option's thumbnail is the small version", () => {
     const html = render("en", { value: AUTOMATIC, uploadId: ID });
     expect(html).toContain(`src="/api/course-posters/${ID}/small"`);
     expect(html).not.toContain(`/${ID}/large`);
@@ -103,8 +102,8 @@ describe("the upload control", () => {
   });
 
   it("says what state it is in", () => {
-    expect(render("en")).toContain("No custom image selected.");
-    expect(render("en", { uploadId: ID })).toContain("A custom poster is available. Choose a new image to replace it.");
+    expect(render("en")).toContain("No photo of your own yet.");
+    expect(render("en", { uploadId: ID })).toContain("A custom photo is available. Choose a new image to replace it.");
     expect(render("en", { uploadId: ID })).toContain("Choose a different image");
   });
 
@@ -150,7 +149,7 @@ describe("translations", () => {
 
   it("in Khmer the picker has no English interface text left", () => {
     const html = render("km", { uploadId: ID });
-    for (const english of ["Automatic", "Built-in posters", "Upload custom poster", "Custom poster", "Choose image", "Choose a different image", "No custom image", "Preview:", "Uploading"]) {
+    for (const english of ["Automatic", "Upload your own photo", "Custom photo", "Choose image", "Choose a different image", "No photo of your own", "Preview:", "Uploading"]) {
       expect(html, english).not.toContain(english);
     }
     expect(html).toContain("ស្វ័យប្រវត្តិ");
@@ -180,7 +179,7 @@ describe("Cancel new image", () => {
   it("is not offered for a saved custom poster on its own: it is not a new, unsaved image", () => {
     // A saved poster shows the Custom option (uploadId) but canCancel is false because nothing is unsaved.
     const html = render("en", { value: UPLOAD, uploadId: ID, canCancel: false });
-    expect(html).toContain("Custom poster");
+    expect(html).toContain("Custom photo");
     expect(html).not.toContain("Cancel new image");
   });
 

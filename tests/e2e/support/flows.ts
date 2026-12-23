@@ -218,7 +218,7 @@ export async function createPublishedSection(
   await expect(page).toHaveURL(/\/en\/admin\/sections$/);
   if (s.publish === false) return;
   await page.getByRole("link", { name: `Edit ${s.course.code} ${s.code} ${s.term.code}` }).click();
-  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByTestId("section-confirm-yes").click();
   await expect(page.getByTestId("section-status")).toHaveText("Published");
 }

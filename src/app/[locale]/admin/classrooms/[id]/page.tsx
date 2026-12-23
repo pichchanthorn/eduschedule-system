@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { ClassroomForm } from "@/features/catalog/components/classroom-form";
 import { findClassroom } from "@/features/catalog/classrooms";
 import { requireAdmin } from "@/server/session";
@@ -24,13 +23,9 @@ export default async function EditClassroomPage({ params }: { params: Promise<{ 
   if (!classroom) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={t("editTitle")} description={t("editDescription")} />
-      <Card>
-        <CardContent>
-          <ClassroomForm classroom={classroom} />
-        </CardContent>
-      </Card>
+      <ClassroomForm classroom={classroom} />
     </div>
   );
 }

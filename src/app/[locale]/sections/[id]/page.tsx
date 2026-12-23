@@ -116,7 +116,7 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
 
       {/* One grid, so everything exists once in the page: on a narrow screen registering comes first, below the title, then the poster and
           the information cards; from 1024px the information cards fill the left column beside the first two. The poster is the course's
-          chosen one, or the neutral design from the course code when none is chosen. */}
+          chosen one, or the neutral photo picked from the course code when none is chosen. */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
         <Card className="student-card student-rise rounded-2xl border-border/60 lg:col-start-2 lg:row-start-1">
           <CardHeader>

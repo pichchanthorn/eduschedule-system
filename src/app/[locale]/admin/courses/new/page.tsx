@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { CourseForm } from "@/features/catalog/components/course-form";
 import { requireAdmin } from "@/server/session";
 
@@ -18,13 +17,9 @@ export default async function NewCoursePage({ params }: { params: Promise<{ loca
   const t = await getTranslations("courses");
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={t("createTitle")} description={t("createDescription")} />
-      <Card>
-        <CardContent>
-          <CourseForm />
-        </CardContent>
-      </Card>
+      <CourseForm />
     </div>
   );
 }

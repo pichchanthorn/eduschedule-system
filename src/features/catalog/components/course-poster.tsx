@@ -11,8 +11,14 @@ import networking from "@/assets/course-posters/networking.webp";
 import programming from "@/assets/course-posters/programming.webp";
 import softwareEngineering from "@/assets/course-posters/software-engineering.webp";
 import webDevelopment from "@/assets/course-posters/web-development.webp";
+import classroom from "@/assets/course-posters/neutral/classroom.webp";
+import lectureHall from "@/assets/course-posters/neutral/lecture-hall.webp";
+import libraryAisle from "@/assets/course-posters/neutral/library-aisle.webp";
+import libraryShelves from "@/assets/course-posters/neutral/library-shelves.webp";
+import readingRoom from "@/assets/course-posters/neutral/reading-room.webp";
+import seminarRoom from "@/assets/course-posters/neutral/seminar-room.webp";
 import { cn } from "@/lib/utils";
-import { fallbackDesign, type CoursePosterKey } from "../course-poster-keys";
+import { fallbackVariant, type CoursePosterKey } from "../course-poster-keys";
 import { choosePosterSource } from "../course-poster-source";
 import type { PosterVariantName } from "../poster-upload/http";
 
@@ -37,29 +43,10 @@ const ART: Record<CoursePosterKey, StaticImageData> = {
 };
 
 /**
- * The neutral fallback: one of the designs in `FALLBACK_DESIGNS` (chosen from the course code), with a graduation
- * cap on top. It is about the university in general, not about any subject, so a course without a poster never
- * shows artwork that belongs to a different subject.
+ * The neutral photos, for a course without a chosen poster: classrooms and libraries. They are about the university in general, not
+ * about any subject, so a course never shows a picture that belongs to a different subject. Sources: assets/course-posters/CREDITS.md.
  */
-function Fallback({ courseCode }: { courseCode: string }) {
-  const v = fallbackDesign(courseCode);
-  return (
-    <div className="absolute inset-0" style={{ backgroundImage: `linear-gradient(135deg, ${v.from}, ${v.to})` }} aria-hidden="true">
-      <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="size-full">
-        <circle cx={v.halo[0]} cy={v.halo[1]} r={v.halo[2]} fill="#FFFFFF" opacity="0.5" />
-        <circle cx={v.ring[0]} cy={v.ring[1]} r={v.ring[2]} fill="none" stroke="#FFFFFF" strokeWidth="9" opacity="0.6" />
-        {[0, 1, 2, 3, 4].flatMap((col) =>
-          [0, 1, 2].map((row) => <circle key={`${col}-${row}`} cx={v.dots[0] + col * 8} cy={v.dots[1] + row * 8} r="1.3" fill="#FFFFFF" />),
-        )}
-        {/* A graduation cap: the university, not a subject. */}
-        <path d="M80 26 L114 41 L80 56 L46 41 Z" fill="#292524" />
-        <path d="M62 50 V62 C72 70 88 70 98 62 V50 L80 58 Z" fill="#18181B" />
-        <path d="M114 41 V62" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="114" cy="64" r="3.4" fill="#F59E0B" />
-      </svg>
-    </div>
-  );
-}
+const NEUTRAL: readonly StaticImageData[] = [libraryAisle, lectureHall, classroom, readingRoom, libraryShelves, seminarRoom];
 
 // Roughly how wide the poster is drawn at each size, so the browser can ask for a file that is not larger than needed.
 const SIZES = {
@@ -79,10 +66,10 @@ interface CoursePosterProps {
   alt?: string;
   /**
    * The chosen poster key, if the course has one. Anything that is not exactly one of the 12 keys (null,
-   * undefined, a wrong-case name, a path, a URL) is ignored and the neutral fallback is shown instead.
+   * undefined, a wrong-case name, a path, a URL) is ignored and the neutral photo is shown instead.
    */
   posterKey?: unknown;
-  /** The course code. Picks the neutral fallback design, so a course looks the same everywhere. */
+  /** The course code. Picks the neutral photo, so a course looks the same everywhere. */
   courseCode: string;
   /** "card" for course cards and the detail page; "thumb" for small previews. Changes only the size hint. */
   variant?: keyof typeof SIZES;
@@ -97,7 +84,7 @@ interface CoursePosterProps {
 /**
  * A course poster at 16:9. It reserves its space before the image arrives (so the page does not jump).
  *
- * Which picture: an uploaded poster if the course has one, else its built-in poster, else the neutral fallback
+ * Which picture: an uploaded poster if the course has one, else its built-in poster, else a neutral photo
  * (see `choosePosterSource`). An uploaded picture is not optimised by Next.js (`unoptimized`): the optimiser fetches
  * images on the server without the visitor's cookie, so the signed-in image route would refuse it. The route already
  * serves two small WebP sizes, so nothing is lost. The built-in posters and the fallback are decorative (the course
@@ -134,7 +121,7 @@ export function CoursePoster({
           className="object-cover"
         />
       ) : (
-        <Fallback courseCode={courseCode} />
+        <Image src={NEUTRAL[fallbackVariant(courseCode)]!} alt="" fill sizes={sizes ?? SIZES[variant]} priority={priority} className="object-cover" />
       )}
     </div>
   );

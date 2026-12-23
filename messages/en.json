@@ -373,7 +373,28 @@
     "empty": "No courses yet. Create the first one.",
     "listLabel": "List of courses",
     "titleColumn": "Title",
-    "backToList": "Back to courses"
+    "backToList": "Back to courses",
+    "searchPlaceholder": "Search by code or title",
+    "filters": {
+      "offered": "With sections",
+      "unused": "No sections yet"
+    },
+    "creditsValue": "{count, plural, one {# credit} other {# credits}}",
+    "sectionsValue": "{count, plural, =0 {No sections yet} one {# section} other {# sections}}",
+    "form": {
+      "basics": "Course details",
+      "basicsHint": "What students read when they browse courses.",
+      "photo": "Course photo",
+      "preview": "What students see",
+      "previewTitle": "Course title",
+      "previewCode": "CODE",
+      "use": "Where it is used",
+      "published": "Published sections",
+      "drafts": "Draft sections",
+      "tipCode": "Keep the code short and unique, for example DB201.",
+      "tipKhmer": "Add the Khmer title so that students who use Khmer can read it.",
+      "tipLive": "Changes show at once on every section of this course."
+    }
   },
   "terms": {
     "title": "Terms",
@@ -388,7 +409,27 @@
     "nameColumn": "Name",
     "datesColumn": "Term dates",
     "registrationColumn": "Registration window",
-    "backToList": "Back to terms"
+    "backToList": "Back to terms",
+    "searchPlaceholder": "Search by code or name",
+    "sectionsValue": "{count, plural, =0 {No sections yet} one {# section} other {# sections}}",
+    "window": {
+      "OPEN": "Registration open",
+      "NOT_OPEN_YET": "Opens later",
+      "CLOSED": "Registration closed"
+    },
+    "form": {
+      "details": "Term details",
+      "tipWindow": "Students can register and cancel only while the registration window is open.",
+      "tipCancel": "After it closes, only an administrator can add or cancel a registration."
+    },
+    "timeline": {
+      "title": "In date order",
+      "opens": "Registration starts",
+      "closes": "Registration ends",
+      "starts": "First day of the term",
+      "ends": "Last day of the term",
+      "notChosen": "Not chosen yet"
+    }
   },
   "classrooms": {
     "title": "Classrooms",
@@ -411,7 +452,14 @@
     "inactive": "Inactive",
     "activeLabel": "Can be chosen for classes",
     "activeHint": "Turn this off when the room is no longer used. Classes that already use it keep it.",
-    "backToList": "Back to classrooms"
+    "backToList": "Back to classrooms",
+    "searchPlaceholder": "Search by room or building",
+    "form": {
+      "details": "Classroom details",
+      "tipClash": "The system does not let two classes use the same room at the same time.",
+      "tipSeats": "The number of students is set on each section, not here.",
+      "tipInactive": "A room is never deleted. Turn it off and past timetables stay complete."
+    }
   },
   "instructors": {
     "title": "Instructors",
@@ -466,6 +514,15 @@
         "title": "Turn sign-in on for {name}?",
         "description": "The instructor can sign in again with the password they had."
       }
+    },
+    "searchPlaceholder": "Search by name or email",
+    "sectionsColumn": "Sections",
+    "noEmail": "No email address",
+    "form": {
+      "details": "Instructor details",
+      "teaching": "What they teach",
+      "tipClash": "The system does not let an instructor teach two classes at the same time.",
+      "tipAccount": "An instructor needs an email address before you can create an account for them."
     }
   },
   "sections": {
@@ -497,27 +554,36 @@
     "working": "Working…",
     "viewTitle": "Section details",
     "viewDescription": "A read-only record of this section.",
-    "notPublished": "Not published"
+    "notPublished": "Not published",
+    "searchPlaceholder": "Search by course, section or instructor",
+    "form": {
+      "details": "Section details",
+      "tipDraft": "Students cannot see a draft. Publish the section when it is ready.",
+      "tipLock": "After publishing, the course, term, section code, days and times are locked.",
+      "tipClash": "Classrooms and instructors from the lists are checked for time clashes when you save.",
+      "tipCapacity": "The capacity cannot go below the number of students already registered.",
+      "draftNote": "Publish the section so that students can find it.",
+      "publishedNote": "Students can see this section."
+    }
   },
   "coursePoster": {
-    "legend": "Course poster",
-    "hint": "Choose the poster students see on this course's card: Automatic, one of the built-in posters, or your own picture. Automatic uses a neutral design picked from the course code.",
+    "legend": "Course photo",
+    "hint": "Choose the photo students see on this course's card: Automatic, one of the built-in photos, or your own picture. Automatic uses a classroom or library photo picked from the course code.",
     "automatic": "Automatic",
     "preview": "Preview: {name}",
-    "custom": "Custom poster",
-    "builtinHeading": "Built-in posters",
+    "custom": "Custom photo",
     "upload": {
-      "heading": "Upload custom poster",
+      "heading": "Upload your own photo",
       "hint": "JPEG, PNG or WebP, up to {maxMb} MB, at least {minWidth} × {minHeight} pixels. The picture is cropped to 16:9 from the centre.",
       "choose": "Choose image",
       "replace": "Choose a different image",
-      "none": "No custom image selected.",
-      "available": "A custom poster is available. Choose a new image to replace it.",
+      "none": "No photo of your own yet.",
+      "available": "A custom photo is available. Choose a new image to replace it.",
       "uploading": "Uploading…",
-      "ready": "Upload complete. Save the course to use this poster.",
-      "previewAlt": "Preview of the uploaded course poster",
+      "ready": "Upload complete. Save the course to use this photo.",
+      "previewAlt": "Preview of the uploaded course photo",
       "cancelNew": "Cancel new image",
-      "cancelled": "The new image was cancelled. The previous poster is selected again.",
+      "cancelled": "The new image was cancelled. The previous photo is selected again.",
       "errors": {
         "UNSUPPORTED_TYPE": "This file type is not supported. Choose a JPEG, PNG or WebP image.",
         "TOO_LARGE": "This file is larger than {maxMb} MB. Choose a smaller image.",
@@ -526,7 +592,7 @@
         "DIMENSIONS_TOO_LARGE": "This image is too large. Choose an image with smaller dimensions.",
         "BUSY": "The system is busy right now. Please try again in a moment.",
         "UNAUTHENTICATED": "Please sign in again to continue.",
-        "FORBIDDEN": "You do not have permission to upload posters.",
+        "FORBIDDEN": "You do not have permission to upload photos.",
         "NETWORK": "The upload could not reach the server. Check your connection and try again.",
         "UNKNOWN": "The upload did not work. Please try again."
       }
@@ -852,7 +918,12 @@
       "close": "Close",
       "createdTitle": "Student created",
       "createdDescription": "Copy the temporary password now and give it to the student.",
-      "viewStudent": "View student"
+      "viewStudent": "View student",
+      "tips": {
+        "department": "The earlier department stays in the student’s history.",
+        "email": "The student signs in with this email address.",
+        "signIn": "The student signs in with the email address you enter here."
+      }
     },
     "photo": {
       "choose": "Choose a photo",
@@ -1230,7 +1301,14 @@
       "create": "Create draft",
       "save": "Save changes",
       "saving": "Saving…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "message": "Message",
+      "preview": "What students see",
+      "tips": {
+        "revision": "Each change you save is kept in the revision history below.",
+        "draft": "Saving makes a draft. You can check it, then publish it now or schedule it.",
+        "once": "A student in several of the chosen groups gets the announcement once."
+      }
     },
     "actions": {
       "publishNow": "Publish now",
@@ -1696,5 +1774,20 @@
     "sendAgain": "Send a new code",
     "otherAddress": "Use another address",
     "verified": "You are verified as a BBU student with {email}."
+  },
+  "adminList": {
+    "filter": "Filter the list",
+    "all": "All",
+    "clearSearch": "Clear the search",
+    "clear": "Clear search and filter",
+    "noMatch": "Nothing matches your search.",
+    "showing": "Showing {count} of {total}",
+    "filters": "Filters",
+    "filtersOn": "Filters ({count} on)"
+  },
+  "adminForm": {
+    "tips": "Good to know",
+    "unsaved": "Unsaved changes",
+    "unchanged": "No changes yet"
   }
 }

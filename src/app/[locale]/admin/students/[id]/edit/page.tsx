@@ -24,7 +24,7 @@ export default async function EditStudentPage({ params }: { params: Promise<{ lo
   const departments = await listSelectableDepartments(admin.id, student.department?.id ?? null);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader title={t("editTitle")} description={student.name} />
       <StudentForm
         departments={departments}

@@ -49,6 +49,10 @@ async function signIn(page: Page, email: string, password: string) {
 const rowWithLink = (page: Page, linkName: string) =>
   page.getByRole("row").filter({ has: page.getByRole("link", { name: linkName }) });
 
+/** The course card that holds a given link: courses are cards, not table rows. */
+const cardWithLink = (page: Page, linkName: string) =>
+  page.getByTestId("course-card").filter({ has: page.getByRole("link", { name: linkName }) });
+
 async function createCourse(page: Page, c: { code: string; titleEn: string; titleKm?: string; credits: string }) {
   await page.goto("/en/admin/courses/new");
   await page.getByLabel("Code", { exact: true }).fill(c.code);
@@ -165,7 +169,7 @@ test("Courses: the list starts empty, the form validates, and a course can be cr
   await expect(page.getByText("Enter a whole number of at least 1.")).toBeVisible();
 
   await createCourse(page, COURSE_A);
-  const row = rowWithLink(page, `Edit ${COURSE_A.code}`);
+  const row = cardWithLink(page, `Edit ${COURSE_A.code}`);
   await expect(row).toContainText(COURSE_A.titleEn);
   await expect(row).toContainText("3");
   await expect(page.getByTestId("courses-empty")).toHaveCount(0);
@@ -192,10 +196,20 @@ test("Courses: a duplicate code is refused, and a course can be edited", async (
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/en\/admin\/courses$/);
 
-  const row = rowWithLink(page, `Edit ${COURSE_A.code}`);
+  const row = cardWithLink(page, `Edit ${COURSE_A.code}`);
   await expect(row).toContainText(COURSE_A_RENAMED);
   await expect(row).toContainText("4");
   await shot(page, "23-courses-list");
+
+  // The search looks at the code and both titles, and says so when nothing matches.
+  const search = page.getByRole("searchbox", { name: "Search by code or title" });
+  await search.fill("ប្រព័ន្ធ");
+  await expect(page.getByTestId("course-card")).toHaveCount(1);
+  await expect(row).toBeVisible();
+  await search.fill("no such course");
+  await expect(page.getByTestId("list-no-match")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search and filter" }).click();
+  await expect(page.getByTestId("course-card")).toHaveCount(2);
 });
 
 test("Courses: a poster can be chosen, is kept by a save that does not touch it, and Automatic clears it", async () => {
@@ -436,6 +450,15 @@ test("Sections: the term filter narrows the list, is kept in the URL, and surviv
   await filter.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByTestId("sections-table").getByRole("row")).toHaveCount(5);
 
+  // The search and the status chips narrow the rows already on the page.
+  const listFilter = page.getByTestId("list-filter");
+  await listFilter.getByRole("searchbox").fill("cs200");
+  await expect(page.getByTestId("sections-table").getByRole("row")).toHaveCount(3); // header + 2
+  await listFilter.getByRole("button", { name: "Published" }).click();
+  await expect(page.getByTestId("list-no-match")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search and filter" }).click();
+  await expect(page.getByTestId("sections-table").getByRole("row")).toHaveCount(5);
+
   // A made-up or hostile filter value is plain data: it matches nothing and breaks nothing.
   for (const value of ["no-such-term", "' OR '1'='1", "<script>alert(1)</script>"]) {
     const response = await page.goto(`/en/admin/sections?term=${encodeURIComponent(value)}`);
@@ -466,7 +489,7 @@ test("Sections: a draft is fully editable, and Publish asks for confirmation", a
   await shot(page, "30-section-draft-edit");
 
   // First click only opens the confirmation; nothing is published yet.
-  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   const confirm = page.getByTestId("section-confirm");
   await expect(confirm).toContainText("Publish this section?");
   await expect(confirm).toContainText("cannot be moved back to draft");
@@ -477,14 +500,14 @@ test("Sections: a draft is fully editable, and Publish asks for confirmation", a
   await page.getByRole("button", { name: "Keep as is" }).click();
   await expect(confirm).toHaveCount(0);
   await expect(page.getByTestId("section-status")).toHaveText("Draft");
-  await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
 });
 
 test("Sections: after publishing, only the capacity can be changed", async () => {
   // Make an unsaved change to the code first, then publish. The unsaved text must not leak into later saves.
   await page.getByLabel("Section code").fill("UNSAVED");
 
-  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByTestId("section-confirm-yes").click();
 
   await expect(page.getByTestId("section-status")).toHaveText("Published");
@@ -501,7 +524,7 @@ test("Sections: after publishing, only the capacity can be changed", async () =>
   await expect(page.getByLabel("Course", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Capacity")).toBeEditable();
   // Publish is gone; Cancel section is still offered.
-  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel section" })).toBeVisible();
   await shot(page, "32-section-published-locked");
 
@@ -522,7 +545,7 @@ test("Sections: cancelling a published section asks for confirmation, then makes
   // it can be cancelled from the published state.
   await page.getByRole("link", { name: "Edit SAD101 A 2027-T1" }).click();
   await expect(page.getByTestId("section-status")).toHaveText("Draft");
-  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByTestId("section-confirm-yes").click();
   await expect(page.getByTestId("section-status")).toHaveText("Published");
 
@@ -573,7 +596,7 @@ test("Sections: a draft can be cancelled directly, and a cancelled section canno
 
   // Reloading the cancelled section's page offers nothing to change.
   await page.getByRole("link", { name: "Edit CS200 C 2027-T1" }).click();
-  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel section" })).toHaveCount(0);
 
   const response = await page.goto("/en/admin/sections/no-such-section");

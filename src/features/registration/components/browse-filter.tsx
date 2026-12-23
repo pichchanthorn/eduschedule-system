@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { WEEKDAYS } from "@/domain/schedule";
 import { ALL_TERMS, countFilters, DAY_PART_KEYS, SEARCH_MAX, type SectionFilters } from "../browse";
-import { FilterPanel } from "./filter-panel";
+import { FilterPanel } from "@/components/filter-panel";
 
 interface BrowseFilterProps {
   terms: { id: string; label: string }[];
