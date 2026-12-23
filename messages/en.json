@@ -116,7 +116,9 @@
     "BBU_EMAIL_LIMIT": "Too many codes were requested. Please try again in an hour.",
     "BBU_EMAIL_NOT_SENT": "The code could not be sent. Please try again in a minute.",
     "BBU_CODE_WRONG": "This code is not correct. Check the email and try again.",
-    "BBU_CODE_EXPIRED": "This code no longer works. Ask for a new one."
+    "BBU_CODE_EXPIRED": "This code no longer works. Ask for a new one.",
+    "MATERIALS_FULL": "This section already has the most materials it can have.",
+    "MATERIALS_NOT_READY": "Class materials are not available yet. Please contact an administrator."
   },
   "validation": {
     "required": "This field is required.",
@@ -147,7 +149,8 @@
     "tooManyMeetings": "A section can have at most 14 meetings a week.",
     "classroomInactive": "This classroom is inactive and cannot be chosen.",
     "instructorInactive": "This instructor is inactive and cannot be chosen.",
-    "invalidVerificationCode": "Enter the 6 digits from the email."
+    "invalidVerificationCode": "Enter the 6 digits from the email.",
+    "invalidLink": "Enter a full link that starts with https://."
   },
   "account": {
     "title": "My account",
@@ -1933,5 +1936,46 @@
     "tips": "Good to know",
     "unsaved": "Unsaved changes",
     "unchanged": "No changes yet"
+  },
+  "materials": {
+    "title": "Class materials",
+    "studentDescription": "Links your instructor shares with this class.",
+    "empty": "No materials yet. They will appear here when your instructor adds them.",
+    "manageDescription": "Links for this section. Only students registered in it can see them.",
+    "manageEmpty": "No materials yet. Add a link to your slides, a video or something to read.",
+    "add": "Add a link",
+    "addTitle": "Add a link",
+    "edit": "Edit",
+    "editTitle": "Edit the link",
+    "remove": "Remove",
+    "removeTitle": "Remove this link?",
+    "removeDescription": "Students will no longer see it here. The file itself is not deleted.",
+    "removeConfirm": "Yes, remove",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "working": "Saving…",
+    "full": "This section has {max} materials, the most it can have. Remove one to add another.",
+    "newTab": "(opens in a new tab)",
+    "notReady": "Class materials are not switched on yet: the database needs an update. Run “pnpm db:deploy”, then reload this page.",
+    "fields": {
+      "title": "Title",
+      "titleExample": "Week 1: Introduction",
+      "url": "Link",
+      "urlHint": "Starts with https://. For Google Drive, first share the file so that students can open it.",
+      "kind": "Type",
+      "note": "Note (optional)"
+    },
+    "kinds": {
+      "SLIDES": "Slides",
+      "VIDEO": "Video",
+      "READING": "Reading",
+      "OTHER": "Other"
+    },
+    "done": {
+      "added": "The link was added.",
+      "saved": "The changes were saved.",
+      "removed": "The link was removed."
+    }
   }
 }

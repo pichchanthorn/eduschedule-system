@@ -12,6 +12,8 @@ import { cambodiaMomentFormat, parseDateOnly } from "@/domain/timezone";
 import { CourseCode } from "@/features/catalog/components/course-code";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
 import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
+import { MaterialItem } from "@/features/materials/components/material-item";
+import { listMyMaterials } from "@/features/materials/materials";
 import { sectionAvailability, sectionWindowState, type SectionAvailability } from "@/features/registration/browse";
 import { RegisterSteps } from "@/features/registration/components/register-steps";
 import { SectionChip } from "@/features/registration/components/section-chip";
@@ -58,11 +60,14 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
   // Only PUBLISHED sections come back. An unknown, draft or cancelled section is null: the default 404.
   const section = await findBrowsableSection(student.id, id);
   if (!section) notFound();
+  // Null unless this student is registered in the section now; the check is in the data function.
+  const materials = await listMyMaterials(student.id, section.id);
 
   const t = await getTranslations("sectionDetail");
   const tb = await getTranslations("browse");
   const tcat = await getTranslations("catalog");
   const tsc = await getTranslations("schedule");
+  const tm = await getTranslations("materials");
   const format = await getFormatter();
 
   const now = systemClock();
@@ -154,6 +159,26 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
           className="student-card student-rise max-w-xl rounded-2xl border border-border/60 lg:col-start-2 lg:row-start-2 lg:max-w-none"
         />
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          {materials ? (
+            <Card className="student-card student-rise rounded-2xl border-border/60" data-testid="materials">
+              <CardHeader>
+                <CardTitle>
+                  <h2>{tm("title")}</h2>
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">{materials.length > 0 ? tm("studentDescription") : tm("empty")}</p>
+              </CardHeader>
+              {materials.length > 0 ? (
+                <CardContent>
+                  <ul className="space-y-2.5">
+                    {materials.map((material) => (
+                      <MaterialItem key={material.id} material={material} />
+                    ))}
+                  </ul>
+                </CardContent>
+              ) : null}
+            </Card>
+          ) : null}
+
           <Card className="student-card student-rise rounded-2xl border-border/60">
             <CardHeader>
               <CardTitle>

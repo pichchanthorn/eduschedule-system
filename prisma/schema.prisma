@@ -314,6 +314,7 @@ model Section {
   registrations Registration[]
   // When it meets each week. Empty means "no fixed time". Days and times can be set while it is a DRAFT, or once in a published section that has none; after that they are locked.
   meetings      SectionMeeting[]
+  materials     SectionMaterial[]
 
   @@unique([courseId, termId, sectionCode])
   // Lets registration reference (id, course_id, term_id) together, so a registration's copy of the
@@ -373,6 +374,33 @@ model SectionMeeting {
   @@index([sectionId])
   @@index([classroomId, dayOfWeek])
   @@map("section_meeting")
+}
+
+enum MaterialKind {
+  SLIDES
+  VIDEO
+  READING
+  OTHER
+}
+
+/// A link that the instructor or an administrator shares with a section's registered students. Only the address is kept, never a file.
+/// Hand-written CHECKs in the migration: title 1 to 120 characters and note 1 to 300 after trimming (the note may be NULL), and the
+/// address starts with https:// and has at most 2000 characters.
+///
+/// Query this table only through src/features/materials: a site that has not run the migration has no such table, and that code copes.
+model SectionMaterial {
+  id        String       @id @default(uuid())
+  sectionId String       @map("section_id")
+  section   Section      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  title     String
+  url       String
+  note      String?
+  kind      MaterialKind @default(OTHER)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @default(now()) @updatedAt @map("updated_at")
+
+  @@index([sectionId, createdAt])
+  @@map("section_material")
 }
 
 // A real room that classes can be booked into. Never deleted: a room that is no longer used is made inactive, which keeps the
