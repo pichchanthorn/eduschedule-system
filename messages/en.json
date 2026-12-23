@@ -28,7 +28,12 @@
     "subtitleSignInOnly": "Sign in to continue.",
     "pathsLabel": "Account access options",
     "tabSignIn": "Sign in",
-    "tabSignUp": "New external learner"
+    "tabSignUp": "New external learner",
+    "features": {
+      "browse": "Find a class and register online",
+      "conflict": "Clashes with your timetable are caught before you register",
+      "timetable": "See your weekly timetable at any time"
+    }
   },
   "signIn": {
     "title": "Sign in to your account",
@@ -38,7 +43,9 @@
     "password": "Password",
     "submit": "Sign in",
     "submitting": "Signing in…",
-    "invalidCredentials": "Incorrect email or password."
+    "invalidCredentials": "Incorrect email or password.",
+    "forgotTitle": "Forgot your password?",
+    "forgotNote": "Please contact an administrator. They can give you a new temporary password."
   },
   "signUp": {
     "title": "Create an external learner account",

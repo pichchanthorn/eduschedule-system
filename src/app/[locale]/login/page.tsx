@@ -1,7 +1,9 @@
+import { BookOpen, CalendarDays, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LoginTabs, SignInCard } from "@/features/auth/components/login-tabs";
-import { AuthHeader } from "@/components/layout/auth-header";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { homePathFor } from "@/domain/account";
 import { redirect } from "@/i18n/navigation";
 import { getEnv } from "@/lib/env";
@@ -12,6 +14,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = await getTranslations({ locale, namespace: "signIn" });
   return { title: t("submit") };
 }
+
+/** What the system does, beside the form on a wide screen. */
+const FEATURES = [
+  { key: "browse", icon: BookOpen, tone: "bg-tone-1" },
+  { key: "conflict", icon: ShieldCheck, tone: "bg-tone-3" },
+  { key: "timetable", icon: CalendarDays, tone: "bg-tone-2" },
+] as const;
 
 export default async function LoginPage({
   params,
@@ -40,13 +49,38 @@ export default async function LoginPage({
         {tc("skipToContent")}
       </a>
 
-      <AuthHeader />
-      <main id="main" className="mx-auto w-full max-w-lg px-4 pt-8 pb-12 sm:pt-12">
-        <div className="mb-6 space-y-3 text-center sm:mb-8">
-          <h1 className="text-2xl leading-normal font-semibold text-balance sm:text-3xl">{t("title")}</h1>
-          <p className="leading-relaxed text-pretty text-muted-foreground">{signUpOpen ? t("subtitle") : t("subtitleSignInOnly")}</p>
+      <header className="mx-auto flex w-full max-w-5xl justify-end px-4 pt-4 sm:px-6">
+        <LanguageSwitcher />
+      </header>
+
+      {/* One column up to 1024px: whose system this is, then the form. From there the two sit side by side, centred on the screen. */}
+      <main
+        id="main"
+        className="mx-auto grid w-full max-w-lg gap-6 px-4 pt-2 pb-12 sm:gap-8 lg:min-h-[calc(100dvh-8rem)] lg:max-w-5xl lg:grid-cols-[1fr_28rem] lg:items-center lg:gap-14 lg:px-6"
+      >
+        <div className="text-center lg:text-start">
+          {/* The names are written beside the crest, so it needs no alt text. */}
+          <div className="flex flex-col items-center gap-3 lg:flex-row lg:gap-4" data-testid="login-brand">
+            <Image src="/brand/bbu-logo.png" alt="" width={148} height={200} priority className="h-20 w-auto shrink-0 drop-shadow-md sm:h-24" />
+            <p className="min-w-0">
+              <span className="block text-xl leading-snug font-semibold">{tc("appName")}</span>{" "}
+              <span className="block text-sm text-muted-foreground">{tc("universityName")}</span>
+            </p>
+          </div>
+          <h1 className="mt-4 text-2xl leading-normal font-semibold text-balance sm:text-3xl lg:mt-8">{t("title")}</h1>
+          <p className="mt-1 leading-relaxed text-pretty text-muted-foreground lg:mt-3 lg:text-lg">{signUpOpen ? t("subtitle") : t("subtitleSignInOnly")}</p>
+          <ul className="mt-8 hidden space-y-4 lg:block">
+            {FEATURES.map(({ key, icon: Icon, tone }) => (
+              <li key={key} className="flex items-center gap-3">
+                <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-2xl ${tone}`}>
+                  <Icon className="size-5" />
+                </span>
+                <span className="min-w-0 text-pretty">{t(`features.${key}`)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        {signUpOpen ? <LoginTabs defaultTab={mode === "signup" ? "signup" : "signin"} /> : <SignInCard />}
+        <div className="min-w-0">{signUpOpen ? <LoginTabs defaultTab={mode === "signup" ? "signup" : "signin"} /> : <SignInCard />}</div>
       </main>
     </div>
   );
