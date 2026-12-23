@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ClipboardList } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
 import { Button } from "@/components/ui/button";
 import { RegistrationCard } from "@/features/registration/components/registration-card";
@@ -35,18 +36,20 @@ export default async function MyRegistrationsPage({ params }: { params: Promise<
       <StudentPageHeader title={t("title")} description={t("description")} />
 
       {registrations.length === 0 ? (
-        <div
-          className="student-card student-rise space-y-4 rounded-2xl border border-border/60 bg-card px-4 py-10 text-center"
-          data-testid="registrations-empty"
+        <EmptyState
+          icon={ClipboardList}
+          testId="registrations-empty"
+          action={
+            <Button asChild>
+              <Link href="/sections">
+                <BookOpen aria-hidden="true" />
+                {tn("browse")}
+              </Link>
+            </Button>
+          }
         >
-          <p className="text-muted-foreground">{t("empty")}</p>
-          <Button asChild>
-            <Link href="/sections">
-              <BookOpen aria-hidden="true" />
-              {tn("browse")}
-            </Link>
-          </Button>
-        </div>
+          {t("empty")}
+        </EmptyState>
       ) : (
         <>
           {!hasActive ? (

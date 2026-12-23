@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { courseTone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { CancelRegistrationButton } from "./cancel-registration-button";
+import { SectionChip } from "./section-chip";
 
 interface RegistrationCardProps {
   registration: RegistrationDto;
@@ -65,26 +66,23 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
       {/* A coloured edge backs up the status badge; the badge text is what carries the meaning. */}
       <span aria-hidden="true" className={active ? cn("absolute inset-y-0 start-0 w-1.5", courseTone(section.course.code)) : "absolute inset-y-0 start-0 w-1.5 bg-border"} />
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="min-w-0 flex-1 basis-40 text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
-          <CourseCode code={section.course.code} />{" "}
-          <span className="font-normal text-muted-foreground">
-            {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
-          </span>
-        </h2>
+        <div className="min-w-0 flex-1 basis-40">
+          <h2 className="text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
+            <CourseCode code={section.course.code} /> <SectionChip code={section.sectionCode} />
+            <span className="mt-1.5 block font-normal text-muted-foreground">
+              {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
+            </span>
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {tb("fields.term")}: {section.term.code}
+          </p>
+        </div>
         <Badge variant={active ? "success" : "secondary"} data-testid="registration-status">
           {t(`status.${registration.status}`)}
         </Badge>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{tb("fields.term")}</dt>
-          <dd className="font-medium [overflow-wrap:anywhere]">{section.term.code}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{tb("fields.section")}</dt>
-          <dd className="font-medium [overflow-wrap:anywhere]">{section.sectionCode}</dd>
-        </div>
         <div className="min-w-0">
           <dt className="text-muted-foreground">{t("fields.registeredOn")}</dt>
           <dd className="font-medium">{moment(registration.registeredAt)}</dd>

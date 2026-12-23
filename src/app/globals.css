@@ -116,6 +116,16 @@
   }
 }
 
+/* The asterisk of a required field. It is drawn, not written: the control itself says "required" to a screen reader. */
+[data-slot="label"][data-required] {
+  gap: 0.25rem;
+}
+[data-slot="label"][data-required]::after {
+  content: "*";
+  content: "*" / "";
+  color: var(--destructive);
+}
+
 /* The pages without a menu (sign-in, not found, errors): the page grey with two faint washes of colour. */
 .student-bg {
   background-color: var(--background);

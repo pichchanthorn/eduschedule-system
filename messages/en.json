@@ -11,7 +11,8 @@
     "loading": "Loading…",
     "retry": "Try again",
     "universityName": "Build Bright University",
-    "myAccount": "My account"
+    "myAccount": "My account",
+    "requiredHint": "Fields marked * are required."
   },
   "notFound": {
     "title": "Page not found",
@@ -183,7 +184,14 @@
     "keptByAdministrators": "An administrator keeps your name and email address up to date.",
     "instructorDescription": "Your photo and password. Your name and email address are kept by an administrator.",
     "verifiedBySchoolEmail": "Verified by school email on {date}",
-    "discountNoteSchoolEmail": "Eligibility depends on verification: by an administrator, or by a code sent to your BBU school email."
+    "discountNoteSchoolEmail": "Eligibility depends on verification: by an administrator, or by a code sent to your BBU school email.",
+    "nextClass": {
+      "title": "Next class",
+      "now": "Now",
+      "tomorrow": "Tomorrow",
+      "openTimetable": "View timetable",
+      "empty": "You have no upcoming class. Register for a section and its next class shows here."
+    }
   },
   "changePassword": {
     "title": "Set a new password",

@@ -8,6 +8,7 @@ import {
   defaultTerm,
   defaultWeek,
   findFirstConflict,
+  findNextMeeting,
   groupMeetings,
   isDateOnly,
   MAX_MEETINGS_PER_SECTION,
@@ -222,5 +223,40 @@ describe("first-schedule messages", () => {
     const km = read("km");
     expect(km.errors.STUDENT_SCHEDULE_CONFLICT).toMatch(/[ក-៿]/);
     expect(km.schedule.firstScheduleNotice).toMatch(/[ក-៿]/);
+  });
+});
+
+describe("the next meeting", () => {
+  // 2026-12-23 is a Wednesday.
+  const TODAY = "2026-12-23";
+  const inTerm = (id: string, day: number, startTime: string, endTime: string, startDate = "2026-12-14", endDate = "2027-04-12") => ({ id, day, startTime, endTime, startDate, endDate });
+  const next = (meetings: ReturnType<typeof inTerm>[], time: string, today = TODAY) => {
+    const found = findNextMeeting(meetings, today, time);
+    return found ? [found.meeting.id, found.date, found.inProgress] : null;
+  };
+
+  it("is the first one after now, across days", () => {
+    const week = [inTerm("mon", 1, "08:00", "09:30"), inTerm("fri", 5, "08:00", "09:30"), inTerm("thu", 4, "13:00", "14:30"), inTerm("thu-early", 4, "08:00", "09:30")];
+    expect(next(week, "10:00")).toEqual(["thu-early", "2026-12-24", false]);
+  });
+
+  it("is a class of today until that class ends, then a week later", () => {
+    const wed = [inTerm("wed", 3, "08:00", "09:30")];
+    expect(next(wed, "07:59")).toEqual(["wed", "2026-12-23", false]);
+    expect(next(wed, "08:00")).toEqual(["wed", "2026-12-23", true]);
+    expect(next(wed, "09:29")).toEqual(["wed", "2026-12-23", true]);
+    expect(next(wed, "09:30")).toEqual(["wed", "2026-12-30", false]);
+  });
+
+  it("stays inside the dates of the class's own term", () => {
+    expect(next([inTerm("future", 1, "08:00", "09:30", "2027-01-06", "2027-05-01")], "10:00")).toEqual(["future", "2027-01-11", false]); // the first Monday after the term starts
+    expect(next([inTerm("last-day", 3, "08:00", "09:30", "2026-07-01", TODAY)], "08:30")).toEqual(["last-day", TODAY, true]); // the last day counts
+    expect(next([inTerm("over", 3, "08:00", "09:30", "2026-07-01", TODAY)], "09:30")).toBeNull();
+    expect(next([inTerm("past", 4, "08:00", "09:30", "2026-07-01", "2026-11-30")], "08:00")).toBeNull();
+  });
+
+  it("looks at every term when terms overlap, and is null with no meetings", () => {
+    expect(next([inTerm("long", 5, "08:00", "09:30"), inTerm("short", 4, "18:00", "20:00", "2026-12-20", "2026-12-31")], "10:00")).toEqual(["short", "2026-12-24", false]);
+    expect(next([], "10:00")).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Field, fieldAria } from "@/components/forms/field";
+import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -151,6 +151,8 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
           </Alert>
         ) : null}
 
+        <RequiredHint />
+
         {!editing ? (
           <Card>
             <CardHeader>
@@ -184,11 +186,11 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <Field id="student-name" label={t("name")} error={err("name")}>
+              <Field id="student-name" required label={t("name")} error={err("name")}>
                 <Input autoComplete="off" {...fieldAria("student-name", { error: err("name") })} {...register("name")} />
               </Field>
             </div>
-            <Field id="student-email" label={t("email")} error={err("email")} hint={editing ? t("emailChangeHint") : undefined}>
+            <Field id="student-email" required label={t("email")} error={err("email")} hint={editing ? t("emailChangeHint") : undefined}>
               <Input type="email" inputMode="email" autoComplete="off" {...fieldAria("student-email", { error: err("email"), hint: editing ? "x" : undefined })} {...register("email")} />
             </Field>
             <Field id="student-phone" label={t("phone")} error={err("phone")}>
@@ -244,7 +246,7 @@ export function StudentForm({ student, departments }: { student?: EditableStuden
                 <Input autoComplete="off" {...fieldAria("student-university-id", { error: err("universityStudentId"), hint: t("universityStudentIdHint") })} {...register("universityStudentId")} />
               </Field>
             ) : null}
-            <Field id="student-department" label={isBbu ? t("department") : t("departmentOptional")} error={err("departmentId")}>
+            <Field id="student-department" required={isBbu} label={isBbu ? t("department") : t("departmentOptional")} error={err("departmentId")}>
               <Select {...fieldAria("student-department", { error: err("departmentId") })} {...register("departmentId")}>
                 <option value="">{isBbu ? t("chooseDepartment") : t("noDepartment")}</option>
                 {departmentOptions.map((d) => (

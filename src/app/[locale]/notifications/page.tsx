@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { BellOff } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { EmptyState } from "@/components/empty-state";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -101,9 +103,9 @@ export default async function NotificationsPage({ params, searchParams }: { para
       </div>
 
       {result.rows.length === 0 ? (
-        <p data-testid="notifications-empty" className="rounded-2xl border bg-card px-4 py-10 text-center text-muted-foreground">
+        <EmptyState icon={BellOff} testId="notifications-empty">
           {filtered ? t("emptyFiltered") : t("empty")}
-        </p>
+        </EmptyState>
       ) : (
         <ul className="space-y-3" data-testid="notification-list">
           {result.rows.map((n) => {
