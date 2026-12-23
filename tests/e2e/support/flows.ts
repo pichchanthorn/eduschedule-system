@@ -156,6 +156,13 @@ export async function signIn(page: Page, email: string, password: string, locale
   await panel.getByRole("button", { name: msg(locale, "signIn.submit"), exact: true }).click();
 }
 
+/** Signs out from the profile menu in the top bar. */
+export async function signOut(page: Page, locale: Locale = "en") {
+  await page.getByTestId("topbar-avatar").click();
+  await page.getByTestId("profile-menu").getByRole("button", { name: msg(locale, "common.signOut") }).click();
+  await expect(page).toHaveURL(new RegExp(`/${locale}/login$`));
+}
+
 /** A new browser context signed in as the E2E administrator. The caller closes the context. */
 export async function openAdmin(browser: Browser, locale: Locale = "en"): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ locale: locale === "km" ? "km-KH" : "en-US" });

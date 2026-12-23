@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { TrendPoint } from "@/domain/reports";
 import { cn } from "@/lib/utils";
+import { PhoneCollapse } from "./phone-collapse";
 import { axisLabelIndexes, barPercent, columnHeight, columnPath, niceMax } from "./chart-math";
 
 // Hand-built charts (no library): plain HTML and inline SVG, drawn on the server, so they work without scripts, print, and follow the
@@ -20,13 +21,17 @@ const FILL: Record<ChartSlot, string> = { 1: "fill-chart-1", 2: "fill-chart-2", 
 const FILL_WASH: Record<ChartSlot, string> = { 1: "fill-chart-1/10", 2: "fill-chart-2/10", 3: "fill-chart-3/10", 4: "fill-chart-4/10", 5: "fill-chart-5/10" };
 const STROKE: Record<ChartSlot, string> = { 1: "stroke-chart-1", 2: "stroke-chart-2", 3: "stroke-chart-3", 4: "stroke-chart-4", 5: "stroke-chart-5" };
 
-/** A chart's card: a title, the chart, its legend, and the same numbers as a table (a closed section, readable by anyone). */
+/**
+ * A chart's card: a title, the chart, its legend, and the same numbers as a table (a closed section, readable by anyone). On a phone the
+ * card closes to its title; `openOnPhone` is for the one that starts open.
+ */
 export function ChartFigure({
   title,
   description,
   tableLabel,
   table,
   legend,
+  openOnPhone = false,
   children,
   testId,
 }: {
@@ -35,21 +40,20 @@ export function ChartFigure({
   tableLabel: string;
   table: ReactNode;
   legend?: ReactNode;
+  openOnPhone?: boolean;
   children: ReactNode;
   testId: string;
 }) {
   return (
-    <figure className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)]" data-testid={testId}>
-      <figcaption className="space-y-0.5">
-        <span className="block font-semibold">{title}</span>
-        {description ? <span className="block text-sm text-muted-foreground">{description}</span> : null}
-      </figcaption>
-      {children}
-      {legend}
-      <details className="text-sm" data-testid={`${testId}-table`}>
-        <summary className="cursor-pointer rounded font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{tableLabel}</summary>
-        <div className="mt-2 max-h-80 overflow-auto">{table}</div>
-      </details>
+    <figure aria-label={title} className="min-w-0 rounded-xl border border-border bg-card px-4 py-1.5 shadow-[var(--shadow-admin)] md:py-4" data-testid={testId}>
+      <PhoneCollapse inCard as="span" title={title} description={description} defaultOpen={openOnPhone} testId={testId}>
+        {children}
+        {legend}
+        <details className="pb-2 text-sm md:pb-0" data-testid={`${testId}-table`}>
+          <summary className="cursor-pointer rounded font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{tableLabel}</summary>
+          <div className="mt-2 max-h-80 overflow-auto">{table}</div>
+        </details>
+      </PhoneCollapse>
     </figure>
   );
 }

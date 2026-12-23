@@ -1,32 +1,34 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { UserAvatar } from "@/components/user-avatar";
-import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/server/session";
 import { BrandLockup } from "./brand-lockup";
-import { LanguageSwitcher } from "./language-switcher";
-import { SignOutButton } from "./sign-out-button";
+import type { BreadcrumbArea } from "./breadcrumb-trail";
+import { Breadcrumbs } from "./breadcrumbs";
+import { ProfileMenu } from "./profile-menu";
 
 interface PortalShellProps {
+  /** Whose pages these are, for the breadcrumbs. */
+  area: BreadcrumbArea;
   /** The menu of this area. */
   nav: ReactNode;
   /** Where the logo in the top bar leads (the menu has its own logo on a wide screen). */
   homeHref: string;
   /** Shown in the top bar before the avatar (the students' bell). */
   topBar?: ReactNode;
-  /** Where the photo in the top bar leads. */
+  /** Where the profile menu's first link leads. */
   profileHref?: string;
-  /** The signed-in person's name. Omitted by loading screens, which do not know it yet (the avatar and Sign out are then left out). */
+  /** The signed-in person's name. Omitted by loading screens, which do not know it yet (the profile menu is then left out). */
   userName?: string | undefined;
   children: ReactNode;
 }
 
 /**
  * The frame of every page that is not an administrator's (student-shell.tsx and teaching-shell.tsx fill it in): the softly
- * coloured page, the menu (sidebar, icon rail or bottom tab bar), a top bar with the language switcher, the person's photo (or
- * initials) and Sign out, and the <main> landmark. It only draws the frame; sign-in checks stay in each page.
+ * coloured page, the menu (sidebar, icon rail or bottom tab bar), a top bar with the breadcrumbs and the profile
+ * menu (their own page, the language, Sign out), and the <main> landmark. It only draws the frame; sign-in checks stay in each page.
  */
-export async function PortalShell({ nav, homeHref, profileHref = "/account", topBar, userName, children }: PortalShellProps) {
+export async function PortalShell({ area, nav, homeHref, profileHref = "/account", topBar, userName, children }: PortalShellProps) {
   const t = await getTranslations("common");
 
   // The signed-in user, read fresh (and once per request), so a photo changed a moment ago shows here at once. A failure here must
@@ -47,41 +49,28 @@ export async function PortalShell({ nav, homeHref, profileHref = "/account", top
         {nav}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* One row at every width: the brand lockup (below 1024px; from there the sidebar carries it), the language
-              switcher, then the avatar and Sign out. It stays at the top, as a pane of glass the page scrolls under. */}
+          {/* One row at every width: the brand lockup (below 1024px; from there the sidebar carries it, and the breadcrumbs take
+              its place), then the bell and the profile menu. It stays at the top, as a pane of glass the page scrolls under. */}
           <header className="glass-bar sticky top-0 z-30 flex items-center gap-1 border-b px-3 py-3 min-[390px]:gap-1.5 min-[390px]:px-4 sm:gap-3 md:top-2 md:mx-3 md:mt-2 md:rounded-full md:border md:px-5">
             <div className="min-w-0 flex-1 lg:hidden">
               <BrandLockup variant="bar" href={homeHref} />
             </div>
 
-            <div className="ms-auto flex">
-              <LanguageSwitcher tight={Boolean(topBar)} />
-            </div>
+            <Breadcrumbs area={area} placement="bar" />
 
             {userName ? (
-              <div className="flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 sm:gap-3 [&_button]:h-11 [&_button]:min-w-11 md:[&_button]:h-10">
+              <div className="flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 sm:gap-3">
                 {topBar}
-                <Link
-                  href={profileHref}
-                  title={t("myAccount")}
-                  aria-label={t("myAccount")}
-                  className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  data-testid="topbar-avatar"
-                >
-                  <UserAvatar userId={me?.id ?? ""} name={userName} photoFile={me?.photoFile} />
-                </Link>
-                {/* The full "Signed in as {name}" is always there for screen readers; sighted users see the name alone, wider than before, with the full name on hover. */}
-                <span className="sr-only">{t("signedInAs", { name: userName })}</span>
-                <span aria-hidden="true" title={userName} className="hidden lg:block lg:max-w-56 lg:truncate lg:text-sm lg:font-medium">
-                  {userName}
-                </span>
-                <SignOutButton />
+                <ProfileMenu name={userName} email={me?.email} profileHref={profileHref} avatar={<UserAvatar userId={me?.id ?? ""} name={userName} photoFile={me?.photoFile} />} />
               </div>
             ) : null}
           </header>
 
           <main id="main" className="min-w-0 flex-1 px-4 pb-32 pt-5 sm:px-6 md:pt-7 md:pb-12 lg:px-8">
-            <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
+            <div className="mx-auto w-full max-w-6xl space-y-6">
+              <Breadcrumbs area={area} placement="page" />
+              {children}
+            </div>
           </main>
         </div>
       </div>

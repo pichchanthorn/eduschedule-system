@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, CheckCircle2, Info } from "lucide-react";
+import { CheckCircle2, Info } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
@@ -16,7 +16,6 @@ import { sectionAvailability, sectionWindowState, type SectionAvailability } fro
 import { RegisterButton } from "@/features/registration/components/register-button";
 import { SectionChip } from "@/features/registration/components/section-chip";
 import { findBrowsableSection } from "@/features/registration/registrations";
-import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { requireStudent } from "@/server/session";
 
@@ -95,14 +94,6 @@ export default async function SectionDetailPage({ params }: { params: Promise<{ 
 
   return (
     <StudentShell current="sections" userName={student.name}>
-      <Link
-        href="/sections"
-        className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
-        {t("back")}
-      </Link>
-
       <header className="student-rise space-y-3">
         <h1 className="text-2xl font-semibold text-balance [overflow-wrap:anywhere] sm:text-3xl">
           <CourseCode code={section.course.code} /> <SectionChip code={section.sectionCode} className="text-base sm:text-lg" />{" "}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signOut } from "./support/flows";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL!;
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD!;
@@ -19,11 +20,6 @@ async function signIn(page: Page, email: string, password: string) {
   await panel.getByLabel("Email").fill(email);
   await panel.getByLabel("Password", { exact: true }).fill(password);
   await panel.getByRole("button", { name: "Sign in" }).click();
-}
-
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/en\/login$/);
 }
 
 test.describe.configure({ mode: "serial" });

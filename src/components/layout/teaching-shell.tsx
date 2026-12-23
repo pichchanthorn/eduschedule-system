@@ -19,6 +19,7 @@ export async function TeachingShell({ current, userName, children }: TeachingShe
   const tc = await getTranslations("common");
   return (
     <PortalShell
+      area="teaching"
       nav={
         <PortalNav
           label={t("menuLabel")}

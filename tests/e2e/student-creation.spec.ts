@@ -8,6 +8,7 @@ import {
   openAdmin,
   shot,
   signIn,
+  signOut,
   userByEmail,
   sessionCount,
   WRONG_PASSWORD,
@@ -238,8 +239,7 @@ test("an external learner is forced to choose a new password, and only the new o
   expect((await userByEmail(ext1.email)).must_change_password).toBe(false);
 
   // Signed out, the temporary password is dead and the new one works.
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/en\/login$/);
+  await signOut(page);
   await signIn(page, ext1.email, ext1.temporaryPassword);
   await expect(page.getByRole("alert").filter({ hasText: "Incorrect email or password." })).toBeVisible();
   await signIn(page, ext1.email, NEW_PASSWORD);

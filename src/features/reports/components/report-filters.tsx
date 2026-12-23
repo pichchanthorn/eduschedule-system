@@ -15,8 +15,8 @@ export function ReportFilters({ options, selection, query }: { options: ReportFi
   const t = useTranslations("reports.filters");
   const locale = useLocale();
   return (
-    <form method="get" className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end" aria-label={t("label")} data-testid="report-filters">
-      <div className="min-w-0 space-y-2">
+    <form method="get" className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end" aria-label={t("label")} data-testid="report-filters">
+      <div className="min-w-0 space-y-1 sm:space-y-2">
         <label htmlFor="report-term" className="text-sm font-medium">
           {t("term")}
         </label>
@@ -29,7 +29,7 @@ export function ReportFilters({ options, selection, query }: { options: ReportFi
           ))}
         </Select>
       </div>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-1 sm:space-y-2">
         <label htmlFor="report-type" className="text-sm font-medium">
           {t("type")}
         </label>
@@ -39,7 +39,7 @@ export function ReportFilters({ options, selection, query }: { options: ReportFi
           <option value="EXTERNAL">{t("external")}</option>
         </Select>
       </div>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-1 sm:space-y-2">
         <label htmlFor="report-department" className="text-sm font-medium">
           {t("department")}
         </label>
@@ -54,7 +54,7 @@ export function ReportFilters({ options, selection, query }: { options: ReportFi
           ))}
         </Select>
       </div>
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-1 sm:space-y-2">
         <label htmlFor="report-course" className="text-sm font-medium">
           {t("course")}
         </label>
@@ -67,7 +67,7 @@ export function ReportFilters({ options, selection, query }: { options: ReportFi
           ))}
         </Select>
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
+      <div className="col-span-2 flex flex-wrap items-center gap-2 xl:col-span-1">
         <Button type="submit" data-testid="report-apply">
           {t("apply")}
         </Button>

@@ -57,6 +57,12 @@ page's language. Colours are five fixed chart colours (a validated categorical p
 never the only signal: every chart has a legend that prints its values, a text title, an accessible name, and the same numbers as a
 table ("View as a table"). Each chart uses one axis (the trend is two charts, not one chart with two scales).
 
+## On a phone
+
+Under 768px the page starts short: the filters, the key figures and the first chart are open, and every other chart and table is closed to
+its title. Tap a title to open or close it. A link to the section table (a flag, a sort, a page) opens the table. On wider screens
+everything is always open, and without scripts nothing is closed (`src/features/reports/components/phone-collapse.tsx`).
+
 ## Exports
 
 Three CSV files from the Export section: **sections and seats**, **enrollment by course** and **registration trend**. They use the
