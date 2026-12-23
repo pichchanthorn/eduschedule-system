@@ -1,5 +1,6 @@
+import { codeFromSymbol, SCORE_COMPONENTS } from "@/domain/gradebook";
 import { addDays, mondayOf } from "@/domain/schedule";
-import { cambodiaToday, utcToCambodiaLocal } from "@/domain/timezone";
+import { cambodiaToday, parseDateOnly, utcToCambodiaLocal } from "@/domain/timezone";
 import { createAnnouncement, publishAnnouncement } from "@/features/announcements/announcements";
 import { createAdminAccount } from "@/features/auth/bootstrap";
 import { createClassroom } from "@/features/catalog/classrooms";
@@ -8,6 +9,7 @@ import { createInstructorAccount } from "@/features/catalog/instructor-accounts"
 import { createInstructor } from "@/features/catalog/instructors";
 import { createSection, publishSection } from "@/features/catalog/sections";
 import { createTerm } from "@/features/catalog/terms";
+import { addSession, saveMarks, saveScores } from "@/features/gradebook/gradebook";
 import { adminCancelRegistration, adminRegisterStudent } from "@/features/registration/admin";
 import { createDepartment } from "@/features/students/departments";
 import { createStudent } from "@/features/students/students";
@@ -159,6 +161,39 @@ export async function seedDemoData(options: { password: string; now?: Date; onSt
   await register("kunthea", current.english, -2);
   const changedMind = await register("sovann", current.networkMonday, -3);
   await adminCancelRegistration(admin, changedMind.id, at(-1));
+
+  // --- Attendance and scores: a finished class with every kind of mark, and the first days of SAD301 ---
+  stage("attendance and scores");
+  /** One letter for each class session, as on the attendance sheet. */
+  const attendance = async (sectionId: string, dates: readonly string[], marks: Partial<Record<StudentKey, string>>) => {
+    const sessions: string[] = [];
+    for (const date of dates) sessions.push((await addSession(admin, { sectionId, date }, at(0))).id);
+    const changes = Object.entries(marks).flatMap(([who, letters]) => sessions.map((sessionId, i) => ({ sessionId, studentId: students[who as StudentKey], code: codeFromSymbol(letters[i] ?? "") })).filter((cell) => cell.code !== null));
+    if (changes.length > 0) await saveMarks(admin, { sectionId, changes });
+  };
+  /** The scores in the order of SCORE_COMPONENTS: participation, quiz, lab, mini project, mid-term, final. */
+  const scores = (sectionId: string, rows: Partial<Record<StudentKey, readonly number[]>>) =>
+    saveScores(admin, { sectionId, changes: Object.entries(rows).flatMap(([who, points]) => points.map((value, i) => ({ studentId: students[who as StudentKey], component: SCORE_COMPONENTS[i], points: value }))) });
+  const datesOn = (weekdays: readonly number[], from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => day(from + i)).filter((date) => weekdays.includes(parseDateOnly(date)!.getUTCDay() || 7));
+
+  // Two sessions on each of 15 class days, as on the BBU sheet: 30 in all.
+  await attendance(past.english, datesOn([2], -148, -22).slice(0, 15).flatMap((date) => [date, date]), {
+    sophea: "111111111L11111111PP1111111111",
+    dara: "1111AA1111L11111AA111111L11111",
+    bopha: "111111111111111111111111111111",
+    rithy: "11L1L1L111L1L11111L1L1L111L1L1",
+    kunthea: "11AA1111AAAA1111111111AA11D111",
+  });
+  await scores(past.english, {
+    sophea: [5, 9, 8.5, 9, 17, 34],
+    dara: [4, 7.5, 7, 8, 14, 27.5],
+    bopha: [5, 9.5, 10, 9, 18.5, 37],
+    rithy: [3, 6, 7, 6.5, 12],
+    kunthea: [3, 5, 6, 6, 9.5, 21],
+  });
+
+  await attendance(current.sad, datesOn([1, 4], -7, 0).filter((date) => date >= mondayOf(day(-7))), { sophea: "1111", dara: "1L11", bopha: "A111", rithy: "1111" });
 
   stage("announcement");
   const { id: announcement } = await createAnnouncement(admin, {

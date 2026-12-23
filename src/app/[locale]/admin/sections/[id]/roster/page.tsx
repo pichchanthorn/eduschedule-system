@@ -11,6 +11,7 @@ import { localizedTitle } from "@/domain/catalog";
 import { seatStatus, type SeatStatus } from "@/domain/reports";
 import { cambodiaMomentFormat } from "@/domain/timezone";
 import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
+import { SectionTabs } from "@/features/gradebook/components/section-tabs";
 import { getSectionRosterView, type RosterRowDto } from "@/features/registration/admin";
 import { RegistrationError } from "@/features/registration/errors";
 import { ReportTable, type ReportColumn } from "@/features/reports/components/report-table";
@@ -131,6 +132,9 @@ export default async function SectionRosterPage({ params }: { params: Promise<{ 
           </div>
         }
       />
+
+      {/* Only a published section has attendance and scores. */}
+      {published ? <SectionTabs area="admin" sectionId={section.id} current="students" /> : null}
 
       <section aria-labelledby="roster-section-heading" className="space-y-4" data-testid="roster-section">
         <div className="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] sm:p-5">
