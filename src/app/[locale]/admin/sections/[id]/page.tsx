@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Lock } from "lucide-react";
+import { Info, Lock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
@@ -17,6 +17,8 @@ import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
 import { classroomOptions, courseOptions, coursePhotos, instructorOptions, termOptions } from "@/features/catalog/section-options";
 import { findSection } from "@/features/catalog/sections";
 import { listTerms } from "@/features/catalog/terms";
+import { MaterialsManager } from "@/features/materials/components/materials-manager";
+import { listSectionMaterials } from "@/features/materials/materials";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser, requireAdmin } from "@/server/session";
 
@@ -41,13 +43,20 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
   const tinst = await getTranslations("instructors");
   const tcat = await getTranslations("catalog");
   const troster = await getTranslations("roster");
+  const tm = await getTranslations("materials");
   const format = await getFormatter();
 
   // findSection re-checks the ADMIN role itself. A missing section is a real 404, not an empty form.
   const section = await findSection(admin.id, id);
   if (!section) notFound();
 
-  const [courses, terms, classrooms, instructors] = await Promise.all([listCourses(admin.id), listTerms(admin.id), listClassrooms(admin.id), listInstructors(admin.id)]);
+  const [courses, terms, classrooms, instructors, materials] = await Promise.all([
+    listCourses(admin.id),
+    listTerms(admin.id),
+    listClassrooms(admin.id),
+    listInstructors(admin.id),
+    listSectionMaterials(admin.id, section.id),
+  ]);
   const classroomChoices = classroomOptions(classrooms, section.meetings.map((m) => m.classroomId), {
     building: (building) => tsch("buildingValue", { building }),
     room: (room) => tsch("roomValue", { room }),
@@ -124,6 +133,14 @@ export default async function EditSectionPage({ params }: { params: Promise<{ lo
             classrooms={classroomChoices}
             instructors={instructorChoices}
           />
+          {materials ? (
+            <MaterialsManager sectionId={section.id} materials={materials} />
+          ) : (
+            <Alert variant="info" data-testid="materials-not-ready">
+              <Info aria-hidden="true" />
+              <AlertDescription>{tm("notReady")}</AlertDescription>
+            </Alert>
+          )}
           <SectionStatusActions section={section} />
         </>
       )}

@@ -3,6 +3,7 @@ import { registerForSection } from "@/features/registration/registrations";
 import { listSections, updateSection } from "@/features/catalog/sections";
 import { prisma } from "@/server/db";
 import { DEMO_ADMIN_EMAIL, DEMO_INSTRUCTOR_EMAIL, DEMO_NEW_STUDENT_EMAIL, DEMO_STUDENT_EMAIL, DemoSeedRefused, seedDemoData } from "../../scripts/demo-data";
+import { addMaterial, listMyMaterials } from "@/features/materials/materials";
 import { getMyClassList, getMyTeaching } from "@/features/teaching/teaching";
 import { createAdminUser, resetCatalogTables } from "../support/catalog-fixtures";
 import { assertConnectedToTestDatabase } from "../support/db-name";
@@ -51,6 +52,11 @@ describe("the demo data", () => {
     expect(teacher).toMatchObject({ role: "INSTRUCTOR", mustChangePassword: false });
     expect((await getMyTeaching(teacher.id)).sections.map((s) => [s.course.code, s.studentCount])).toEqual([["SAD301", 4]]);
     expect((await getMyClassList(teacher.id, find("SAD301", "A").id)).students.map((s) => s.name)).toEqual(["Chea Sophea", "Kong Dara", "Lim Bopha", "Nuon Rithy"]);
+
+    // The instructor adds a link, and the registered student sees it after the two that were loaded.
+    await addMaterial(teacher.id, find("SAD301", "A").id, { title: "Week 3: Use cases", url: "https://en.wikipedia.org/wiki/Use_case", kind: "SLIDES" });
+    expect((await listMyMaterials(student.id, find("SAD301", "A").id))?.map((m) => m.title)).toEqual(["Week 1: What is systems analysis?", "Week 2: UML diagrams", "Week 3: Use cases"]);
+    expect(await listMyMaterials(student.id, find("WEB202", "A").id)).toBeNull();
 
     // The administrator completes the draft: Room 101 is taken on Monday morning, Lab 1 is free. Dr. Sok Vanna teaches then, Mr. Keo Samnang does not.
     const draft = find("PRG102", "A");

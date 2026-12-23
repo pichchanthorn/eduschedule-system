@@ -38,7 +38,7 @@ Practising changes the data (a seat is taken, the draft is published). To start 
 
 All of them have the same password (`DEMO_PASSWORD`, or the one that was printed).
 
-## Script (about eight minutes)
+## Script (about nine minutes)
 
 ### 1. The problem (30 seconds)
 
@@ -67,14 +67,20 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 | **Sections**, **Roster** of NET203 B | Sophea is in the list | អ្នកគ្រប់គ្រងឃើញបញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់។ |
 | **Reports** | Enrollment, seat use and trends, with CSV export | របាយការណ៍សម្រាប់ការសម្រេចចិត្ត អាចទាញយកជា CSV។ |
 
-### 4. The instructor (1 minute): sign out, then sign in as Dr. Sok Vanna
+### 4. The instructor (2 minutes): sign out, then sign in as Dr. Sok Vanna
 
 Sign out and the language are in the menu under your photo or initials, at the top right.
 
 | Do | Expect | និយាយ |
 |---|---|---|
 | Look at **My teaching** | SAD301 on Monday and Thursday | សាស្ត្រាចារ្យឃើញតែថ្នាក់ដែលខ្លួនបង្រៀនប៉ុណ្ណោះ។ |
-| Under **My sections**, open the students of SAD301 | Four students, with their student ID and department | បញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់ ដោយគ្មានលេខទូរស័ព្ទ ឬអ៊ីមែល ដើម្បីការពារព័ត៌មានផ្ទាល់ខ្លួន។ |
+| Under **My sections**, open SAD301 | **Class materials** at the top, then four students with their student ID and department | បញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់ ដោយគ្មានលេខទូរស័ព្ទ ឬអ៊ីមែល ដើម្បីការពារព័ត៌មានផ្ទាល់ខ្លួន។ |
+| In **Class materials**, press **Add a link**. Title `Week 3: Use cases`, link `https://en.wikipedia.org/wiki/Use_case`, then **Save** | The link is in the list | សាស្ត្រាចារ្យចែករំលែកស្លាយ វីដេអូ ឬឯកសារអានជាតំណភ្ជាប់ (ឧទាហរណ៍ Google Drive)។ |
+| In Sophea's window: **My registrations**, open **Section details** of SAD301 | The new link is under **Class materials**; pressing it opens a new tab | មានតែនិស្សិតដែលបានចុះឈ្មោះក្នុងថ្នាក់នេះទេដែលមើលឃើញ។ Server ជាអ្នកពិនិត្យសិទ្ធិ។ |
+
+Sophea must still be signed in, in the other browser window. **Class materials** needs the latest `pnpm db:deploy`; without it the block is not
+shown to instructors and students, and the administrator's section page says what to do. A database that was loaded before this feature
+existed has no materials yet: add one or two beforehand.
 
 ### 5. Close (30 seconds)
 
@@ -82,8 +88,10 @@ Sign out and the language are in the menu under your photo or initials, at the t
 
 ### If you are asked
 
-- **Can a lecturer change anything?** No. A lecturer sees their own timetable and class lists. Administrators plan the sections, and create a
-  lecturer's account from **Instructors**.
+- **Can a lecturer change anything?** Only the class materials of the sections they teach. They see their own timetable and class lists.
+  Administrators plan the sections, and create a lecturer's account from **Instructors**.
+- **Can files be uploaded?** Not in this version: materials are links, so the files stay in Google Drive or YouTube, where the lecturer
+  controls who can open them. EduSchedule hides the link from everyone else; it cannot lock the file itself.
 - **What if two students take the last seat at once?** One gets it and the other is told that the section is full. Integration tests run this case
   against a real PostgreSQL database.
 - **Is the Khmer wording final?** It is a draft that still needs a review by a native speaker.

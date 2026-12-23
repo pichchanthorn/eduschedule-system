@@ -8,6 +8,7 @@ import { createInstructorAccount } from "@/features/catalog/instructor-accounts"
 import { createInstructor } from "@/features/catalog/instructors";
 import { createSection, publishSection } from "@/features/catalog/sections";
 import { createTerm } from "@/features/catalog/terms";
+import { addMaterial } from "@/features/materials/materials";
 import { adminCancelRegistration, adminRegisterStudent } from "@/features/registration/admin";
 import { createDepartment } from "@/features/students/departments";
 import { createStudent } from "@/features/students/students";
@@ -137,6 +138,12 @@ export async function seedDemoData(options: { password: string; now?: Date; onSt
   // Left as a draft with no schedule, for the administrator to complete in the demo.
   await section(course.programming, term.current, "A", 30, null, [], false);
   await section(course.web, term.next, "A", 25, teacher.piseth, [meets(3, "08:00", "11:00", room.lab)]);
+
+  // Real pages, so the links open in the demo.
+  stage("class materials");
+  await addMaterial(admin, current.sad, { title: "Week 1: What is systems analysis?", url: "https://en.wikipedia.org/wiki/Systems_analysis", note: "Read before the first class.", kind: "READING" });
+  await addMaterial(admin, current.sad, { title: "Week 2: UML diagrams", url: "https://en.wikipedia.org/wiki/Unified_Modeling_Language", kind: "READING" });
+  await addMaterial(admin, current.networkSaturday, { title: "Week 1: The OSI model", url: "https://en.wikipedia.org/wiki/OSI_model", kind: "READING" });
 
   // --- Registrations: spread over days, so the trend in the reports has a shape ---
   stage("registrations");
