@@ -13,6 +13,16 @@ export function niceMax(value: number): number {
   return 10 * magnitude;
 }
 
+/**
+ * The ticks of a y axis from 0 to at least `value`, two to four of them after the zero, at a clean step (1, 2, 5 times a power of ten):
+ * 22 gives 0, 10, 20, 30. Closer to the data than niceMax, for a chart that prints its ticks.
+ */
+export function axisTicks(value: number): number[] {
+  const top = Number.isFinite(value) ? Math.max(1, Math.ceil(value)) : 1;
+  const step = Math.max(1, niceMax(top / 4));
+  return Array.from({ length: Math.ceil(top / step) + 1 }, (_, i) => i * step);
+}
+
 /** The height of a column of `value` on an axis that goes to `max`, in a drawing `height` tall. A value above zero is always visible. */
 export function columnHeight(value: number, max: number, height: number): number {
   if (!(value > 0) || !(max > 0) || !(height > 0)) return 0;

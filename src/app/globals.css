@@ -356,6 +356,23 @@ html:has(.student-theme) {
   backdrop-filter: none;
 }
 
+/* The top of the dashboard: the ink of the buttons with the page's own washes glowing through. White text keeps at least 9:1. */
+.dash-hero {
+  background-color: #17171f;
+  background-image:
+    radial-gradient(26rem 18rem at 100% -10%, rgb(66 99 235 / 0.42), transparent 70%),
+    radial-gradient(22rem 16rem at 62% 120%, rgb(124 77 214 / 0.32), transparent 70%),
+    radial-gradient(18rem 12rem at -6% 110%, rgb(214 110 84 / 0.22), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 24px 48px -28px rgb(30 27 75 / 0.55);
+}
+
+/* Behind the phone's floating tab bar the page fades out, so a card never seems cut in half by it. */
+.tab-bar-fade {
+  background: linear-gradient(to top, #eef0f7 35%, rgb(238 240 247 / 0));
+}
+
 .admin-theme {
   /* Softer than the site's, and still 3.4:1 against the white fields. */
   --input: #8f8b88;
