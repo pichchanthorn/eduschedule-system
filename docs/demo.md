@@ -38,7 +38,7 @@ Practising changes the data (a seat is taken, the draft is published). To start 
 
 All of them have the same password (`DEMO_PASSWORD`, or the one that was printed).
 
-## Script (about eight minutes)
+## Script (about nine minutes)
 
 ### 1. The problem (30 seconds)
 
@@ -67,7 +67,7 @@ All of them have the same password (`DEMO_PASSWORD`, or the one that was printed
 | **Sections**, **Roster** of NET203 B | Sophea is in the list | អ្នកគ្រប់គ្រងឃើញបញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់។ |
 | **Reports** | Enrollment, seat use and trends, with CSV export | របាយការណ៍សម្រាប់ការសម្រេចចិត្ត អាចទាញយកជា CSV។ |
 
-### 4. The instructor (1 minute): sign out, then sign in as Dr. Sok Vanna
+### 4. The instructor (2 minutes): sign out, then sign in as Dr. Sok Vanna
 
 Sign out and the language are in the menu under your photo or initials, at the top right.
 
@@ -75,6 +75,11 @@ Sign out and the language are in the menu under your photo or initials, at the t
 |---|---|---|
 | Look at **My teaching** | SAD301 on Monday and Thursday | សាស្ត្រាចារ្យឃើញតែថ្នាក់ដែលខ្លួនបង្រៀនប៉ុណ្ណោះ។ |
 | Under **My sections**, open the students of SAD301 | Four students, with their student ID and department | បញ្ជីឈ្មោះនិស្សិតក្នុងថ្នាក់ ដោយគ្មានលេខទូរស័ព្ទ ឬអ៊ីមែល ដើម្បីការពារព័ត៌មានផ្ទាល់ខ្លួន។ |
+| Press **Attendance**, then **Add class**, mark one student **L**, press **Everyone else present** and **Save** | "Saved." | កត់វត្តមានបានលឿន ប្រើសញ្ញាដូចសន្លឹក Excel របស់ BBU។ |
+| Press **Scores** and type a quiz score | The total changes at once | ពិន្ទុសរុប និងពិន្ទុវត្តមានគណនាដោយស្វ័យប្រវត្តិ។ |
+
+**Attendance** and **Scores** need the latest `pnpm db:deploy`; without it these two pages say so. For a full sheet, sign in as the administrator:
+**Sections**, **Roster** of ENG101 A in SEM-1, then **Attendance**. (A database that was loaded before this feature existed has no marks yet.)
 
 ### 5. Close (30 seconds)
 
@@ -82,8 +87,8 @@ Sign out and the language are in the menu under your photo or initials, at the t
 
 ### If you are asked
 
-- **Can a lecturer change anything?** No. A lecturer sees their own timetable and class lists. Administrators plan the sections, and create a
-  lecturer's account from **Instructors**.
+- **Can a lecturer change anything?** The attendance and scores of the sections they teach, and nothing else. Administrators plan the sections,
+  and create a lecturer's account from **Instructors**.
 - **What if two students take the last seat at once?** One gets it and the other is told that the section is full. Integration tests run this case
   against a real PostgreSQL database.
 - **Is the Khmer wording final?** It is a draft that still needs a review by a native speaker.

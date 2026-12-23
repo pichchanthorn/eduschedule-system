@@ -3,6 +3,7 @@ import { registerForSection } from "@/features/registration/registrations";
 import { listSections, updateSection } from "@/features/catalog/sections";
 import { prisma } from "@/server/db";
 import { DEMO_ADMIN_EMAIL, DEMO_INSTRUCTOR_EMAIL, DEMO_NEW_STUDENT_EMAIL, DEMO_STUDENT_EMAIL, DemoSeedRefused, seedDemoData } from "../../scripts/demo-data";
+import { getGradebook, listMyResults } from "@/features/gradebook/gradebook";
 import { getMyClassList, getMyTeaching } from "@/features/teaching/teaching";
 import { createAdminUser, resetCatalogTables } from "../support/catalog-fixtures";
 import { assertConnectedToTestDatabase } from "../support/db-name";
@@ -51,6 +52,13 @@ describe("the demo data", () => {
     expect(teacher).toMatchObject({ role: "INSTRUCTOR", mustChangePassword: false });
     expect((await getMyTeaching(teacher.id)).sections.map((s) => [s.course.code, s.studentCount])).toEqual([["SAD301", 4]]);
     expect((await getMyClassList(teacher.id, find("SAD301", "A").id)).students.map((s) => s.name)).toEqual(["Chea Sophea", "Kong Dara", "Lim Bopha", "Nuon Rithy"]);
+
+    // Attendance and scores: SAD301 has its first marks, and Sophea's finished English class has every score.
+    expect((await getGradebook(teacher.id, find("SAD301", "A").id)).sessions.length).toBeGreaterThan(0);
+    const english = (await listMyResults(student.id)).find((r) => r.section.course.code === "ENG101" && r.section.term.code === "SEM-1");
+    expect(english?.result).toMatchObject({ marked: 30, attendancePercent: 93, total: 87, standing: "OK" });
+    const rows = (await getGradebook(admin.id, english!.section.id)).students;
+    expect(rows).toHaveLength(5);
 
     // The administrator completes the draft: Room 101 is taken on Monday morning, Lab 1 is free. Dr. Sok Vanna teaches then, Mr. Keo Samnang does not.
     const draft = find("PRG102", "A");

@@ -16,6 +16,7 @@ export type BreadcrumbLabel =
   | "notifications.title"
   | "teaching.title"
   | "teaching.classListTitle"
+  | `gradebook.${"tabs.attendance" | "tabs.grades" | "mine.title"}`
   | "common.myAccount";
 
 export interface Breadcrumb {
@@ -48,6 +49,8 @@ const PAGES: Record<BreadcrumbArea, readonly (readonly [pattern: string, label: 
     ["/admin/sections/new", "sections.createTitle"],
     ["/admin/sections/*", "sections.viewTitle"],
     ["/admin/sections/*/roster", "roster.title"],
+    ["/admin/sections/*/attendance", "gradebook.tabs.attendance"],
+    ["/admin/sections/*/grades", "gradebook.tabs.grades"],
     ["/admin/students", "adminNav.items.students"],
     ["/admin/students/new", "students.form.createTitle"],
     ["/admin/students/*", "students.profile.title"],
@@ -64,12 +67,15 @@ const PAGES: Record<BreadcrumbArea, readonly (readonly [pattern: string, label: 
     ["/sections", "studentNav.browse"],
     ["/sections/*", "sectionDetail.title"],
     ["/registrations", "studentNav.registrations"],
+    ["/registrations/results", "gradebook.mine.title"],
     ["/timetable", "studentNav.timetable"],
     ["/profile", "studentNav.profile"],
     ["/notifications", "notifications.title"],
   ],
   teaching: [
     ["/teaching/sections/*", "teaching.classListTitle"],
+    ["/teaching/sections/*/attendance", "gradebook.tabs.attendance"],
+    ["/teaching/sections/*/grades", "gradebook.tabs.grades"],
     ["/account", "common.myAccount"],
   ],
 };
