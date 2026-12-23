@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Layers } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { localizedTitle } from "@/domain/catalog";
@@ -6,10 +7,13 @@ import { CourseCode } from "@/features/catalog/components/course-code";
 import { SECTION_STATUS_VARIANT } from "@/features/catalog/section-status";
 import { ActivityPanel } from "@/features/dashboard/components/activity-panel";
 import { AttentionPanel } from "@/features/dashboard/components/attention-panel";
+import { CoursesPanel } from "@/features/dashboard/components/courses-panel";
+import { DepartmentsPanel } from "@/features/dashboard/components/departments-panel";
 import { DashboardHero } from "@/features/dashboard/components/hero";
 import { KpiCards } from "@/features/dashboard/components/kpi-cards";
 import { Panel } from "@/features/dashboard/components/panel";
 import { PanelLink } from "@/features/dashboard/components/panel-link";
+import { SeatsFilledPanel } from "@/features/dashboard/components/seats-filled-panel";
 import { SeatsPanel } from "@/features/dashboard/components/seats-panel";
 import { TrendPanel } from "@/features/dashboard/components/trend-panel";
 import { WeekPanel } from "@/features/dashboard/components/week-panel";
@@ -42,18 +46,21 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
   return (
     <div className="space-y-3 sm:space-y-4">
       <DashboardHero name={admin.name} now={now} banner={dashboard.banner} locale={locale} />
-      <KpiCards overview={overview} days={dashboard.days} />
+      <KpiCards overview={overview} instructors={dashboard.instructors} />
 
-      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 xl:grid-cols-5">
-        <TrendPanel days={dashboard.days} className="xl:col-span-3" />
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 xl:grid-cols-6">
+        <TrendPanel days={dashboard.days} className="xl:col-span-4" />
         <AttentionPanel items={dashboard.attention} className="xl:col-span-2" />
-        <SeatsPanel rows={dashboard.seats} term={term} locale={locale} className="xl:col-span-3" />
+        <CoursesPanel rows={dashboard.courses} term={term} locale={locale} className="xl:col-span-2" />
+        <DepartmentsPanel departments={dashboard.departments} total={overview.students.total} className="xl:col-span-2" />
+        <SeatsFilledPanel {...overview.seats} className="lg:col-span-2" />
+        <SeatsPanel rows={dashboard.seats} term={term} locale={locale} className="xl:col-span-4" />
         <WeekPanel week={dashboard.week} term={term} today={today} locale={locale} className="xl:col-span-2" />
         <ActivityPanel rows={activity.rows} now={now} className="xl:col-span-3" />
 
         {/* Only when there are sections to show: nothing is invented to fill the space. */}
         {overview.recentSections.length > 0 ? (
-          <Panel id="dash-recent" title={t("recent.heading")} action={<PanelLink href="/admin/sections">{t("recent.viewAll")}</PanelLink>} className="xl:col-span-2" testId="admin-recent-sections">
+          <Panel id="dash-recent" icon={Layers} title={t("recent.heading")} action={<PanelLink href="/admin/sections">{t("recent.viewAll")}</PanelLink>} className="xl:col-span-3" testId="admin-recent-sections">
             <ul className="-mx-2 -my-1">
               {overview.recentSections.map((section) => (
                 <li key={section.id} className="max-sm:nth-[n+4]:hidden" data-testid="admin-recent-section">

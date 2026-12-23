@@ -20,7 +20,7 @@ export async function TrendPanel({ days, className }: { days: readonly DayPoint[
   const nothing = registrations === 0 && cancellations === 0 && last.active === 0;
 
   return (
-    <Panel id="dash-trend" title={t("title")} hint={t("hint", { days: TREND_DAYS })} action={<PanelLink href="/admin/reports" testId="admin-reports-link">{treports("dashboardLink")}</PanelLink>} testId="admin-trend" {...(className ? { className } : {})}>
+    <Panel id="dash-trend" icon={TrendingUp} title={t("title")} hint={t("hint", { days: TREND_DAYS })} action={<PanelLink href="/admin/reports" testId="admin-reports-link">{treports("dashboardLink")}</PanelLink>} testId="admin-trend" {...(className ? { className } : {})}>
       {nothing ? (
         <PanelEmpty icon={TrendingUp}>{t("empty")}</PanelEmpty>
       ) : (

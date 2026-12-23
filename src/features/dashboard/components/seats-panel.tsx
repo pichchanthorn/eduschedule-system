@@ -27,7 +27,7 @@ export async function SeatsPanel({ rows, term, locale, className }: { rows: read
 
   return (
     <Panel
-      id="dash-seats"
+      id="dash-seats" icon={Armchair}
       title={t("title")}
       hint={term ? localizedTitle(term.nameEn, term.nameKm, locale) : undefined}
       action={<PanelLink href={term ? `/admin/sections?term=${encodeURIComponent(term.id)}` : "/admin/sections"}>{t("all")}</PanelLink>}

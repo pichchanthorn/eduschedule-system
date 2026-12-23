@@ -118,6 +118,9 @@ test("the dashboard draws its panels from the same data, and leads to Reports", 
   await expect(admin.getByTestId("admin-tool-sections")).toBeVisible(); // the quick actions are still there
   await expect(admin.getByTestId("admin-trend-chart")).toBeVisible();
   await expect(admin.getByTestId("admin-seat-row").first()).toBeVisible();
+  await expect(admin.getByTestId("admin-courses-chart")).toBeVisible();
+  await expect(admin.getByTestId("admin-departments-chart")).toBeVisible();
+  await expect(admin.getByTestId("admin-seats-filled-chart")).toBeVisible();
   // On a phone nothing is wider than the screen, and the last panel ends above the floating tab bar.
   await admin.setViewportSize({ width: 390, height: 844 });
   expect(await admin.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

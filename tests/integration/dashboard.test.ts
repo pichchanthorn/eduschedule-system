@@ -16,6 +16,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await resetRegistrationData();
+  await prisma.instructor.deleteMany();
 });
 
 describe("getDashboard", () => {
@@ -28,7 +29,7 @@ describe("getDashboard", () => {
   it("an empty system has nothing to show, and every day of the chart is still there", async () => {
     const admin = await createAdmin();
     const dashboard = await getDashboard(admin.id, clock);
-    expect(dashboard).toMatchObject({ today: "2027-01-05", term: null, banner: { state: "NONE" }, seats: [], week: [], attention: [] });
+    expect(dashboard).toMatchObject({ today: "2027-01-05", term: null, banner: { state: "NONE" }, seats: [], week: [], attention: [], courses: [], departments: { named: [], others: 0 }, instructors: { active: 0, withAccount: 0 } });
     expect(dashboard.days).toHaveLength(TREND_DAYS);
     expect(dashboard.days.every((d) => d.active === 0)).toBe(true);
   });
@@ -50,7 +51,13 @@ describe("getDashboard", () => {
     // 18:00 UTC on 3 January is already 4 January in Cambodia.
     await prisma.registration.update({ where: { id: recent.id }, data: { registeredAt: new Date("2027-01-03T18:00:00.000Z") } });
 
+    await prisma.instructor.createMany({ data: [{ name: "Teaches" }, { name: "Left", isActive: false }] });
+
     const dashboard = await getDashboard(admin.id, clock);
+    expect(dashboard.instructors).toEqual({ active: 1, withAccount: 0 });
+    // Only the running term's registration; the past term's is not in this chart.
+    expect(dashboard.courses.map((c) => [c.code, c.bbu, c.external])).toEqual([["C-1", 0, 1]]);
+    expect(dashboard.departments).toMatchObject({ named: [{ name: null, students: 2 }], others: 0 });
     expect(dashboard.term?.id).toBe(running.id);
     expect(dashboard.banner).toMatchObject({ state: "OPEN", daysLeft: 20, elapsedPercent: 50 });
     expect(dashboard.days.filter((d) => d.registrations > 0)).toEqual([{ day: "2027-01-04", registrations: 1, cancellations: 0, active: 2 }]);

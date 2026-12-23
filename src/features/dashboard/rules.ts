@@ -7,10 +7,13 @@ import { addDays, compareMeetings, defaultTerm, WEEKDAYS, type Weekday } from "@
 
 /** How many days the registration chart covers, today included. */
 export const TREND_DAYS = 30;
-/** How many days the small columns on the registrations card cover. */
-export const RECENT_DAYS = 14;
 /** How many sections the "Seats by section" list shows. */
 export const TOP_SECTIONS = 6;
+
+/** How many courses the "Registrations by course" chart shows. */
+export const TOP_COURSES = 6;
+/** How many departments the ring names; the rest are added up. */
+export const TOP_DEPARTMENTS = 4;
 
 const DAY_MS = 86_400_000;
 
@@ -138,6 +141,39 @@ export interface WeekDay {
 export function weekOf(sections: readonly DashboardSection[], termId: string): WeekDay[] {
   const classes = sections.filter((s) => s.status === "PUBLISHED" && s.termId === termId).flatMap((section) => section.meetings.map((meeting) => ({ ...meeting, section })));
   return WEEKDAYS.map((day) => ({ day, classes: classes.filter((c) => c.day === day).sort((a, b) => compareMeetings(a, b) || byName(a.section, b.section)) }));
+}
+
+// --- The course columns and the department ring ----------------------------------------------------------------------------
+
+export interface CourseCount {
+  code: string;
+  titleEn: string;
+  titleKm: string | null;
+  bbu: number;
+  external: number;
+}
+
+/** The courses with the most registrations, shown in the order of their codes so a course keeps its place from day to day. */
+export function topCourses(rows: readonly CourseCount[]): CourseCount[] {
+  const total = (row: CourseCount) => row.bbu + row.external;
+  return [...rows]
+    .sort((a, b) => total(b) - total(a) || a.code.localeCompare(b.code))
+    .slice(0, TOP_COURSES)
+    .sort((a, b) => a.code.localeCompare(b.code));
+}
+
+export interface DepartmentCount {
+  /** Null for the students without a department. */
+  name: string | null;
+  students: number;
+}
+
+/** The largest departments, and how many students the others have together. A department nobody is in is left out. */
+export function topDepartments(rows: readonly DepartmentCount[]): { named: DepartmentCount[]; others: number } {
+  const sorted = rows.filter((row) => row.students > 0).sort((a, b) => b.students - a.students || (a.name ?? "\uffff").localeCompare(b.name ?? "\uffff"));
+  // One department too many is shown by name: "others" that is a single department would only hide it.
+  const keep = sorted.length === TOP_DEPARTMENTS + 1 ? sorted.length : TOP_DEPARTMENTS;
+  return { named: sorted.slice(0, keep), others: sorted.slice(keep).reduce((sum, row) => sum + row.students, 0) };
 }
 
 // --- What needs attention ------------------------------------------------------------------------------------------------

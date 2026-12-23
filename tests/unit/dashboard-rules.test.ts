@@ -6,6 +6,8 @@ import {
   registrationBanner,
   seatRows,
   sumOf,
+  topCourses,
+  topDepartments,
   weekOf,
   type DashboardSection,
   type DashboardTerm,
@@ -85,6 +87,24 @@ describe("the seats and the week of one term", () => {
     const week = weekOf(sections, "now");
     expect(week.map((d) => d.classes.length)).toEqual([3, 0, 1, 0, 0, 0, 0]);
     expect(week[0]!.classes.map((c) => c.section.id)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("the course columns and the department ring", () => {
+  it("keeps the six busiest courses, in the order of their codes", () => {
+    const row = (code: string, bbu: number, external = 0) => ({ code, titleEn: code, titleKm: null, bbu, external });
+    const rows = [row("G", 1), row("F", 2), row("E", 0, 3), row("D", 0), row("C", 5), row("B", 6), row("A", 1, 6)];
+    expect(topCourses(rows).map((r) => r.code)).toEqual(["A", "B", "C", "E", "F", "G"]);
+    expect(topCourses([])).toEqual([]);
+  });
+
+  it("names the largest departments and adds up the rest, without losing a student", () => {
+    const row = (name: string | null, students: number) => ({ name, students });
+    const five = [row("a", 5), row(null, 4), row("b", 3), row("c", 2), row("d", 1), row("nobody", 0)];
+    expect(topDepartments(five)).toEqual({ named: five.slice(0, 5), others: 0 }); // a lone fifth is named, not hidden
+    const six = topDepartments([...five, row("e", 1)]);
+    expect(six.named.map((r) => r.name)).toEqual(["a", null, "b", "c"]);
+    expect(six.others).toBe(2);
   });
 });
 

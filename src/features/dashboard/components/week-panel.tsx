@@ -20,7 +20,7 @@ export async function WeekPanel({ week, term, today, locale, className }: { week
   const classes = week.find((day) => day.day === current)?.classes ?? [];
 
   return (
-    <Panel id="dash-week" title={t("title")} hint={term ? localizedTitle(term.nameEn, term.nameKm, locale) : undefined} testId="admin-week" {...(className ? { className } : {})}>
+    <Panel id="dash-week" icon={CalendarDays} title={t("title")} hint={term ? localizedTitle(term.nameEn, term.nameKm, locale) : undefined} testId="admin-week" {...(className ? { className } : {})}>
       {max === 0 ? (
         <PanelEmpty icon={CalendarDays}>{t("empty")}</PanelEmpty>
       ) : (
