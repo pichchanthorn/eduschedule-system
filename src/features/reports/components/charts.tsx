@@ -16,6 +16,9 @@ import { axisLabelIndexes, barPercent, columnHeight, columnPath, niceMax } from 
 export type ChartSlot = 1 | 2 | 3 | 4 | 5;
 // Literal class names, so Tailwind finds them.
 const BG: Record<ChartSlot, string> = { 1: "bg-chart-1", 2: "bg-chart-2", 3: "bg-chart-3", 4: "bg-chart-4", 5: "bg-chart-5" };
+/** A part of a whole, or "rest": what is left over (free seats), in the bars' own pale track colour, so only what is taken stands out. */
+export type SegmentSlot = ChartSlot | "rest";
+const SEGMENT_BG: Record<SegmentSlot, string> = { ...BG, rest: "bg-chart-1/20" };
 const BG_TRACK: Record<ChartSlot, string> = { 1: "bg-chart-1/15", 2: "bg-chart-2/15", 3: "bg-chart-3/15", 4: "bg-chart-4/15", 5: "bg-chart-5/15" };
 const FILL: Record<ChartSlot, string> = { 1: "fill-chart-1", 2: "fill-chart-2", 3: "fill-chart-3", 4: "fill-chart-4", 5: "fill-chart-5" };
 const FILL_WASH: Record<ChartSlot, string> = { 1: "fill-chart-1/10", 2: "fill-chart-2/10", 3: "fill-chart-3/10", 4: "fill-chart-4/10", 5: "fill-chart-5/10" };
@@ -59,12 +62,12 @@ export function ChartFigure({
 }
 
 /** A colour key: a swatch, the name and (in muted text) the value. Text is never coloured with the series colour. */
-export function Legend({ items, testId }: { items: readonly { id: string; label: string; slot: ChartSlot; valueText?: string | undefined }[]; testId?: string }) {
+export function Legend({ items, testId }: { items: readonly { id: string; label: string; slot: SegmentSlot; valueText?: string | undefined }[]; testId?: string }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid={testId}>
       {items.map((item) => (
         <li key={item.id} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-sm", BG[item.slot])} />
+          <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-sm", SEGMENT_BG[item.slot])} />
           <span>{item.label}</span>
           {item.valueText ? <span className="text-muted-foreground tabular-nums">{item.valueText}</span> : null}
         </li>
@@ -105,7 +108,7 @@ export interface Segment {
   id: string;
   label: string;
   value: number;
-  slot: ChartSlot;
+  slot: SegmentSlot;
   /** For the tooltip and the accessible name ("12 (40%)"). */
   valueText: string;
 }
@@ -117,7 +120,7 @@ export function SegmentedBar({ segments, ariaLabel, testId }: { segments: readon
       {segments
         .filter((s) => s.value > 0)
         .map((s) => (
-          <span key={s.id} title={`${s.label}: ${s.valueText}`} className={cn("block min-w-1", BG[s.slot])} style={{ flexGrow: s.value, flexBasis: 0 }} data-testid="chart-segment" />
+          <span key={s.id} title={`${s.label}: ${s.valueText}`} className={cn("block min-w-1", SEGMENT_BG[s.slot])} style={{ flexGrow: s.value, flexBasis: 0 }} data-testid="chart-segment" />
         ))}
     </div>
   );

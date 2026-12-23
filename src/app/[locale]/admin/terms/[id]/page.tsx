@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
+import { Card, CardContent } from "@/components/ui/card";
 import { TermForm } from "@/features/catalog/components/term-form";
 import { findTerm } from "@/features/catalog/terms";
 import { requireAdmin } from "@/server/session";
@@ -23,14 +24,9 @@ export default async function EditTermPage({ params }: { params: Promise<{ local
   if (!term) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl space-y-6">
+      <AdminPageHeader title={t("editTitle")} description={t("editDescription")} />
       <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1>{t("editTitle")}</h1>
-          </CardTitle>
-          <CardDescription>{t("editDescription")}</CardDescription>
-        </CardHeader>
         <CardContent>
           <TermForm term={term} />
         </CardContent>

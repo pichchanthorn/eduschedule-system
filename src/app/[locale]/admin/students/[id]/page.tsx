@@ -94,7 +94,7 @@ export default async function StudentProfilePage({ params, searchParams }: { par
       </header>
 
       <nav aria-label={tp("tabsLabel")}>
-        <ul className="flex flex-wrap gap-1 rounded-lg bg-secondary p-1">
+        <ul className="glass-bar grid grid-cols-2 gap-1 rounded-[1.6rem] border p-1.5 min-[480px]:grid-cols-3 lg:inline-flex lg:rounded-full">
           {TABS.map((key) => (
             <li key={key}>
               <Link
@@ -102,8 +102,8 @@ export default async function StudentProfilePage({ params, searchParams }: { par
                 aria-current={tab === key ? "page" : undefined}
                 data-testid={`tab-${key}`}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
-                  tab === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  "flex h-full min-h-11 items-center justify-center rounded-full px-3 py-2 text-center text-sm leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
+                  tab === key ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-white/80 hover:text-foreground",
                 )}
               >
                 {tp(`tabs.${key}`)}

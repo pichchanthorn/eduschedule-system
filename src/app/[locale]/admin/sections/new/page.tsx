@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { parseIdFilter } from "@/domain/catalog";
 import { listClassrooms } from "@/features/catalog/classrooms";
 import { listCourses } from "@/features/catalog/courses";
@@ -46,14 +47,9 @@ export default async function NewSectionPage({
   const defaultTermId = terms.find((term) => term.id === requestedTerm)?.id;
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <AdminPageHeader title={t("createTitle")} description={t("createDescription")} />
       <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1>{t("createTitle")}</h1>
-          </CardTitle>
-          <CardDescription>{t("createDescription")}</CardDescription>
-        </CardHeader>
         <CardContent>
           {courses.length === 0 || terms.length === 0 ? (
             <div className="space-y-4" data-testid="section-prerequisites">

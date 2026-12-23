@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InstructorAccount } from "@/features/catalog/components/instructor-account";
 import { InstructorForm } from "@/features/catalog/components/instructor-form";
@@ -27,13 +28,8 @@ export default async function EditInstructorPage({ params }: { params: Promise<{
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-6">
+      <AdminPageHeader title={t("editTitle")} description={t("editDescription")} />
       <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1>{t("editTitle")}</h1>
-          </CardTitle>
-          <CardDescription>{t("editDescription")}</CardDescription>
-        </CardHeader>
         <CardContent>
           <InstructorForm instructor={instructor} />
         </CardContent>

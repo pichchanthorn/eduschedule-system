@@ -22,7 +22,7 @@ export default async function ChangePasswordPage({ params }: { params: Promise<{
   const tc = await getTranslations("common");
 
   return (
-    <>
+    <div className="student-theme student-bg min-h-dvh">
       <SiteHeader userName={user.name} />
       <main id="main" className="mx-auto w-full max-w-xl px-4 py-8 sm:py-12">
         {!user.mustChangePassword ? (
@@ -51,6 +51,6 @@ export default async function ChangePasswordPage({ params }: { params: Promise<{
           </CardContent>
         </Card>
       </main>
-    </>
+    </div>
   );
 }

@@ -126,10 +126,6 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
         </ul>
         </>
       )}
-
-      <Button asChild variant="outline">
-        <Link href="/admin">{t("backToAdmin")}</Link>
-      </Button>
     </div>
   );
 }

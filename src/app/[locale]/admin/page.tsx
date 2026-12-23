@@ -115,7 +115,7 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
   ]
     .map((chart) => ({
       ...chart,
-      parts: chart.parts.map((part, i) => ({ ...part, slot: (i + 1) as 1 | 2 | 3, valueText: format.number(part.value) })),
+      parts: chart.parts.map((part, i) => ({ ...part, slot: part.id === "free" ? ("rest" as const) : ((i + 1) as 1 | 2 | 3), valueText: format.number(part.value) })),
     }))
     .filter((chart) => chart.parts.some((part) => part.value > 0));
 
@@ -135,9 +135,9 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
             </Link>
           </Button>
         </div>
-        <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="admin-stats">
+        <dl className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3" data-testid="admin-stats">
           {stats.map(({ key, icon, label, value, detail }, index) => (
-            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`admin-stat-${key}`} index={index} />
+            <AdminStatCard key={key} icon={icon} label={label} value={value} detail={detail} testId={`admin-stat-${key}`} index={index} compact />
           ))}
         </dl>
       </section>
@@ -163,12 +163,12 @@ export default async function AdminHomePage({ params }: { params: Promise<{ loca
         <h2 id="admin-actions-heading" className="text-lg font-semibold">
           {t("quickActions.heading")}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
           {QUICK_ACTIONS.map(({ key, action, href, icon: Icon }, index) => (
             <li key={key} data-testid={`admin-tool-${key}`}>
               <Link
                 href={href}
-                className="flex h-full min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] outline-none transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-full min-w-0 items-start gap-3 rounded-xl border border-border bg-card p-3 max-sm:flex-col sm:p-4 shadow-[var(--shadow-admin)] outline-none transition-colors hover:border-primary/40 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-xl text-foreground", toneAt(index))}>
                   <Icon className="size-5" />

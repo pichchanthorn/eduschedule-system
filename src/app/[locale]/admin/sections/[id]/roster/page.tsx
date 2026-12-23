@@ -158,7 +158,7 @@ export default async function SectionRosterPage({ params }: { params: Promise<{ 
             </div>
           </div>
 
-          <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2" data-testid="roster-details">
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm" data-testid="roster-details">
             <div>
               <dt className="text-muted-foreground">{tcat("fields.sectionCode")}</dt>
               <dd className="font-medium" data-testid="roster-section-code">
@@ -174,9 +174,9 @@ export default async function SectionRosterPage({ params }: { params: Promise<{ 
           </dl>
         </div>
 
-        <dl className="grid gap-3 sm:grid-cols-3" data-testid="roster-stats">
-          <AdminStatCard icon={Armchair} label={tcat("fields.capacity")} value={count(section.capacity)} testId="roster-stat-capacity" />
-          <AdminStatCard icon={Users} label={t("activeRegistrations")} value={count(section.activeRegistrations)} detail={t("activeHint")} testId="roster-stat-active" index={1} />
+        <dl className="grid grid-cols-2 gap-2.5 max-sm:[&>:first-child]:col-span-full sm:grid-cols-3 sm:gap-3" data-testid="roster-stats">
+          <AdminStatCard icon={Armchair} label={tcat("fields.capacity")} value={count(section.capacity)} compact testId="roster-stat-capacity" />
+          <AdminStatCard icon={Users} label={t("activeRegistrations")} value={count(section.activeRegistrations)} detail={t("activeHint")} testId="roster-stat-active" index={1} compact />
           <AdminStatCard
             icon={CircleCheck}
             label={t("seatsLeft")}
@@ -184,6 +184,7 @@ export default async function SectionRosterPage({ params }: { params: Promise<{ 
             detail={published ? undefined : section.status === "DRAFT" ? t("noSeatsDraft") : t("noSeatsCancelled")}
             testId="roster-stat-remaining"
             index={2}
+            compact
           />
         </dl>
 

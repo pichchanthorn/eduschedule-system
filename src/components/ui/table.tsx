@@ -2,22 +2,28 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 // Below 768px a table with several columns cannot fit a phone. With `stackOnMobile` each row becomes a small card: the header
-// row is kept for screen readers only, and every cell shows its column name (the cell's `label`) above its value. Literal class
-// names, so Tailwind finds them.
+// row is kept for screen readers only, and every cell shows its column name (the cell's `label`) beside its value; `labelsAbove` puts
+// it above instead, for a table that lays its cells out side by side. The label floats in the cell's own padding, so whatever the
+// cell holds keeps its layout. Literal class names, so Tailwind finds them.
 const STACK_ON_MOBILE = [
   "max-md:block",
   "max-md:[&_thead]:sr-only",
   "max-md:[&_tbody]:block",
   "max-md:[&_tr]:block max-md:[&_tr]:border-b max-md:[&_tr]:px-3 max-md:[&_tr]:py-3",
   "max-md:[&_td]:block max-md:[&_td]:px-0 max-md:[&_td]:py-1",
-  "max-md:[&_td[data-label]]:before:mb-0.5 max-md:[&_td[data-label]]:before:block max-md:[&_td[data-label]]:before:text-xs max-md:[&_td[data-label]]:before:font-medium max-md:[&_td[data-label]]:before:text-muted-foreground max-md:[&_td[data-label]]:before:content-[attr(data-label)]",
+  "max-md:[&_td[data-label]]:before:text-xs max-md:[&_td[data-label]]:before:font-medium max-md:[&_td[data-label]]:before:text-muted-foreground max-md:[&_td[data-label]]:before:content-[attr(data-label)]",
+].join(" ");
+const LABEL_ABOVE = "max-md:[&_td[data-label]]:before:mb-0.5 max-md:[&_td[data-label]]:before:block";
+const LABEL_BESIDE = [
+  "max-md:[&_td[data-label]]:flow-root max-md:[&_td[data-label]]:ps-28",
+  "max-md:[&_td[data-label]]:before:float-start max-md:[&_td[data-label]]:before:-ms-28 max-md:[&_td[data-label]]:before:w-26 max-md:[&_td[data-label]]:before:leading-5",
 ].join(" ");
 
 // The wrapper scrolls sideways on narrow screens instead of breaking the page layout.
-function Table({ className, stackOnMobile = false, ...props }: React.ComponentProps<"table"> & { stackOnMobile?: boolean }) {
+function Table({ className, stackOnMobile = false, labelsAbove = false, ...props }: React.ComponentProps<"table"> & { stackOnMobile?: boolean; labelsAbove?: boolean }) {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto rounded-lg border bg-card">
-      <table data-slot="table" data-stacked={stackOnMobile || undefined} className={cn("w-full caption-bottom text-sm", stackOnMobile && STACK_ON_MOBILE, className)} {...props} />
+      <table data-slot="table" data-stacked={stackOnMobile || undefined} className={cn("w-full caption-bottom text-sm", stackOnMobile && [STACK_ON_MOBILE, labelsAbove ? LABEL_ABOVE : LABEL_BESIDE], className)} {...props} />
     </div>
   );
 }
@@ -46,7 +52,7 @@ function TableHead({ className, scope = "col", ...props }: React.ComponentProps<
   );
 }
 
-/** `label` is the column's name, shown above the value when the table is stacked on a phone (see `stackOnMobile`). */
+/** `label` is the column's name, shown with the value when the table is stacked on a phone (see `stackOnMobile`). */
 function TableCell({ className, label, ...props }: React.ComponentProps<"td"> & { label?: string }) {
   return <td data-slot="table-cell" data-label={label} className={cn("px-3 py-3 align-middle", className)} {...props} />;
 }
