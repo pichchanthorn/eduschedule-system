@@ -21,7 +21,11 @@ interface OverviewStatProps {
 export function OverviewStat({ icon: Icon, label, value, index, testId, compact = false }: OverviewStatProps) {
   return (
     <div
-      className="student-rise student-card student-lift relative min-w-0 rounded-2xl border border-border/60 bg-card p-5 ps-20"
+      className={cn(
+        "student-rise student-card student-lift relative min-w-0 rounded-2xl border border-border/60 bg-card p-5",
+        // Two figures share a row on a phone, so the icon goes above the label there; a long value has a row of its own.
+        compact ? "col-span-2 ps-20 sm:col-span-1" : "pt-19 sm:pt-5 sm:ps-20",
+      )}
       style={{ "--i": index } as CSSProperties}
       data-testid={testId}
     >

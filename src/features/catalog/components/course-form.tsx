@@ -5,7 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Field, fieldAria } from "@/components/forms/field";
+import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -146,7 +146,9 @@ export function CourseForm({ course }: CourseFormProps) {
         </Alert>
       ) : null}
 
-      <Field id="course-code" label={t("fields.code")} error={text(errors.code?.message)}>
+      <RequiredHint />
+
+      <Field id="course-code" required label={t("fields.code")} error={text(errors.code?.message)}>
         <Input
           type="text"
           autoComplete="off"
@@ -155,7 +157,7 @@ export function CourseForm({ course }: CourseFormProps) {
         />
       </Field>
 
-      <Field id="course-title-en" label={t("fields.titleEn")} error={text(errors.titleEn?.message)}>
+      <Field id="course-title-en" required label={t("fields.titleEn")} error={text(errors.titleEn?.message)}>
         <Input
           type="text"
           autoComplete="off"
@@ -178,7 +180,7 @@ export function CourseForm({ course }: CourseFormProps) {
         />
       </Field>
 
-      <Field id="course-credits" label={t("fields.credits")} error={text(errors.credits?.message)}>
+      <Field id="course-credits" required label={t("fields.credits")} error={text(errors.credits?.message)}>
         <Input
           type="number"
           inputMode="numeric"

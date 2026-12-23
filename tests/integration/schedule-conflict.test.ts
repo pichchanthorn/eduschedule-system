@@ -1,8 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addDays, weekdayOf } from "@/domain/schedule";
+import { formatDateOnly } from "@/domain/timezone";
 import { adminChangeSection, adminRegisterStudent } from "@/features/registration/admin";
 import { RegistrationError, type ScheduleConflictInfo } from "@/features/registration/errors";
 import { cancelMyRegistration, registerForSection } from "@/features/registration/registrations";
-import { getMyTimetable } from "@/features/registration/timetable";
+import { getMyNextClass, getMyTimetable } from "@/features/registration/timetable";
 import { prisma } from "@/server/db";
 import { assertConnectedToTestDatabase } from "../support/db-name";
 import { buildWorld, createCourse, createSection, fixedClock, insertActiveRegistration, NOW, resetRegistrationData, type World } from "../support/registration-fixtures";
@@ -202,6 +204,29 @@ describe("concurrency", () => {
     expect(await active(w.s1)).toBeLessThanOrEqual(1);
     expect(await active(w.s2)).toBeLessThanOrEqual(1);
     for (const r of results) if (r.status === "rejected") expect(r.reason).toBeInstanceOf(RegistrationError);
+  });
+});
+
+describe("getMyNextClass", () => {
+  it("is the student's own first class in any term, and null without one", async () => {
+    await meet(w.secA, 3, "09:00", "10:30", { room: "101", building: "A" });
+    await meet(w.secC, 1, "13:00", "14:00");
+    await registerForSection(w.s1, { sectionId: w.secA }, ctx);
+    const c = await registerForSection(w.s1, { sectionId: w.secC }, ctx);
+    const term = await prisma.term.findUniqueOrThrow({ where: { id: w.t1 } });
+    const start = formatDateOnly(term.startDate); // the term has not started at NOW, so its first days count
+    const first = (day: number) => addDays(start, (day - weekdayOf(start) + 7) % 7);
+
+    const [firstMonday, firstWednesday] = [first(1), first(3)];
+    const next = await getMyNextClass(w.s1, ctx);
+    expect(next?.date).toBe(firstMonday < firstWednesday ? firstMonday : firstWednesday);
+
+    // Once a class is cancelled it is never the next one.
+    await cancelMyRegistration(w.s1, c.id, ctx);
+    const after = await getMyNextClass(w.s1, ctx);
+    expect(after).toMatchObject({ date: firstWednesday, inProgress: false, entry: { room: "101", building: "A", sectionCode: "A", course: { code: "C-1" } } });
+
+    expect(await getMyNextClass(w.s3, ctx)).toBeNull();
   });
 });
 

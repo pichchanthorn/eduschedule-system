@@ -11,6 +11,7 @@ import { sectionAvailability, type SectionAvailability } from "@/features/regist
 import type { BrowsableSectionDto } from "@/features/registration/registrations";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { SectionChip } from "./section-chip";
 
 /** The colour of the one-line status under a card. The words always carry the meaning; colour only backs them up. */
 const NOTE_TONE: Record<SectionAvailability, string> = {
@@ -30,7 +31,7 @@ interface SectionCardProps {
 }
 
 /**
- * One published section for the student browse page: course, term, section code, free seats and
+ * One published section for the student browse page: course, section code, days and times, free seats and
  * what the student can do with it right now, with a link to the section's detail page, where registering
  * happens. Render it inside a list item. Long course titles and codes wrap, so the card
  * never grows wider than its container, even at 320px.
@@ -66,8 +67,8 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
       <div className="flex flex-1 flex-col gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 flex-1 basis-40 text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
-          <CourseCode code={section.course.code} />{" "}
-          <span className="font-normal text-muted-foreground">
+          <CourseCode code={section.course.code} /> <SectionChip code={section.sectionCode} />
+          <span className="mt-1.5 block font-normal text-muted-foreground">
             {localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
           </span>
         </h3>
@@ -85,32 +86,25 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
 
       <ScheduleSummary meetings={section.meetings} instructorName={section.instructorName} className="text-sm" />
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{t("fields.term")}</dt>
-          <dd className="font-medium [overflow-wrap:anywhere]">{section.term.code}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{t("fields.section")}</dt>
-          <dd className="font-medium [overflow-wrap:anywhere]">{section.sectionCode}</dd>
-        </div>
-        <div className="min-w-0">
+      {/* The term is the heading above the cards, so a card does not repeat it. mt-auto lines the seats up across a row. */}
+      <div className="mt-auto space-y-2">
+        <dl className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
           <dt className="text-muted-foreground">{t("fields.seats")}</dt>
           <dd className="font-medium" data-testid="seats-left">
             {t("seatsValue", { remaining: section.seatsRemaining, capacity: section.capacity })}
           </dd>
-        </div>
-      </dl>
+        </dl>
 
-      {/* The seat meter is decoration: the numbers above and the availability line below carry the meaning. */}
-      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-secondary">
-        <div
-          className={cn("h-full rounded-full", section.seatsRemaining === 0 ? "bg-warning" : "bg-primary")}
-          style={{ width: `${section.capacity > 0 ? Math.round(((section.capacity - section.seatsRemaining) / section.capacity) * 100) : 0}%` }}
-        />
+        {/* The seat meter is decoration: the numbers above and the availability line below carry the meaning. */}
+        <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-secondary">
+          <div
+            className={cn("h-full rounded-full", section.seatsRemaining === 0 ? "bg-warning" : "bg-primary")}
+            style={{ width: `${section.capacity > 0 ? Math.round(((section.capacity - section.seatsRemaining) / section.capacity) * 100) : 0}%` }}
+          />
+        </div>
       </div>
 
-      <p className={cn("mt-auto flex items-start gap-2 text-sm", NOTE_TONE[availability])} data-testid="availability-note">
+      <p className={cn("flex items-start gap-2 text-sm", NOTE_TONE[availability])} data-testid="availability-note">
         <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span className="min-w-0">{t(`availability.${availability}`, { date })}</span>
       </p>

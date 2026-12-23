@@ -3,7 +3,7 @@
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Field, fieldAria } from "@/components/forms/field";
+import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -105,10 +105,11 @@ export function AnnouncementForm({ announcement, departments }: { announcement?:
 
       <Card>
         <CardContent className="space-y-5">
-          <Field id="ann-title" label={t("title")} error={message(errors.title)}>
+          <RequiredHint />
+          <Field id="ann-title" required label={t("title")} error={message(errors.title)}>
             <Input value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} {...fieldAria("ann-title", { error: message(errors.title) })} data-testid="ann-title" />
           </Field>
-          <Field id="ann-content" label={t("content")} error={message(errors.content)} hint={t("contentHint", { max: CONTENT_MAX })}>
+          <Field id="ann-content" required label={t("content")} error={message(errors.content)} hint={t("contentHint", { max: CONTENT_MAX })}>
             <Textarea rows={8} value={content} maxLength={CONTENT_MAX} onChange={(e) => setContent(e.target.value)} {...fieldAria("ann-content", { error: message(errors.content), hint: "x" })} data-testid="ann-content" />
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">

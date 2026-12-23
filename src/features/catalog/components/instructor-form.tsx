@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Field, fieldAria } from "@/components/forms/field";
+import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,7 +84,9 @@ export function InstructorForm({ instructor }: { instructor?: InstructorDto }) {
         </Alert>
       ) : null}
 
-      <Field id="instructor-name" label={ti("name")} hint={ti("nameHint")} error={nameError}>
+      <RequiredHint />
+
+      <Field id="instructor-name" required label={ti("name")} hint={ti("nameHint")} error={nameError}>
         <Input
           type="text"
           autoComplete="off"

@@ -5,7 +5,7 @@ import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Lock, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Field, fieldAria } from "@/components/forms/field";
+import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -168,6 +168,8 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
         </Alert>
       ) : null}
 
+      <RequiredHint />
+
       <div className="grid items-start gap-5 sm:grid-cols-2">
         {locked("courseId") && section ? (
           // Locked fields are plain text, not disabled inputs: a disabled control would not be submitted, and
@@ -182,7 +184,7 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
           </dl>
         ) : (
           <>
-            <Field id="section-course" label={t("fields.course")} error={text(errors.courseId?.message)}>
+            <Field id="section-course" required label={t("fields.course")} error={text(errors.courseId?.message)}>
               <Select {...fieldAria("section-course", { error: text(errors.courseId?.message) })} {...register("courseId")}>
                 <option value="">{ts("choose")}</option>
                 {courses.map((course) => (
@@ -193,7 +195,7 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
               </Select>
             </Field>
 
-            <Field id="section-term" label={t("fields.term")} error={text(errors.termId?.message)}>
+            <Field id="section-term" required label={t("fields.term")} error={text(errors.termId?.message)}>
               <Select {...fieldAria("section-term", { error: text(errors.termId?.message) })} {...register("termId")}>
                 <option value="">{ts("choose")}</option>
                 {terms.map((term) => (
@@ -204,7 +206,7 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
               </Select>
             </Field>
 
-            <Field id="section-code" label={t("fields.sectionCode")} error={text(errors.sectionCode?.message)}>
+            <Field id="section-code" required label={t("fields.sectionCode")} error={text(errors.sectionCode?.message)}>
               <Input
                 type="text"
                 autoComplete="off"
@@ -215,7 +217,7 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
           </>
         )}
 
-        <Field id="section-capacity" label={t("fields.capacity")} error={text(errors.capacity?.message)}>
+        <Field id="section-capacity" required label={t("fields.capacity")} error={text(errors.capacity?.message)}>
           <Input
             type="number"
             inputMode="numeric"
@@ -285,7 +287,7 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
               <legend className="px-1 text-sm font-medium">{tsc("meetingLabel", { n })}</legend>
               {scheduleOpen ? (
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <Field id={`meeting-${index}-day`} label={tsc("day")} error={dayError}>
+                  <Field id={`meeting-${index}-day`} required label={tsc("day")} error={dayError}>
                     <Select {...fieldAria(`meeting-${index}-day`, { error: dayError })} {...register(`meetings.${index}.day` as const, { valueAsNumber: true })}>
                       {WEEKDAYS.map((day) => (
                         <option key={day} value={day}>
@@ -294,10 +296,10 @@ export function SectionForm({ section, courses, terms, classrooms, instructors, 
                       ))}
                     </Select>
                   </Field>
-                  <Field id={`meeting-${index}-start`} label={tsc("startTime")} error={startError}>
+                  <Field id={`meeting-${index}-start`} required label={tsc("startTime")} error={startError}>
                     <Input type="time" {...fieldAria(`meeting-${index}-start`, { error: startError })} {...register(`meetings.${index}.startTime` as const)} />
                   </Field>
-                  <Field id={`meeting-${index}-end`} label={tsc("endTime")} error={endError}>
+                  <Field id={`meeting-${index}-end`} required label={tsc("endTime")} error={endError}>
                     <Input type="time" {...fieldAria(`meeting-${index}-end`, { error: endError })} {...register(`meetings.${index}.endTime` as const)} />
                   </Field>
                 </div>

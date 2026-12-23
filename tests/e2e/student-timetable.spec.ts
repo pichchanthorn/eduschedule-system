@@ -182,6 +182,16 @@ test("a student is refused an overlapping section, with the clashing course and 
   await expect(student.getByTestId("register-status")).toContainText("Registration complete");
 });
 
+test("the student's home page shows the next class first", async () => {
+  await student.goto("/en/account");
+  const card = student.getByTestId("next-class");
+  await expect(card).toHaveAttribute("data-course", new RegExp(`^(${C.A.code}|${C.C.code})$`));
+  await expect(card.getByTestId("section-chip")).toHaveText("Section A");
+  expect(await pageOverflow(student)).toBeLessThanOrEqual(0);
+  await card.getByRole("link", { name: "View timetable" }).click();
+  await expect(student).toHaveURL(/\/en\/timetable$/);
+});
+
 test("an administrator cannot bypass the conflict when adding a registration", async () => {
   await admin.goto(`/en/admin/students/${sokha.id}?tab=registrations`);
   await admin.getByTestId("add-registration").click();

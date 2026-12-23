@@ -1,7 +1,7 @@
 import "server-only";
 import { systemClock, type Clock } from "@/domain/registration";
-import { defaultTerm } from "@/domain/schedule";
-import { cambodiaToday, formatDateOnly } from "@/domain/timezone";
+import { defaultTerm, findNextMeeting } from "@/domain/schedule";
+import { cambodiaToday, formatDateOnly, utcToCambodiaLocal } from "@/domain/timezone";
 import { instructorNameSelect, shownInstructorName } from "@/features/catalog/instructor-name";
 import { meetingOrder, meetingSelect, toMeeting } from "@/features/catalog/meetings";
 import type { Prisma } from "@/generated/prisma/client";
@@ -64,14 +64,46 @@ export interface TimetableQuery {
   termId?: string | undefined;
 }
 
-export async function getMyTimetable(actorId: string, query: TimetableQuery = {}, options: { clock?: Clock } = {}): Promise<Timetable> {
+/** The student's own classes: active registrations in published sections. */
+async function mySections(actorId: string): Promise<TimetableRow[]> {
   await assertStudent(actorId);
   const rows = await prisma.registration.findMany({
     where: { studentId: actorId, status: "ACTIVE", section: { status: "PUBLISHED" } },
     select: { section: { select: timetableSectionSelect } },
     orderBy: [{ section: { course: { code: "asc" } } }, { id: "asc" }],
   });
-  return buildTimetable(rows.map((row) => row.section), query, (options.clock ?? systemClock)());
+  return rows.map((row) => row.section);
+}
+
+export async function getMyTimetable(actorId: string, query: TimetableQuery = {}, options: { clock?: Clock } = {}): Promise<Timetable> {
+  return buildTimetable(await mySections(actorId), query, (options.clock ?? systemClock)());
+}
+
+/** The class that is on now or comes next, with the date it is on. */
+export interface NextClass {
+  entry: TimetableEntry;
+  date: string;
+  inProgress: boolean;
+}
+
+/** The student's next class in any term (terms may overlap), or null when none of their classes has a time ahead of it. */
+export async function getMyNextClass(actorId: string, options: { clock?: Clock } = {}): Promise<NextClass | null> {
+  const sections = await mySections(actorId);
+  const [today, time] = utcToCambodiaLocal((options.clock ?? systemClock)()).split("T") as [string, string];
+  const meetings = sections.flatMap((section) =>
+    section.meetings.map((meeting) => ({
+      ...toEntryBase(section),
+      ...toMeeting(meeting),
+      startDate: formatDateOnly(section.term.startDate),
+      endDate: formatDateOnly(section.term.endDate),
+    })),
+  );
+  const next = findNextMeeting(meetings, today, time);
+  return next ? { entry: next.meeting, date: next.date, inProgress: next.inProgress } : null;
+}
+
+function toEntryBase(section: TimetableRow): TimetableSection {
+  return { sectionId: section.id, sectionCode: section.sectionCode, instructorName: shownInstructorName(section), course: section.course };
 }
 
 /** The weekly timetable of these sections, for one of their terms. It checks nothing: the caller decides whose sections they are. */
@@ -87,12 +119,7 @@ export function buildTimetable(sections: readonly TimetableRow[], query: Timetab
   const unscheduled: TimetableSection[] = [];
   for (const section of sections) {
     if (!chosen || section.term.id !== chosen.id) continue;
-    const base: TimetableSection = {
-      sectionId: section.id,
-      sectionCode: section.sectionCode,
-      instructorName: shownInstructorName(section),
-      course: section.course,
-    };
+    const base = toEntryBase(section);
     if (section.meetings.length === 0) unscheduled.push(base);
     else for (const meeting of section.meetings.map(toMeeting)) entries.push({ ...base, ...meeting });
   }

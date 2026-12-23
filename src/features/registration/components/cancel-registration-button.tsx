@@ -100,8 +100,8 @@ export function CancelRegistrationButton({ registrationId, label, canCancel }: C
 
   return (
     <div ref={messageRef} tabIndex={-1} aria-busy={busy} className="space-y-3 outline-none" data-testid="cancel-area">
-      {/* Always in the page, so a screen reader is already listening when the text appears. */}
-      <div role="status" data-testid="cancel-status">
+      {/* Always in the page, so a screen reader is already listening when the text appears; while empty it takes no room. */}
+      <div role="status" className="empty:absolute" data-testid="cancel-status">
         {cancelled ? (
           <p className="flex items-start gap-2 text-sm font-medium text-success">
             <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

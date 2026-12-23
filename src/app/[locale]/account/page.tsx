@@ -13,11 +13,15 @@ import { getAccountKind } from "@/domain/account";
 import { localizedTitle } from "@/domain/catalog";
 import { CourseCode } from "@/features/catalog/components/course-code";
 import { CoursePoster } from "@/features/catalog/components/course-poster";
+import { ScheduleSummary } from "@/features/catalog/components/schedule-summary";
 import { systemClock } from "@/domain/registration";
-import { cambodiaMomentFormat } from "@/domain/timezone";
+import { cambodiaMomentFormat, cambodiaToday } from "@/domain/timezone";
 import { groupSectionsByTerm, sectionAvailability, termWindowState } from "@/features/registration/browse";
+import { NextClassCard } from "@/features/registration/components/next-class-card";
 import { OverviewStat } from "@/features/registration/components/overview-stat";
+import { SectionChip } from "@/features/registration/components/section-chip";
 import { listBrowsableSections, listMyRegistrations } from "@/features/registration/registrations";
+import { getMyNextClass } from "@/features/registration/timetable";
 import { AccountFacts, Fact } from "@/features/students/components/account-facts";
 import { PhotoCard, SecurityCard } from "@/features/students/components/profile-cards";
 import { PhotoUploader } from "@/features/students/components/photo-uploader";
@@ -45,7 +49,11 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
   const format = await getFormatter();
 
   const now = systemClock();
-  const [registrations, sections] = await Promise.all([listMyRegistrations(user.id), listBrowsableSections(user.id)]);
+  const [registrations, sections, nextClass] = await Promise.all([
+    listMyRegistrations(user.id),
+    listBrowsableSections(user.id),
+    getMyNextClass(user.id, { clock: () => now }),
+  ]);
 
   const active = registrations.filter((r) => r.status === "ACTIVE");
   // "Available" is the browse page's own answer: the window is open, there is a seat, and the student is not already in.
@@ -59,7 +67,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
   const kind = getAccountKind(user);
 
   const rowClass =
-    "flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-3 py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+    "-mx-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl px-3 py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <StudentShell current="account" userName={user.name}>
@@ -67,8 +75,10 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
         <Badge variant="info">{t(`kind.${kind}`)}</Badge>
       </StudentPageHeader>
 
+      <NextClassCard next={nextClass} today={cambodiaToday(now)} locale={locale} />
+
       <section aria-label={t("stats.label")}>
-        <dl className="grid gap-4 sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           <OverviewStat index={0} testId="stat-active-registrations" icon={ListChecks} label={t("stats.activeRegistrations")} value={String(active.length)} />
           <OverviewStat index={1} testId="stat-available-sections" icon={BookOpen} label={t("stats.available")} value={String(available.length)} />
           <OverviewStat
@@ -99,19 +109,21 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
             ) : (
               <ul className="divide-y divide-border">
                 {active.slice(0, PREVIEW_LIMIT).map((r) => (
-                  <li key={r.id} className={rowClass}>
-                    <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-                      {/* A small 16:9 poster from 640px up; hidden on phones, where the row has no room for it. */}
-                      <CoursePoster posterUploadId={r.section.course.posterUploadId} posterKey={r.section.course.imageKey} courseCode={r.section.course.code} alt={localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
-                      <span className="min-w-0 [overflow-wrap:anywhere]">
-                        <CourseCode code={r.section.course.code} />{" "}
-                        {localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)}
-                        <span className="block text-sm text-muted-foreground">
-                          {tb("fields.term")}: {r.section.term.code} · {tb("fields.section")}: {r.section.sectionCode}
+                  <li key={r.id}>
+                    <div className={rowClass}>
+                      <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+                        {/* A small 16:9 poster from 640px up; hidden on phones, where the row has no room for it. */}
+                        <CoursePoster posterUploadId={r.section.course.posterUploadId} posterKey={r.section.course.imageKey} courseCode={r.section.course.code} alt={localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                          <CourseCode code={r.section.course.code} /> <SectionChip code={r.section.sectionCode} />
+                          <span className="mt-1 block">{localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {tb("fields.term")}: {r.section.term.code}
+                          </span>
                         </span>
-                      </span>
+                      </div>
+                      <Badge variant="success">{tr("status.ACTIVE")}</Badge>
                     </div>
-                    <Badge variant="success">{tr("status.ACTIVE")}</Badge>
                   </li>
                 ))}
               </ul>
@@ -138,17 +150,17 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                     <Link href={`/sections/${encodeURIComponent(s.id)}`} className={`${rowClass} hover:bg-secondary`}>
                       <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                         <CoursePoster posterUploadId={s.course.posterUploadId} posterKey={s.course.imageKey} courseCode={s.course.code} alt={localizedTitle(s.course.titleEn, s.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
-                        <span className="min-w-0 [overflow-wrap:anywhere]">
-                          <CourseCode code={s.course.code} />{" "}
-                          {localizedTitle(s.course.titleEn, s.course.titleKm, locale)}
-                          <span className="block text-sm text-muted-foreground">
-                            {tb("fields.term")}: {s.term.code} · {tb("fields.section")}: {s.sectionCode}
-                          </span>
-                        </span>
+                        {/* The day and time are what a student chooses between two sections of one course by. */}
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
+                          <CourseCode code={s.course.code} /> <SectionChip code={s.sectionCode} />
+                          <span className="mt-1 block">{localizedTitle(s.course.titleEn, s.course.titleKm, locale)}</span>
+                          <ScheduleSummary meetings={s.meetings} className="text-sm" />
+                          <p className="text-sm font-medium">
+                            <span className="font-normal text-muted-foreground">{s.term.code} · </span>
+                            {tb("fields.seats")}: {tb("seatsValue", { remaining: s.seatsRemaining, capacity: s.capacity })}
+                          </p>
+                        </div>
                       </div>
-                      <span className="text-sm font-medium">
-                        {tb("fields.seats")}: {tb("seatsValue", { remaining: s.seatsRemaining, capacity: s.capacity })}
-                      </span>
                     </Link>
                   </li>
                 ))}

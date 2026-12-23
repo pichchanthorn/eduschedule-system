@@ -105,6 +105,29 @@ export function compareMeetings(a: MeetingTime, b: MeetingTime): number {
   return a.day - b.day || minutesOf(a.startTime) - minutesOf(b.startTime) || minutesOf(a.endTime) - minutesOf(b.endTime);
 }
 
+/** A weekly meeting that only takes place between two dates ("YYYY-MM-DD", both included): those of its term. */
+export interface DatedMeeting extends MeetingTime {
+  startDate: string;
+  endDate: string;
+}
+
+/**
+ * Which of these meetings is on now, or else comes first after now, and on which date. `today` and `time` ("HH:MM") are the
+ * Cambodia wall clock. A meeting counts until it ends; one whose term has no such day left is skipped. Null when none is left.
+ */
+export function findNextMeeting<T extends DatedMeeting>(meetings: readonly T[], today: string, time: string): { meeting: T; date: string; inProgress: boolean } | null {
+  const nowMinutes = minutesOf(time);
+  let best: { meeting: T; date: string } | null = null;
+  for (const meeting of meetings) {
+    const from = meeting.startDate > today ? meeting.startDate : today;
+    let date = addDays(from, (meeting.day - weekdayOf(from) + 7) % 7);
+    if (date === today && minutesOf(meeting.endTime) <= nowMinutes) date = addDays(date, 7);
+    if (date > meeting.endDate) continue;
+    if (!best || date < best.date || (date === best.date && minutesOf(meeting.startTime) < minutesOf(best.meeting.startTime))) best = { meeting, date };
+  }
+  return best ? { ...best, inProgress: best.date === today && minutesOf(best.meeting.startTime) <= nowMinutes } : null;
+}
+
 // --- Validating a section's own list of meetings -----------------------------------------------------------------
 
 export type MeetingIssueMessage = "invalidDay" | "invalidTime" | "endTimeAfterStart" | "meetingOverlap" | "tooManyMeetings";

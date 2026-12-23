@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { BookOpen } from "lucide-react";
+import { BookOpen, CalendarDays } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { EmptyState } from "@/components/empty-state";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
 import { Button } from "@/components/ui/button";
 import { systemClock } from "@/domain/registration";
@@ -34,15 +35,20 @@ export default async function TimetablePage({ params, searchParams }: { params: 
       <StudentPageHeader title={t("title")} description={t("description")} />
 
       {data.term === null ? (
-        <div className="student-card student-rise space-y-4 rounded-2xl border border-border/60 bg-card px-4 py-10 text-center" data-testid="timetable-empty">
-          <p className="text-muted-foreground">{t("empty")}</p>
-          <Button asChild>
-            <Link href="/sections">
-              <BookOpen aria-hidden="true" />
-              {t("browse")}
-            </Link>
-          </Button>
-        </div>
+        <EmptyState
+          icon={CalendarDays}
+          testId="timetable-empty"
+          action={
+            <Button asChild>
+              <Link href="/sections">
+                <BookOpen aria-hidden="true" />
+                {t("browse")}
+              </Link>
+            </Button>
+          }
+        >
+          {t("empty")}
+        </EmptyState>
       ) : (
         <TimetableView data={data} term={data.term} weekParam={week} today={cambodiaToday(now)} path="/timetable" sectionPath="/sections" noFixedTimeHint={t("noFixedTimeHint")} />
       )}

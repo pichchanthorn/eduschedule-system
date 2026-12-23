@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Field, fieldAria } from "@/components/forms/field";
+import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,7 +93,9 @@ export function ClassroomForm({ classroom }: { classroom?: ClassroomDto }) {
         </Alert>
       ) : null}
 
-      <Field id="classroom-name" label={tr("name")} error={nameError}>
+      <RequiredHint />
+
+      <Field id="classroom-name" required label={tr("name")} error={nameError}>
         <Input type="text" autoComplete="off" maxLength={MEETING_TEXT_MAX} {...fieldAria("classroom-name", { error: nameError })} {...register("name")} />
       </Field>
 

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Info } from "lucide-react";
+import { BookOpen, Info } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,12 +69,9 @@ export default async function BrowseSectionsPage({
       </StudentPageHeader>
 
       {groups.length === 0 ? (
-        <p
-          data-testid="browse-empty"
-          className="student-card rounded-2xl border border-border/60 bg-card px-4 py-10 text-center text-muted-foreground"
-        >
+        <EmptyState icon={BookOpen} testId="browse-empty">
           {t("empty")}
-        </p>
+        </EmptyState>
       ) : (
         <>
           {/* A plain GET form: it works without JavaScript and keeps the choice in the URL. */}

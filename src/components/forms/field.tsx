@@ -1,5 +1,6 @@
 import * as React from "react";
 import { AlertCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Label } from "@/components/ui/label";
 
 interface FieldProps {
@@ -7,15 +8,19 @@ interface FieldProps {
   label: string;
   error?: string | undefined;
   hint?: string | undefined;
+  /** The form cannot be saved without it: the label gets an asterisk, and the control is announced as required. */
+  required?: boolean;
   children: React.ReactNode;
 }
 
 /** Label + control + hint/error, wired for screen readers via aria-describedby on the control. */
-export function Field({ id, label, error, hint, children }: FieldProps) {
+export function Field({ id, label, error, hint, required = false, children }: FieldProps) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
+      <Label htmlFor={id} data-required={required ? "" : undefined}>
+        {label}
+      </Label>
+      {required && React.isValidElement<React.AriaAttributes>(children) ? React.cloneElement(children, { "aria-required": true }) : children}
       {hint && !error ? (
         <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
@@ -29,6 +34,12 @@ export function Field({ id, label, error, hint, children }: FieldProps) {
       ) : null}
     </div>
   );
+}
+
+/** Says what the asterisks mean. Once per form, above its first field. */
+export function RequiredHint() {
+  const t = useTranslations("common");
+  return <p className="text-sm text-muted-foreground">{t("requiredHint")}</p>;
 }
 
 /** aria props for a control rendered inside <Field>. */

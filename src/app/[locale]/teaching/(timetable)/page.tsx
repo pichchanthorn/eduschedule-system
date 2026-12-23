@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Users } from "lucide-react";
+import { CalendarDays, Users } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { EmptyState } from "@/components/empty-state";
 import { PortalPageHeader } from "@/components/layout/portal-shell";
 import { TeachingShell } from "@/components/layout/teaching-shell";
 import { localizedTitle } from "@/domain/catalog";
@@ -41,9 +42,9 @@ export default async function TeachingPage({
       <PortalPageHeader title={t("title")} description={t("description")} />
 
       {timetable.term === null ? (
-        <p className="student-card student-rise rounded-2xl border border-border/60 bg-card px-4 py-10 text-center text-muted-foreground" data-testid="teaching-empty">
+        <EmptyState icon={CalendarDays} testId="teaching-empty">
           {t("empty")}
-        </p>
+        </EmptyState>
       ) : (
         <>
           <TimetableView

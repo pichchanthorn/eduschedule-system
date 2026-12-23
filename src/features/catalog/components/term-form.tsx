@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Field, fieldAria } from "@/components/forms/field";
+import { Field, fieldAria, RequiredHint } from "@/components/forms/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,7 +109,9 @@ export function TermForm({ term }: TermFormProps) {
         </Alert>
       ) : null}
 
-      <Field id="term-code" label={t("fields.code")} error={text(errors.code?.message)}>
+      <RequiredHint />
+
+      <Field id="term-code" required label={t("fields.code")} error={text(errors.code?.message)}>
         <Input
           type="text"
           autoComplete="off"
@@ -118,7 +120,7 @@ export function TermForm({ term }: TermFormProps) {
         />
       </Field>
 
-      <Field id="term-name-en" label={t("fields.nameEn")} error={text(errors.nameEn?.message)}>
+      <Field id="term-name-en" required label={t("fields.nameEn")} error={text(errors.nameEn?.message)}>
         <Input
           type="text"
           autoComplete="off"
@@ -142,7 +144,7 @@ export function TermForm({ term }: TermFormProps) {
       </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="term-start-date" label={t("fields.startDate")} error={text(errors.startDate?.message)}>
+        <Field id="term-start-date" required label={t("fields.startDate")} error={text(errors.startDate?.message)}>
           <Input
             type="date"
             {...fieldAria("term-start-date", { error: text(errors.startDate?.message) })}
@@ -150,7 +152,7 @@ export function TermForm({ term }: TermFormProps) {
           />
         </Field>
 
-        <Field id="term-end-date" label={t("fields.endDate")} error={text(errors.endDate?.message)}>
+        <Field id="term-end-date" required label={t("fields.endDate")} error={text(errors.endDate?.message)}>
           <Input
             type="date"
             {...fieldAria("term-end-date", { error: text(errors.endDate?.message) })}
@@ -162,6 +164,7 @@ export function TermForm({ term }: TermFormProps) {
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
           id="term-registration-opens"
+          required
           label={t("fields.registrationOpensAt")}
           hint={zoneHint}
           error={text(errors.registrationOpensAt?.message)}
@@ -175,6 +178,7 @@ export function TermForm({ term }: TermFormProps) {
 
         <Field
           id="term-registration-closes"
+          required
           label={t("fields.registrationClosesAt")}
           hint={zoneHint}
           error={text(errors.registrationClosesAt?.message)}
