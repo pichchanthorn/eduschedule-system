@@ -10,7 +10,7 @@ import { ADMIN_NAV_GROUPS, ADMIN_TAB_KEYS, activeAdminNavKey } from "./admin-nav
 import { LinkPendingIcon } from "./link-pending-icon";
 
 const TAB_CLASS =
-  "flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-full min-h-12 w-full flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 const CURRENT = "bg-primary font-semibold text-primary-foreground shadow-sm";
 const OTHER = "text-muted-foreground hover:bg-accent hover:text-foreground";
 
@@ -44,7 +44,7 @@ export function AdminTabBar() {
         data-testid="admin-tab-bar"
         className="glass-bar fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] border px-1.5 md:hidden"
       >
-        <ul className="grid auto-cols-fr grid-flow-col gap-0.5 py-1">
+        <ul className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-0.5 py-1">
           {TABS.map(({ key, href, icon: Icon }) => (
             <li key={key} className="min-w-0">
               <Link href={href} aria-current={key === current ? "page" : undefined} data-testid={`admin-tab-${key}`} className={cn(TAB_CLASS, key === current ? CURRENT : OTHER)}>

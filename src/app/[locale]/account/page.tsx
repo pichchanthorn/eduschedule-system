@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BookOpen, CalendarClock, LayoutDashboard, ListChecks, UserPlus } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { AdminPageHeader } from "@/components/layout/admin-page-header";
 import { AdminShell } from "@/components/layout/admin-shell";
 import { PortalPageHeader } from "@/components/layout/portal-shell";
 import { StudentPageHeader, StudentShell } from "@/components/layout/student-shell";
@@ -22,9 +23,8 @@ import { OverviewStat } from "@/features/registration/components/overview-stat";
 import { SectionChip } from "@/features/registration/components/section-chip";
 import { listBrowsableSections, listMyRegistrations } from "@/features/registration/registrations";
 import { getMyNextClass } from "@/features/registration/timetable";
-import { AccountFacts, Fact } from "@/features/students/components/account-facts";
+import { Fact } from "@/features/students/components/account-facts";
 import { PhotoCard, SecurityCard } from "@/features/students/components/profile-cards";
-import { PhotoUploader } from "@/features/students/components/photo-uploader";
 import { Link } from "@/i18n/navigation";
 import { requireUser, type CurrentUser } from "@/server/session";
 
@@ -178,42 +178,72 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   setRequestLocale(locale);
   const user = await requireUser();
 
-  // Students get the new overview. Administrators keep the page they had, in the original layout.
+  // Students get their overview here; their own details are on /profile.
   if (user.role === "STUDENT") return <StudentOverview user={user} locale={locale} />;
 
   const t = await getTranslations("account");
+  // Instructors and administrators share one page: the photo and password are theirs to change. What only concerns students (BBU
+  // verification, the discount) is not on it.
+  const cards = (
+    <div className="grid max-w-4xl items-start gap-6 lg:grid-cols-2">
+      <div className="min-w-0 space-y-6">
+        <PhotoCard user={user} />
+        <SecurityCard />
+      </div>
+      <div className="min-w-0 space-y-6">
+        <Card className="student-card student-rise">
+          <CardHeader>
+            <CardTitle>
+              <h2>{t("detailsTitle")}</h2>
+            </CardTitle>
+            {user.role === "INSTRUCTOR" ? <CardDescription>{t("keptByAdministrators")}</CardDescription> : null}
+          </CardHeader>
+          <CardContent>
+            <dl className="space-y-4">
+              <Fact label={t("name")} testId="account-name" className="[overflow-wrap:anywhere]">
+                {user.name}
+              </Fact>
+              <Fact label={t("email")} testId="account-email" className="[overflow-wrap:anywhere]">
+                {user.email}
+              </Fact>
+              <Fact label={t("accountType")} testId="account-kind">
+                {t(`kind.${user.role}`)}
+              </Fact>
+            </dl>
+          </CardContent>
+        </Card>
+        {user.role === "ADMIN" ? (
+          <Card className="student-card student-rise">
+            <CardHeader>
+              <CardTitle>
+                <h2>{t("adminTools")}</h2>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-3">
+              <Button asChild>
+                <Link href="/admin/students/new">
+                  <UserPlus aria-hidden="true" />
+                  {t("addStudent")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/admin">
+                  <LayoutDashboard aria-hidden="true" />
+                  {t("openAdmin")}
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
+      </div>
+    </div>
+  );
+
   if (user.role === "INSTRUCTOR") {
-    // Their own page: the photo and password are theirs to change; an administrator keeps the name and email address.
     return (
       <TeachingShell current="account" userName={user.name}>
         <PortalPageHeader title={t("title")} description={t("instructorDescription")} />
-        <div className="grid max-w-4xl items-start gap-6 lg:grid-cols-2">
-          <PhotoCard user={user} />
-          <div className="min-w-0 space-y-6">
-            <Card className="student-card">
-              <CardHeader>
-                <CardTitle>
-                  <h2>{t("detailsTitle")}</h2>
-                </CardTitle>
-                <CardDescription>{t("keptByAdministrators")}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <dl className="space-y-4">
-                  <Fact label={t("accountType")} testId="account-kind">
-                    {t(`kind.${user.role}`)}
-                  </Fact>
-                  <Fact label={t("name")} testId="account-name" className="[overflow-wrap:anywhere]">
-                    {user.name}
-                  </Fact>
-                  <Fact label={t("email")} testId="account-email" className="[overflow-wrap:anywhere]">
-                    {user.email}
-                  </Fact>
-                </dl>
-              </CardContent>
-            </Card>
-            <SecurityCard />
-          </div>
-        </div>
+        {cards}
       </TeachingShell>
     );
   }
@@ -221,55 +251,8 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   // The same frame as the other admin pages, so moving to My account does not change the look.
   return (
     <AdminShell userName={user.name}>
-      <div className="w-full max-w-3xl space-y-6">
-        <h1 className="text-2xl font-semibold sm:text-3xl">{t("title")}</h1>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{user.name}</h2>
-            </CardTitle>
-            <CardDescription>{user.email}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AccountFacts user={user} />
-          </CardContent>
-        </Card>
-
-        <Card data-testid="profile-photo-card">
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("photoTitle")}</h2>
-            </CardTitle>
-            <CardDescription>{t("photoDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <PhotoUploader mode="own" userId={user.id} name={user.name} photoFile={user.photoFile} />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{t("adminTools")}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href="/admin/students/new">
-                <UserPlus aria-hidden="true" />
-                {t("addStudent")}
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/admin">
-                <LayoutDashboard aria-hidden="true" />
-                {t("openAdmin")}
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <AdminPageHeader title={t("title")} description={t("adminDescription")} />
+      {cards}
     </AdminShell>
   );
 }

@@ -10,6 +10,8 @@
  * Contrast (WCAG AA): --muted-foreground is at least 5.5:1 on every surface and tone below, --foreground at least 12.6:1.
  */
 :root {
+  /* One light look: a browser in dark mode must not repaint the pages in colours nobody chose (see viewport in [locale]/layout.tsx). */
+  color-scheme: light only;
   --radius: 0.75rem;
   --background: #eeede9;
   --foreground: #1c1917;
@@ -178,13 +180,13 @@
 /*
  * Glass, for the signed-in pages (.student-theme is on every frame; the administrator's also has .admin-theme, further down).
  * Surfaces are translucent and blurred over a soft wash of colour, like the panels on a recent iPhone. Text stays dark: every
- * surface is at least 62% white over pale colour, so --muted-foreground keeps more than 5.5:1. People who ask their system for less
+ * surface is at least 80% white over pale colour, so --muted-foreground keeps more than 5.5:1. People who ask their system for less
  * transparency, and browsers without backdrop-filter, get solid white.
  */
 .student-theme,
 .student-bg {
-  --glass: rgb(255 255 255 / 0.66);
-  --glass-strong: rgb(255 255 255 / 0.78);
+  --glass: rgb(255 255 255 / 0.8);
+  --glass-strong: rgb(255 255 255 / 0.86);
   --glass-edge: rgb(255 255 255 / 0.9);
   --glass-blur: blur(22px) saturate(170%);
   --glass-shadow: 0 0 0 1px rgb(30 27 75 / 0.05), 0 10px 30px -16px rgb(30 27 75 / 0.28), inset 0 1px 0 var(--glass-edge);
@@ -202,8 +204,15 @@ html:lang(km) .student-bg {
   isolation: isolate;
   background: #eef0f7;
 }
+/* What shows past the page's ends and behind a phone browser's own bars. */
+body:has(> .student-theme) {
+  background: #eef0f7;
+}
 
-/* A fixed layer rather than background-attachment: fixed, which iPhones ignore. */
+/*
+ * A fixed layer rather than background-attachment: fixed, which iPhones ignore. It fades out towards the bottom edge: Safari cuts fixed
+ * layers off above its floating toolbar, and a wash that is still coloured there would end in a hard line.
+ */
 .student-theme::before {
   content: "";
   position: fixed;
@@ -214,6 +223,8 @@ html:lang(km) .student-bg {
     radial-gradient(34rem 28rem at 104% 12%, rgb(196 232 255 / 0.85), transparent 70%),
     radial-gradient(40rem 34rem at 78% 108%, rgb(255 218 208 / 0.75), transparent 70%),
     radial-gradient(32rem 30rem at -8% 78%, rgb(226 214 255 / 0.8), transparent 70%);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent);
+  mask-image: linear-gradient(#000 60%, transparent);
 }
 
 .student-theme h1,
@@ -256,6 +267,13 @@ html:lang(km) .student-theme h2 {
 }
 .student-theme [data-slot="button"].border:hover {
   background-color: #fff;
+}
+
+/* Panels and lists outside the administration that are not cards (the timetable, a class list) share the cards' corners and edge. */
+.student-theme:not(.admin-theme) main :is([data-slot="table-container"], [data-testid="timetable"], [data-testid="timetable-month"]) {
+  border-color: var(--glass-edge);
+  border-radius: 1.5rem;
+  box-shadow: var(--glass-shadow);
 }
 
 /* A sticky top bar and a floating tab bar must not hide what the keyboard moves to. */

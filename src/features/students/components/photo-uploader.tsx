@@ -116,16 +116,44 @@ export function PhotoUploader({ mode, userId, name, photoFile }: { mode: "admin"
 
   return (
     <div className="space-y-4" data-testid="photo-uploader">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex items-center gap-4">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element -- a temporary local preview (blob:) of the chosen file; nothing to optimise
-          <img src={preview} alt={t("previewAlt")} className="size-24 rounded-full border object-cover object-top" data-testid="photo-preview" />
+          <img src={preview} alt={t("previewAlt")} className="size-20 shrink-0 rounded-full border object-cover object-top sm:size-24" data-testid="photo-preview" />
         ) : (
-          <UserAvatar userId={userId} name={name} photoFile={photoFile} size="lg" />
+          <UserAvatar userId={userId} name={name} photoFile={photoFile} size="lg" className="max-sm:size-20 max-sm:text-2xl" />
         )}
-        <div className="min-w-0 space-y-1 text-sm text-muted-foreground">
-          <p>{t("rules")}</p>
-          {file ? <p className="font-medium text-foreground [overflow-wrap:anywhere]">{file.name}</p> : null}
+        <div className="min-w-0 space-y-3">
+          <div className="space-y-1 text-sm text-muted-foreground">
+            <p>{t("rules")}</p>
+            {file ? <p className="font-medium text-foreground [overflow-wrap:anywhere]">{file.name}</p> : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={inputId} className="sr-only">
+              {t("choose")}
+            </label>
+            <input ref={input} id={inputId} type="file" accept={ACCEPTED.join(",")} onChange={choose} disabled={busy} className="sr-only" data-testid="photo-input" />
+            <Button type="button" variant="outline" onClick={() => input.current?.click()} disabled={busy} data-testid="photo-choose">
+              <ImageUp aria-hidden="true" />
+              {hasPhoto || file ? t("change") : t("choose")}
+            </Button>
+            {file ? (
+              <>
+                <Button type="button" onClick={upload} disabled={busy} aria-busy={busy} data-testid="photo-upload">
+                  {busy ? t("uploading") : t("upload")}
+                </Button>
+                <Button type="button" variant="ghost" onClick={reset} disabled={busy}>
+                  {t("cancel")}
+                </Button>
+              </>
+            ) : null}
+            {hasPhoto && !file ? (
+              <Button type="button" variant="ghost" onClick={remove} disabled={busy} aria-busy={busy} data-testid="photo-remove">
+                <Trash2 aria-hidden="true" />
+                {busy ? t("removing") : t("remove")}
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -141,33 +169,6 @@ export function PhotoUploader({ mode, userId, name, photoFile }: { mode: "admin"
           {done === "saved" ? t("saved") : t("removed")}
         </p>
       ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor={inputId} className="sr-only">
-          {t("choose")}
-        </label>
-        <input ref={input} id={inputId} type="file" accept={ACCEPTED.join(",")} onChange={choose} disabled={busy} className="sr-only" data-testid="photo-input" />
-        <Button type="button" variant="outline" onClick={() => input.current?.click()} disabled={busy} data-testid="photo-choose">
-          <ImageUp aria-hidden="true" />
-          {hasPhoto || file ? t("change") : t("choose")}
-        </Button>
-        {file ? (
-          <>
-            <Button type="button" onClick={upload} disabled={busy} aria-busy={busy} data-testid="photo-upload">
-              {busy ? t("uploading") : t("upload")}
-            </Button>
-            <Button type="button" variant="ghost" onClick={reset} disabled={busy}>
-              {t("cancel")}
-            </Button>
-          </>
-        ) : null}
-        {hasPhoto && !file ? (
-          <Button type="button" variant="ghost" onClick={remove} disabled={busy} aria-busy={busy} data-testid="photo-remove">
-            <Trash2 aria-hidden="true" />
-            {busy ? t("removing") : t("remove")}
-          </Button>
-        ) : null}
-      </div>
     </div>
   );
 }
