@@ -489,7 +489,7 @@ test("Sections: a draft is fully editable, and Publish asks for confirmation", a
   await shot(page, "30-section-draft-edit");
 
   // First click only opens the confirmation; nothing is published yet.
-  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   const confirm = page.getByTestId("section-confirm");
   await expect(confirm).toContainText("Publish this section?");
   await expect(confirm).toContainText("cannot be moved back to draft");
@@ -500,14 +500,14 @@ test("Sections: a draft is fully editable, and Publish asks for confirmation", a
   await page.getByRole("button", { name: "Keep as is" }).click();
   await expect(confirm).toHaveCount(0);
   await expect(page.getByTestId("section-status")).toHaveText("Draft");
-  await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
 });
 
 test("Sections: after publishing, only the capacity can be changed", async () => {
   // Make an unsaved change to the code first, then publish. The unsaved text must not leak into later saves.
   await page.getByLabel("Section code").fill("UNSAVED");
 
-  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByTestId("section-confirm-yes").click();
 
   await expect(page.getByTestId("section-status")).toHaveText("Published");
@@ -524,7 +524,7 @@ test("Sections: after publishing, only the capacity can be changed", async () =>
   await expect(page.getByLabel("Course", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Capacity")).toBeEditable();
   // Publish is gone; Cancel section is still offered.
-  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel section" })).toBeVisible();
   await shot(page, "32-section-published-locked");
 
@@ -545,7 +545,7 @@ test("Sections: cancelling a published section asks for confirmation, then makes
   // it can be cancelled from the published state.
   await page.getByRole("link", { name: "Edit SAD101 A 2027-T1" }).click();
   await expect(page.getByTestId("section-status")).toHaveText("Draft");
-  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByTestId("section-confirm-yes").click();
   await expect(page.getByTestId("section-status")).toHaveText("Published");
 
@@ -596,7 +596,7 @@ test("Sections: a draft can be cancelled directly, and a cancelled section canno
 
   // Reloading the cancelled section's page offers nothing to change.
   await page.getByRole("link", { name: "Edit CS200 C 2027-T1" }).click();
-  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel section" })).toHaveCount(0);
 
   const response = await page.goto("/en/admin/sections/no-such-section");
