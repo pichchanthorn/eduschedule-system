@@ -47,7 +47,7 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
                 title={text}
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "flex h-full min-h-12 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:h-auto md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm md:leading-normal lg:justify-start lg:px-4 lg:text-start",
+                  "flex h-full min-h-12 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] max-[359px]:px-0.5 max-[359px]:text-[0.65rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:h-auto md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm md:leading-normal lg:justify-start lg:px-4 lg:text-start",
                   isCurrent
                     ? "bg-primary font-semibold text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-white/80 hover:text-foreground",
