@@ -123,9 +123,14 @@ interface FormActionsProps {
 export function FormActions({ submitLabel, disabled, dirty, backHref, backLabel, submitTestId }: FormActionsProps) {
   const t = useTranslations("adminForm");
   return (
-    <div className="form-actions glass-bar sticky z-20 flex items-center justify-end gap-2 rounded-full border p-2 sm:gap-3 sm:ps-5">
+    <div
+      className={cn(
+        "form-actions glass-bar sticky z-20 flex items-center justify-end gap-2 rounded-full border p-2 transition-shadow sm:gap-3 sm:ps-5",
+        dirty && "ring-2 ring-amber-500/35",
+      )}
+    >
       <p className="me-auto hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
-        <span aria-hidden="true" className={cn("size-2 rounded-full", dirty ? "bg-amber-500" : "bg-border-strong")} />
+        <span aria-hidden="true" className={cn("size-2 rounded-full transition-colors", dirty ? "bg-amber-500 ring-4 ring-amber-500/20" : "bg-border-strong")} />
         {t(dirty ? "unsaved" : "unchanged")}
       </p>
       <Button asChild variant="outline" className="max-sm:flex-1">

@@ -1,4 +1,4 @@
-import { CheckCircle2, Info } from "lucide-react";
+import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,10 +46,12 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
   // "Opens on" before the window, "closed on" after it; the other states do not mention a date.
   const date = availability === "NOT_OPEN_YET" ? moment(section.registrationOpensAt) : moment(section.registrationClosesAt);
   const Icon = availability === "AVAILABLE" || availability === "REGISTERED" ? CheckCircle2 : Info;
+  const fillPercent = section.capacity > 0 ? Math.round(((section.capacity - section.seatsRemaining) / section.capacity) * 100) : 0;
+  const lowSeats = section.seatsRemaining > 0 && fillPercent >= 80;
 
   return (
     <article
-      className="student-card student-lift flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card"
+      className="group student-card student-lift flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card"
       data-testid="section-card"
       data-availability={availability}
     >
@@ -61,7 +63,7 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
         posterKey={section.course.imageKey}
         courseCode={section.course.code}
         alt={localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
-        className="aspect-[5/2]"
+        className="aspect-[5/2] [&_img]:transition-transform [&_img]:duration-300 motion-safe:group-hover:[&_img]:scale-[1.03]"
       />
 
       <div className="flex flex-1 flex-col gap-4 p-5">
@@ -90,7 +92,7 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
       <div className="mt-auto space-y-2">
         <dl className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
           <dt className="text-muted-foreground">{t("fields.seats")}</dt>
-          <dd className="font-medium" data-testid="seats-left">
+          <dd className="font-medium tabular-nums" data-testid="seats-left">
             {t("seatsValue", { remaining: section.seatsRemaining, capacity: section.capacity })}
           </dd>
         </dl>
@@ -98,8 +100,11 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
         {/* The seat meter is decoration: the numbers above and the availability line below carry the meaning. */}
         <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-secondary">
           <div
-            className={cn("h-full rounded-full", section.seatsRemaining === 0 ? "bg-warning" : "bg-primary")}
-            style={{ width: `${section.capacity > 0 ? Math.round(((section.capacity - section.seatsRemaining) / section.capacity) * 100) : 0}%` }}
+            className={cn(
+              "h-full rounded-full transition-[width] duration-300",
+              section.seatsRemaining === 0 ? "bg-warning" : lowSeats ? "bg-amber-500" : "bg-primary",
+            )}
+            style={{ width: `${fillPercent}%` }}
           />
         </div>
       </div>
@@ -109,10 +114,11 @@ export async function SectionCard({ section, now, locale }: SectionCardProps) {
         <span className="min-w-0">{t(`availability.${availability}`, { date })}</span>
       </p>
 
-      <Button asChild variant="outline" className="w-full">
+      <Button asChild variant={availability === "AVAILABLE" ? "default" : "outline"} className="w-full">
         {/* The link's name includes the course and section code: the same label would otherwise repeat on every card. */}
         <Link href={`/sections/${encodeURIComponent(section.id)}`} data-testid="section-detail-link">
           {td("title")}
+          <ArrowRight aria-hidden="true" className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180" />
           <span className="sr-only">
             {" "}
             {section.course.code} {section.sectionCode}

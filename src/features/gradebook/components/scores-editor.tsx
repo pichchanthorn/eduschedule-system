@@ -133,6 +133,8 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
                 ) : null}
                 {parts.map((part) => {
                   const text = textOf(student, part);
+                  const invalid = isWrong(text, part);
+                  const modified = fieldKey(student.id, part) in drafts;
                   return (
                     <TableCell key={part} label={heading(part)} className="md:px-1.5">
                       <Input
@@ -141,9 +143,9 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
                         value={text}
                         disabled={part === "FINAL" && noFinal}
                         aria-label={`${student.name}, ${heading(part)}`}
-                        aria-invalid={isWrong(text, part) || undefined}
+                        aria-invalid={invalid || undefined}
                         onChange={(event) => type(student, part, event.target.value)}
-                        className="tabular-nums md:min-w-16"
+                        className={cn("tabular-nums md:min-w-16", modified && !invalid && "border-amber-500/75 bg-amber-50/75")}
                       />
                     </TableCell>
                   );

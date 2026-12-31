@@ -42,17 +42,29 @@ export function ResultCard({ entry, locale, day }: { entry: MyResult; locale: st
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 px-5 pb-4">
-            <div className="rounded-2xl bg-tone-3 p-4">
-              <dt className="text-sm">{t("attendanceRate")}</dt>
-              <dd className="text-2xl font-semibold tabular-nums" data-testid="my-attendance">
-                {result.attendancePercent === null ? "—" : `${result.attendancePercent}%`}
-              </dd>
+            <div className="space-y-2 rounded-2xl bg-tone-3 p-4">
+              <div>
+                <dt className="text-sm">{t("attendanceRate")}</dt>
+                <dd className="text-2xl font-semibold tabular-nums" data-testid="my-attendance">
+                  {result.attendancePercent === null ? "—" : `${result.attendancePercent}%`}
+                </dd>
+              </div>
+              {result.attendancePercent !== null ? (
+                <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-black/10">
+                  <div className="h-full rounded-full bg-foreground/75 transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, result.attendancePercent))}%` }} />
+                </div>
+              ) : null}
             </div>
-            <div className="rounded-2xl bg-tone-1 p-4">
-              <dt className="text-sm">{t("mine.totalSoFar")}</dt>
-              <dd className="text-2xl font-semibold tabular-nums" data-testid="my-total">
-                {result.total} <span className="text-base font-normal text-muted-foreground">/ 100</span>
-              </dd>
+            <div className="space-y-2 rounded-2xl bg-tone-1 p-4">
+              <div>
+                <dt className="text-sm">{t("mine.totalSoFar")}</dt>
+                <dd className="text-2xl font-semibold tabular-nums" data-testid="my-total">
+                  {result.total} <span className="text-base font-normal text-muted-foreground">/ 100</span>
+                </dd>
+              </div>
+              <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-black/10">
+                <div className="h-full rounded-full bg-foreground/75 transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, result.total))}%` }} />
+              </div>
             </div>
           </dl>
 
@@ -79,7 +91,7 @@ export function ResultCard({ entry, locale, day }: { entry: MyResult; locale: st
 
           {marks.length > 0 ? (
             <details className="group border-t border-border/70">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-b-2xl px-5 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-b-2xl px-5 py-3 text-sm transition-colors outline-none hover:bg-white/60 focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 <span className="flex min-w-0 flex-wrap items-center gap-2">
                   <span className="font-medium">{t("mine.sessions")}</span>
                   {ATTENDANCE_CODES.filter((code) => result.counts[code] > 0).map((code) => (
@@ -88,7 +100,7 @@ export function ResultCard({ entry, locale, day }: { entry: MyResult; locale: st
                     </span>
                   ))}
                 </span>
-                <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
               </summary>
               <ul className="divide-y divide-border/70 px-5 pb-3 text-sm" data-testid="my-marks">
                 {marks.map((mark) => (

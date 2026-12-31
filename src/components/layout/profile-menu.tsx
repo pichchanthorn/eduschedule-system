@@ -91,9 +91,9 @@ export function ProfileMenu({ name, email, avatar, profileHref }: ProfileMenuPro
         id={panelId}
         hidden={!open}
         data-testid="profile-menu"
-        className="absolute end-0 top-[calc(100%+0.75rem)] w-72 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-3xl border border-border bg-white p-4 shadow-[var(--shadow-lift)]"
+        className="ui-popover-in absolute end-0 top-[calc(100%+0.75rem)] w-72 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-3xl border border-border bg-white p-4 shadow-[var(--shadow-lift)]"
       >
-        <div className="min-w-0 px-1">
+        <div className="min-w-0 border-b border-border/70 px-1 pb-3">
           <p className="font-semibold [overflow-wrap:anywhere]">{name}</p>
           {email ? <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{email}</p> : null}
         </div>
@@ -102,7 +102,7 @@ export function ProfileMenu({ name, email, avatar, profileHref }: ProfileMenuPro
           // The page behind the panel already is this one: nothing will load, so close it here.
           onClick={profileHref === pathname ? () => setOpen(false) : undefined}
           data-testid="profile-menu-profile"
-          className="flex min-h-11 items-center gap-3 rounded-2xl bg-secondary px-4 text-sm font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-11 items-center gap-3 rounded-2xl bg-secondary px-4 text-sm font-medium transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <LinkPendingIcon>
             <UserRound className="size-5" />

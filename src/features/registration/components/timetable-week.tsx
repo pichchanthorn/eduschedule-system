@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, ChevronRight } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { localizedTitle } from "@/domain/catalog";
 import { WEEKDAYS } from "@/domain/schedule";
@@ -20,7 +20,7 @@ export function TimetableWeek({ dates, entries, today, sectionPath }: { dates: s
   const format = useFormatter();
 
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-card" data-testid="timetable">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card" data-testid="timetable">
       <ol aria-label={t("listLabel")} className="divide-y divide-border">
         {WEEKDAYS.map((day, index) => {
           const date = dates[index]!;
@@ -30,7 +30,7 @@ export function TimetableWeek({ dates, entries, today, sectionPath }: { dates: s
           return (
             <li
               key={day}
-              className="flex min-w-0 items-start gap-3 p-3 sm:gap-5 sm:p-4"
+              className={cn("flex min-w-0 items-start gap-3 p-3 transition-colors sm:gap-5 sm:p-4", isToday && "bg-primary/[0.04]")}
               data-testid={`timetable-day-${day}`}
               data-date={date}
               data-today={isToday ? "true" : "false"}
@@ -51,7 +51,10 @@ export function TimetableWeek({ dates, entries, today, sectionPath }: { dates: s
                     return (
                       <li
                         key={`${entry.sectionId}-${entry.startTime}`}
-                        className={cn("flex min-w-0 items-start gap-3 rounded-2xl p-3 text-sm", courseTone(entry.course.code))}
+                        className={cn(
+                          "group relative flex min-w-0 items-start gap-3 rounded-2xl p-3 text-sm transition-all duration-150 hover:shadow-md motion-safe:hover:-translate-y-0.5",
+                          courseTone(entry.course.code),
+                        )}
                         data-testid="timetable-entry"
                         data-course={entry.course.code}
                         data-start={entry.startTime}
@@ -60,9 +63,12 @@ export function TimetableWeek({ dates, entries, today, sectionPath }: { dates: s
                         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-card shadow-sm">
                           <CalendarClock className="size-4.5" />
                         </span>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1 pe-5">
                           <p className="[overflow-wrap:anywhere]">
-                            <Link href={`${sectionPath}/${encodeURIComponent(entry.sectionId)}`} className="font-semibold underline-offset-2 hover:underline">
+                            <Link
+                              href={`${sectionPath}/${encodeURIComponent(entry.sectionId)}`}
+                              className="font-semibold underline-offset-2 outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                            >
                               {entry.course.code}
                             </Link>{" "}
                             <span>{localizedTitle(entry.course.titleEn, entry.course.titleKm, locale)}</span>
@@ -76,6 +82,10 @@ export function TimetableWeek({ dates, entries, today, sectionPath }: { dates: s
                           {place ? <p className="text-muted-foreground [overflow-wrap:anywhere]">{place}</p> : null}
                           {entry.instructorName ? <p className="text-muted-foreground [overflow-wrap:anywhere]">{tsc("instructorValue", { name: entry.instructorName })}</p> : null}
                         </div>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="absolute end-3 top-3.5 size-4 text-foreground/45 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-foreground rtl:rotate-180"
+                        />
                       </li>
                     );
                   })}
