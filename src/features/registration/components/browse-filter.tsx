@@ -23,13 +23,16 @@ export function BrowseFilter({ terms, selectedTermId, instructors, filters }: Br
   const count = countFilters(filters);
 
   return (
-    <form method="get" role="search" className="student-card student-rise space-y-2 rounded-2xl border border-border/60 bg-card p-4 md:space-y-4 md:p-5" data-testid="browse-filter">
+    <form method="get" role="search" className="student-card student-rise space-y-3 rounded-2xl border border-border/60 bg-card p-4 md:space-y-4 md:p-5" data-testid="browse-filter">
       <div className="space-y-1.5">
         <label htmlFor="browse-search" className="text-sm font-medium max-md:sr-only">
           {t("searchLabel")}
         </label>
         <div className="flex gap-2">
-          <Input id="browse-search" type="search" name="q" defaultValue={filters.search} maxLength={SEARCH_MAX} placeholder={t("searchPlaceholder")} autoComplete="off" enterKeyHint="search" className="rounded-xl" />
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden="true" className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="browse-search" type="search" name="q" defaultValue={filters.search} maxLength={SEARCH_MAX} placeholder={t("searchPlaceholder")} autoComplete="off" enterKeyHint="search" className="rounded-xl ps-10" />
+          </div>
           <Button type="submit" variant="outline" size="icon" aria-label={t("search")}>
             <Search aria-hidden="true" />
           </Button>
@@ -49,7 +52,7 @@ export function BrowseFilter({ terms, selectedTermId, instructors, filters }: Br
             </Select>
           </Choice>
           <Choice id="browse-day" label={t("dayLabel")}>
-            <Select id="browse-day" name="day" defaultValue={filters.day ?? ""} className="rounded-xl">
+            <Select id="browse-day" name="day" defaultValue={filters.day ?? ""} className={filters.day ? "rounded-xl border-primary/60 font-medium" : "rounded-xl"}>
               <option value="">{t("anyDay")}</option>
               {WEEKDAYS.map((day) => (
                 <option key={day} value={day}>
@@ -59,7 +62,7 @@ export function BrowseFilter({ terms, selectedTermId, instructors, filters }: Br
             </Select>
           </Choice>
           <Choice id="browse-time" label={t("timeLabel")}>
-            <Select id="browse-time" name="time" defaultValue={filters.part ?? ""} className="rounded-xl">
+            <Select id="browse-time" name="time" defaultValue={filters.part ?? ""} className={filters.part ? "rounded-xl border-primary/60 font-medium" : "rounded-xl"}>
               <option value="">{t("anyTime")}</option>
               {DAY_PART_KEYS.map((part) => (
                 <option key={part} value={part}>
@@ -69,7 +72,7 @@ export function BrowseFilter({ terms, selectedTermId, instructors, filters }: Br
             </Select>
           </Choice>
           <Choice id="browse-instructor" label={t("instructorLabel")} className="max-md:col-span-2">
-            <Select id="browse-instructor" name="instructor" defaultValue={filters.instructor ?? ""} className="rounded-xl">
+            <Select id="browse-instructor" name="instructor" defaultValue={filters.instructor ?? ""} className={filters.instructor ? "rounded-xl border-primary/60 font-medium" : "rounded-xl"}>
               <option value="">{t("anyInstructor")}</option>
               {instructors.map((name) => (
                 <option key={name} value={name}>

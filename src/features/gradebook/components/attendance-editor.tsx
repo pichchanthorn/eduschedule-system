@@ -211,15 +211,25 @@ export function AttendanceEditor({ sectionId, sessions, students, rules, dates, 
             <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("removeSession")} title={t("removeSession")} onClick={() => setRemoving(true)} data-testid="remove-session">
               <Trash2 aria-hidden="true" />
             </Button>
-            <p className="w-full text-sm text-muted-foreground" data-testid="marked-count">
-              {t("markedCount", { marked: markedNow, total: students.length })}
-            </p>
+            <div className="w-full space-y-1.5">
+              <p className="text-sm text-muted-foreground tabular-nums" data-testid="marked-count">
+                {t("markedCount", { marked: markedNow, total: students.length })}
+              </p>
+              {students.length > 0 ? (
+                <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <div
+                    className={cn("h-full rounded-full transition-[width] duration-300", markedNow === students.length ? "bg-success" : "bg-primary")}
+                    style={{ width: `${Math.round((markedNow / students.length) * 100)}%` }}
+                  />
+                </div>
+              ) : null}
+            </div>
           </div>
           <ul className="divide-y divide-border/70">
             {students.map((student) => {
               const code = codeOf(student, current.id);
               return (
-                <li key={student.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 sm:px-5" data-testid="day-row">
+                <li key={student.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 transition-colors hover:bg-white/60 sm:px-5" data-testid="day-row">
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium [overflow-wrap:anywhere]">
                       {student.name} <StandingBadge standing={resultOf(student).standing} />
@@ -237,8 +247,8 @@ export function AttendanceEditor({ sectionId, sessions, students, rules, dates, 
                         // Pressing the chosen one again empties the cell.
                         onClick={() => setCode([{ student, sessionId: current.id, code: code === option ? null : option }])}
                         className={cn(
-                          "min-h-11 rounded-xl border text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                          code === option ? cn(CODE_STYLE[option], "border-current shadow-sm") : "border-border bg-white text-muted-foreground hover:bg-secondary",
+                          "min-h-11 rounded-xl border text-sm font-semibold outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-95",
+                          code === option ? cn(CODE_STYLE[option], "border-current shadow-sm") : "border-border bg-white text-muted-foreground hover:bg-secondary hover:text-foreground",
                         )}
                       >
                         {CODE_SYMBOL[option]}

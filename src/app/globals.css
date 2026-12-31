@@ -269,6 +269,49 @@ html:lang(km) .student-theme h2 {
   background-color: #fff;
 }
 
+/* Unified refined form controls across student, instructor, auth and admin surfaces. */
+:is(.student-theme, .student-bg) :is([data-slot="input"], [data-slot="select"], [data-slot="textarea"]) {
+  border-radius: 0.875rem;
+  background-color: rgb(255 255 255 / 0.9);
+  box-shadow: inset 0 1px 2px rgb(30 27 75 / 0.05);
+}
+:is(.student-theme, .student-bg) :is([data-slot="input"], [data-slot="select"], [data-slot="textarea"]):hover:not(:disabled, [aria-invalid="true"]) {
+  border-color: #57534e;
+}
+
+@keyframes ui-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@keyframes ui-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[data-slot="dialog"][open] {
+    animation: ui-pop-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  dialog[data-slot="dialog"][data-sheet="true"][open] {
+    animation: ui-sheet-up 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  dialog[data-slot="dialog"][open]::backdrop {
+    animation: ui-fade-in 0.2s ease-out;
+  }
+  .ui-popover-in:not([hidden]) {
+    animation: ui-pop-in 0.16s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
 /* Panels and lists outside the administration that are not cards (the timetable, a class list) share the cards' corners and edge. */
 .student-theme:not(.admin-theme) main :is([data-slot="table-container"], [data-testid="timetable"], [data-testid="timetable-month"]) {
   border-color: var(--glass-edge);
@@ -376,14 +419,6 @@ html:has(.student-theme) {
 .admin-theme {
   /* Softer than the site's, and still 3.4:1 against the white fields. */
   --input: #8f8b88;
-}
-.admin-theme main :is([data-slot="input"], [data-slot="select"], textarea) {
-  border-radius: 0.875rem;
-  background-color: rgb(255 255 255 / 0.9);
-  box-shadow: inset 0 1px 2px rgb(30 27 75 / 0.05);
-}
-.admin-theme main :is([data-slot="input"], [data-slot="select"], textarea):hover:not(:disabled, [aria-invalid="true"]) {
-  border-color: #57534e;
 }
 
 /* The bar with a form's buttons (components/admin/form-layout.tsx). On a phone it stays above the tab bar. */

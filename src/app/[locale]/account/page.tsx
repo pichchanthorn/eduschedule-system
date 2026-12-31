@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BookOpen, CalendarClock, LayoutDashboard, ListChecks, UserPlus } from "lucide-react";
+import { BookOpen, CalendarClock, ChevronRight, LayoutDashboard, ListChecks, UserPlus } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
@@ -67,7 +67,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
   const kind = getAccountKind(user);
 
   const rowClass =
-    "-mx-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl px-3 py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+    "group -mx-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl px-3 py-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <StudentShell current="account" userName={user.name}>
@@ -79,8 +79,8 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
 
       <section aria-label={t("stats.label")}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-          <OverviewStat index={0} testId="stat-active-registrations" icon={ListChecks} label={t("stats.activeRegistrations")} value={String(active.length)} />
-          <OverviewStat index={1} testId="stat-available-sections" icon={BookOpen} label={t("stats.available")} value={String(available.length)} />
+          <OverviewStat index={0} testId="stat-active-registrations" icon={ListChecks} label={t("stats.activeRegistrations")} value={String(active.length)} href="/registrations" />
+          <OverviewStat index={1} testId="stat-available-sections" icon={BookOpen} label={t("stats.available")} value={String(available.length)} href="/sections" />
           <OverviewStat
             index={2}
             testId="stat-next-deadline"
@@ -108,9 +108,9 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
               <p className="text-muted-foreground">{tr("noActive")}</p>
             ) : (
               <ul className="divide-y divide-border">
-                {active.slice(0, PREVIEW_LIMIT).map((r) => (
-                  <li key={r.id}>
-                    <div className={rowClass}>
+                {active.slice(0, PREVIEW_LIMIT).map((r) => {
+                  const content = (
+                    <>
                       <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                         {/* A small 16:9 poster from 640px up; hidden on phones, where the row has no room for it. */}
                         <CoursePoster posterUploadId={r.section.course.posterUploadId} posterKey={r.section.course.imageKey} courseCode={r.section.course.code} alt={localizedTitle(r.section.course.titleEn, r.section.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
@@ -122,10 +122,26 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                           </span>
                         </span>
                       </div>
-                      <Badge variant="success">{tr("status.ACTIVE")}</Badge>
-                    </div>
-                  </li>
-                ))}
+                      <span className="flex items-center gap-1.5">
+                        <Badge variant="success">{tr("status.ACTIVE")}</Badge>
+                        {r.section.status === "PUBLISHED" ? (
+                          <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:rotate-180" />
+                        ) : null}
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={r.id}>
+                      {r.section.status === "PUBLISHED" ? (
+                        <Link href={`/sections/${encodeURIComponent(r.section.id)}`} className={`${rowClass} hover:bg-secondary/80`}>
+                          {content}
+                        </Link>
+                      ) : (
+                        <div className={rowClass}>{content}</div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </CardContent>
@@ -147,7 +163,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
               <ul className="divide-y divide-border">
                 {available.slice(0, PREVIEW_LIMIT).map((s) => (
                   <li key={s.id}>
-                    <Link href={`/sections/${encodeURIComponent(s.id)}`} className={`${rowClass} hover:bg-secondary`}>
+                    <Link href={`/sections/${encodeURIComponent(s.id)}`} className={`${rowClass} hover:bg-secondary/80`}>
                       <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                         <CoursePoster posterUploadId={s.course.posterUploadId} posterKey={s.course.imageKey} courseCode={s.course.code} alt={localizedTitle(s.course.titleEn, s.course.titleKm, locale)} variant="thumb" className="hidden w-24 shrink-0 rounded-lg sm:block" />
                         {/* The day and time are what a student chooses between two sections of one course by. */}
@@ -155,12 +171,13 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
                           <CourseCode code={s.course.code} /> <SectionChip code={s.sectionCode} />
                           <span className="mt-1 block">{localizedTitle(s.course.titleEn, s.course.titleKm, locale)}</span>
                           <ScheduleSummary meetings={s.meetings} className="text-sm" />
-                          <p className="text-sm font-medium">
+                          <p className="text-sm font-medium tabular-nums">
                             <span className="font-normal text-muted-foreground">{s.term.code} · </span>
                             {tb("fields.seats")}: {tb("seatsValue", { remaining: s.seatsRemaining, capacity: s.capacity })}
                           </p>
                         </div>
                       </div>
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:rotate-180" />
                     </Link>
                   </li>
                 ))}

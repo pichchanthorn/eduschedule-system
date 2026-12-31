@@ -41,6 +41,8 @@ export function Dialog({ open, onClose, title, description, closeLabel, dismissi
   return (
     <dialog
       ref={ref}
+      data-slot="dialog"
+      data-sheet={sheet ? "true" : undefined}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
@@ -53,13 +55,14 @@ export function Dialog({ open, onClose, title, description, closeLabel, dismissi
         if (dismissible && event.target === ref.current) onClose();
       }}
       className={cn(
-        "max-h-[90dvh] overflow-y-auto rounded-3xl border bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/50",
+        "max-h-[90dvh] overflow-y-auto rounded-3xl border bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/45 backdrop:backdrop-blur-[2px]",
         sheet ? "mx-0 mt-auto mb-0 w-full max-w-none rounded-b-none pb-[env(safe-area-inset-bottom)]" : "m-auto w-[calc(100%-2rem)]",
         sheet ? null : wide ? "max-w-3xl" : "max-w-lg",
       )}
     >
       {open ? (
-        <div className="space-y-4 p-6">
+        <div className={cn("space-y-4 p-6", sheet && "pt-3")}>
+          {sheet ? <span aria-hidden="true" className="mx-auto block h-1.5 w-11 rounded-full bg-border-strong/80" /> : null}
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 space-y-1.5">
               <h2 id={titleId} className="text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
@@ -76,7 +79,7 @@ export function Dialog({ open, onClose, title, description, closeLabel, dismissi
               onClick={onClose}
               disabled={!dismissible}
               aria-label={closeLabel}
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               <X aria-hidden="true" className="size-5" />
             </button>

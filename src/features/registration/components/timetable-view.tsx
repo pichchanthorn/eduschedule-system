@@ -69,19 +69,23 @@ export async function TimetableView({ data, term, weekParam, today, path, sectio
         {term.code} — {localizedTitle(term.nameEn, term.nameKm, locale)} · {day(term.startDate)} – {day(term.endDate)}
       </p>
 
-      <nav aria-label={t("weekLabel")} className="flex flex-wrap items-center justify-between gap-3" data-testid="timetable-weeks">
+      <nav aria-label={t("weekLabel")} className="student-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card px-3 py-2.5 sm:px-4" data-testid="timetable-weeks">
         <Button asChild variant="outline" className={previous ? undefined : "pointer-events-none opacity-50"} aria-disabled={previous ? undefined : true}>
           <Link href={href(term.id, previous ?? week)} aria-label={t("previousWeek")} data-testid="week-previous" tabIndex={previous ? undefined : -1}>
             <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
             <span className="max-sm:sr-only">{t("previousWeek")}</span>
           </Link>
         </Button>
-        <div className="text-center">
+        <div className="min-w-0 text-center">
           <p role="status" className="font-semibold" data-testid="timetable-week-range">
             {t("weekRange", { start: day(dates[0]!), end: day(dates[6]!) })}
           </p>
           {week !== thisWeek ? (
-            <Link href={href(term.id, thisWeek)} className="text-sm font-medium text-primary underline-offset-4 hover:underline" data-testid="week-this">
+            <Link
+              href={href(term.id, thisWeek)}
+              className="mt-1 inline-flex items-center rounded-full bg-secondary px-3 py-0.5 text-xs font-medium text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              data-testid="week-this"
+            >
               {t("thisWeek")}
             </Link>
           ) : null}

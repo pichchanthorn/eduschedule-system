@@ -49,7 +49,7 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
 
   return (
     <article
-      className="student-card student-lift flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card"
+      className="group student-card student-lift flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-card"
       data-testid="registration-card"
       data-status={registration.status}
     >
@@ -59,7 +59,7 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
         posterKey={section.course.imageKey}
         courseCode={section.course.code}
         alt={localizedTitle(section.course.titleEn, section.course.titleKm, locale)}
-        className="aspect-[5/2]"
+        className="aspect-[5/2] [&_img]:transition-transform [&_img]:duration-300 motion-safe:group-hover:[&_img]:scale-[1.03]"
       />
 
       <div className="relative flex flex-1 flex-col gap-4 p-5">
@@ -93,31 +93,33 @@ export async function RegistrationCard({ registration, locale }: RegistrationCar
         </div>
       </dl>
 
-      {note ? (
-        <p className="mt-auto flex items-start gap-2 text-sm text-muted-foreground" data-testid="registration-note">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span className="min-w-0">{note}</span>
-        </p>
-      ) : null}
+      <div className="mt-auto space-y-2.5 pt-1">
+        {note ? (
+          <p className="flex items-start gap-2 text-sm text-muted-foreground" data-testid="registration-note">
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0">{note}</span>
+          </p>
+        ) : null}
 
-      {/* A cancelled section is no longer public, so its page would be a 404: link only to sections that are open. */}
-      {section.status === "PUBLISHED" ? (
-        <Button asChild variant="outline" className="w-full">
-          <Link href={`/sections/${encodeURIComponent(section.id)}`} data-testid="registration-section-link">
-            {td("title")}
-            <span className="sr-only">
-              {" "}
-              {section.course.code} {section.sectionCode}
-            </span>
-          </Link>
-        </Button>
-      ) : null}
+        {/* A cancelled section is no longer public, so its page would be a 404: link only to sections that are open. */}
+        {section.status === "PUBLISHED" ? (
+          <Button asChild variant="outline" className="w-full">
+            <Link href={`/sections/${encodeURIComponent(section.id)}`} data-testid="registration-section-link">
+              {td("title")}
+              <span className="sr-only">
+                {" "}
+                {section.course.code} {section.sectionCode}
+              </span>
+            </Link>
+          </Button>
+        ) : null}
 
-      <CancelRegistrationButton
-        registrationId={registration.id}
-        label={`${section.course.code} ${section.sectionCode}`}
-        canCancel={registration.canCancel}
-      />
+        <CancelRegistrationButton
+          registrationId={registration.id}
+          label={`${section.course.code} ${section.sectionCode}`}
+          canCancel={registration.canCancel}
+        />
+      </div>
       </div>
     </article>
   );

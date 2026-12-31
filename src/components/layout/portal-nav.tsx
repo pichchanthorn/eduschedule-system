@@ -31,37 +31,40 @@ interface PortalNavProps {
  */
 export function PortalNav({ label, items, current, brand, testId }: PortalNavProps) {
   return (
-    <nav
-      aria-label={label}
-      className="glass-bar fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] border px-1.5 md:sticky md:inset-auto md:top-2 md:my-2 md:ms-2 md:h-[calc(100dvh-1rem)] md:w-[4.75rem] md:shrink-0 md:self-start md:px-2.5 md:py-5 lg:w-60 lg:px-3"
-      data-testid={testId}
-    >
-      {brand ? <div className="hidden min-w-0 lg:mb-8 lg:flex">{brand}</div> : null}
-      <ul className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-0.5 py-1 md:flex md:flex-col md:gap-2 md:py-0">
-        {items.map(({ key, label: text, href, icon: Icon }) => {
-          const isCurrent = key === current;
-          return (
-            <li key={key} className="min-w-0">
-              <Link
-                href={href}
-                title={text}
-                aria-current={isCurrent ? "page" : undefined}
-                className={cn(
-                  "flex h-full min-h-12 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] max-[359px]:px-0.5 max-[359px]:text-[0.65rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:h-auto md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm md:leading-normal lg:justify-start lg:px-4 lg:text-start",
-                  isCurrent
-                    ? "bg-primary font-semibold text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-white/80 hover:text-foreground",
-                )}
-              >
-                <LinkPendingIcon>
-                  <Icon className="size-5" />
-                </LinkPendingIcon>
-                <span className="min-w-0 md:max-lg:sr-only">{text}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <>
+      <div aria-hidden="true" className="tab-bar-fade pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[calc(6.5rem+env(safe-area-inset-bottom))] md:hidden" />
+      <nav
+        aria-label={label}
+        className="glass-bar fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] border px-1.5 md:sticky md:inset-auto md:top-2 md:my-2 md:ms-2 md:h-[calc(100dvh-1rem)] md:w-[4.75rem] md:shrink-0 md:self-start md:px-2.5 md:py-5 lg:w-60 lg:px-3"
+        data-testid={testId}
+      >
+        {brand ? <div className="hidden min-w-0 lg:mb-8 lg:flex">{brand}</div> : null}
+        <ul className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-0.5 py-1 md:flex md:flex-col md:gap-2 md:py-0">
+          {items.map(({ key, label: text, href, icon: Icon }) => {
+            const isCurrent = key === current;
+            return (
+              <li key={key} className="min-w-0">
+                <Link
+                  href={href}
+                  title={text}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={cn(
+                    "flex h-full min-h-12 flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] max-[359px]:px-0.5 max-[359px]:text-[0.65rem] leading-tight font-medium outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-[0.97] md:h-auto md:min-h-11 md:flex-row md:gap-3 md:rounded-full md:py-2 md:text-sm md:leading-normal lg:justify-start lg:px-4 lg:text-start",
+                    isCurrent
+                      ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-white/80 hover:text-foreground",
+                  )}
+                >
+                  <LinkPendingIcon>
+                    <Icon className="size-5" />
+                  </LinkPendingIcon>
+                  <span className="min-w-0 md:max-lg:sr-only">{text}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }
