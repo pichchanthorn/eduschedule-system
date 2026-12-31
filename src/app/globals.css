@@ -341,10 +341,17 @@ html:has(.student-theme) {
   }
 }
 
-/* The phone's tab bar floats over text, so it is nearly solid: its labels must never mix with what scrolls underneath. */
+/* On phones, disable heavy backdrop-filter blur across scrolling cards to keep scrolling and taps smooth at 60fps,
+   and keep floating bars nearly solid so labels never mix with what scrolls underneath. */
 @media (max-width: 767px) {
+  .student-theme,
+  .student-bg {
+    --glass: rgb(255 255 255 / 0.92);
+    --glass-strong: rgb(255 255 255 / 0.96);
+    --glass-blur: none;
+  }
   .student-theme nav.glass-bar {
-    background: rgb(255 255 255 / 0.93);
+    background: rgb(255 255 255 / 0.96);
   }
 }
 
