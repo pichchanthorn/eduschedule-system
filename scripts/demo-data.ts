@@ -204,7 +204,7 @@ export async function seedDemoData(options: { password: string; now?: Date; onSt
 
   stage("announcement");
   const { id: announcement } = await createAnnouncement(admin, {
-    title: "Registration is open for the current semester",
+    title: "ការចុះឈ្មោះបានបើកហើយ · Registration is open",
     content: "ការចុះឈ្មោះសម្រាប់ឆមាសបច្ចុប្បន្នបានបើកហើយ។ សូមពិនិត្យកាលវិភាគរបស់អ្នកមុនពេលជ្រើសរើសថ្នាក់។\n\nRegistration for the current semester is open. Please check your timetable before you choose a section.",
     priority: "HIGH",
     audiences: [{ kind: "ALL" }],

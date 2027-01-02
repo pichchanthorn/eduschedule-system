@@ -38,7 +38,9 @@
   "signIn": {
     "title": "Sign in to your account",
     "description": "BBU students: use the account your administrator created for you. External learners: use the email you registered with.",
+    "descriptionSignInOnly": "Sign in with the email and password of your account.",
     "bbuNote": "BBU students cannot create their own account. If you do not have one yet, please ask an authorized administrator.",
+    "accountNote": "Accounts are created by an administrator, for BBU students and for external learners. If you do not have one yet, please contact an administrator.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -1186,17 +1188,17 @@
   },
   "activityLog": {
     "title": "Activity log",
-    "description": "Everything administrators did to student accounts. Records are never changed or deleted.",
+    "description": "What administrators and students did to student accounts and registrations. Records are never changed or deleted.",
     "export": "Export CSV",
     "searchLabel": "Search the log",
-    "searchPlaceholder": "Student, student ID, University ID, email, administrator or reason",
+    "searchPlaceholder": "Student, student ID, University ID, email, who did it or reason",
     "tableLabel": "Activity log",
     "total": "Records found: {count}",
     "empty": "No activity has been recorded yet.",
     "emptyFiltered": "No record matches these filters.",
     "columns": {
       "when": "Date and time",
-      "admin": "Administrator",
+      "performedBy": "Performed by",
       "student": "Student",
       "activity": "Activity",
       "reason": "Reason",
@@ -1204,7 +1206,7 @@
     },
     "filters": {
       "type": "Activity type",
-      "admin": "Administrator",
+      "performedBy": "Performed by",
       "from": "From date",
       "to": "To date",
       "pageSize": "Rows per page",
@@ -1273,6 +1275,11 @@
     "actors": {
       "STUDENT": "The student",
       "ADMIN": "An administrator"
+    },
+    "roles": {
+      "ADMIN": "Administrator",
+      "INSTRUCTOR": "Instructor",
+      "STUDENT": "Student"
     }
   },
   "announcements": {
@@ -1476,7 +1483,7 @@
     }
   },
   "studentProfile": {
-    "title": "My profile",
+    "title": "Personal details",
     "readOnly": "Only an administrator can change this information. Your photo and contact details are yours to change.",
     "name": "Full name",
     "email": "Email",

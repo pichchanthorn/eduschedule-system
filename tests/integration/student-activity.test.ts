@@ -65,8 +65,8 @@ describe("listing the activity log", () => {
     expect(await ids("uni-777")).toEqual([bbu.id]);
     expect(await ids("ext-2025-0042")).toEqual(["old-1"]);
     const rows = readCsv((await exportActivityCsv("admin-1", q({ student: "old-1" }))).slice(1));
-    expect(rows[1]![8]).toBe("EXT-2025-0042");
-    expect(rows[1]![3]).toMatch(/^EDU-EXT-\d{4}-\d{6}$/);
+    expect(rows[1]![9]).toBe("EXT-2025-0042");
+    expect(rows[1]![4]).toMatch(/^EDU-EXT-\d{4}-\d{6}$/);
   });
 
   it("pages the results, and a page past the end shows the last page", async () => {
@@ -147,10 +147,18 @@ describe("listing the activity log", () => {
     expect((await listStudentActivities("admin-1", ratha.id, q({ student: sophea.id }))).rows.every((r) => r.student.id === ratha.id)).toBe(true);
   });
 
-  it("offers the administrators who appear in the log as filter choices", async () => {
-    await twoStudents();
-    const { admins } = await listActivityFilterOptions("admin-2");
-    expect(admins.map((a) => a.id).sort()).toEqual(["admin-1", "admin-2"]);
+  it("offers everyone who did something in the log as filter choices, each with their role", async () => {
+    const { ratha } = await twoStudents();
+    const before = await listActivityFilterOptions("admin-2");
+    expect(before.actors.map((a) => [a.id, a.role]).sort()).toEqual([["admin-1", "ADMIN"], ["admin-2", "ADMIN"]]);
+
+    // A student who registers for themselves is in the log as the one who did it, and never as an administrator.
+    await prisma.studentActivity.create({ data: { studentId: ratha.id, actorId: ratha.id, type: "REGISTRATION_ADDED" } });
+    const { actors } = await listActivityFilterOptions("admin-2");
+    expect(actors).toContainEqual({ id: ratha.id, name: "Vann Ratha", role: "STUDENT" });
+    const own = await listActivities("admin-1", q({ admin: ratha.id }));
+    expect(own.rows.map((r) => r.actor)).toEqual([{ id: ratha.id, name: "Vann Ratha", role: "STUDENT" }]);
+    expect(readCsv((await exportActivityCsv("admin-1", q({ admin: ratha.id }))).slice(1))[1]!.slice(1, 4)).toEqual(["Vann Ratha", "STUDENT", "Vann Ratha"]);
   });
 
   it("is for administrators only", async () => {
@@ -198,18 +206,19 @@ describe("exporting the log as CSV", () => {
     await twoStudents();
     const csv = await exportActivityCsv("admin-1", q());
     expect(csv.startsWith(CSV_BOM)).toBe(true);
-    expect(CSV_HEADER).toEqual(["Date/Time", "Admin", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details", "Legacy ID"]);
+    expect(CSV_HEADER).toEqual(["Date/Time", "Performed By", "Role", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details", "Legacy ID"]);
     const rows = readCsv(csv.slice(CSV_BOM.length));
     expect(rows[0]).toEqual([...CSV_HEADER]);
     expect(rows).toHaveLength(1 + 8);
-    const suspend = rows.find((r) => r[4] === "ACCOUNT_SUSPENDED")!;
+    const suspend = rows.find((r) => r[5] === "ACCOUNT_SUSPENDED")!;
     expect(suspend.slice(0, 2)).toEqual(["2026-11-14 10:00:00", expect.any(String)]);
-    expect(suspend[2]).toBe("Chea Sophea");
-    expect(suspend[3]).toMatch(/^EDU-EXT-\d{4}-000002$/); // the system ID, in the same column as before
-    expect(suspend[8]).toBe(""); // a student created now has no legacy ID
-    expect(suspend[5]).toBe("Account suspended");
-    expect(suspend[6]).toBe("POLICY_VIOLATION");
-    expect(suspend[7]).toContain("Note: n");
+    expect(suspend[2]).toBe("ADMIN");
+    expect(suspend[3]).toBe("Chea Sophea");
+    expect(suspend[4]).toMatch(/^EDU-EXT-\d{4}-000002$/); // the system ID
+    expect(suspend[9]).toBe(""); // a student created now has no legacy ID
+    expect(suspend[6]).toBe("Account suspended");
+    expect(suspend[7]).toBe("POLICY_VIOLATION");
+    expect(suspend[8]).toContain("Note: n");
   });
 
   it("exports exactly the filtered records (all pages), not the whole log and not just one page", async () => {
@@ -219,7 +228,7 @@ describe("exporting the log as CSV", () => {
     expect(expected.total).toBe(2);
     const rows = readCsv((await exportActivityCsv("admin-1", q(filters))).slice(1));
     expect(rows).toHaveLength(1 + expected.total);
-    expect(rows.slice(1).every((r) => r[2] === "Vann Ratha")).toBe(true);
+    expect(rows.slice(1).every((r) => r[3] === "Vann Ratha")).toBe(true);
 
     // A filter that matches nothing exports only the header.
     expect(readCsv((await exportActivityCsv("admin-1", q({ q: "no-such-person" }))).slice(1))).toHaveLength(1);
@@ -236,7 +245,7 @@ describe("exporting the log as CSV", () => {
     const total = await prisma.studentActivity.count();
     const rows = readCsv((await exportActivityCsv("admin-1", q())).slice(1));
     expect(rows).toHaveLength(1 + total);
-    const reasons = rows.slice(1).map((r) => r[6]).filter((r) => r?.startsWith("r"));
+    const reasons = rows.slice(1).map((r) => r[7]).filter((r) => r?.startsWith("r"));
     expect(new Set(reasons).size).toBe(1_300);
   });
 
@@ -258,7 +267,7 @@ describe("exporting the log as CSV", () => {
     expect(csv).not.toContain(hash);
     expect(csv).toContain("PASSWORD_RESET"); // the event is listed; only its secret is never there
     // The details column of every row holds no secret-looking key.
-    for (const row of readCsv(csv.slice(1)).slice(1)) expect(row[7]).not.toMatch(/pass|secret|token|hash/i);
+    for (const row of readCsv(csv.slice(1)).slice(1)) expect(row[8]).not.toMatch(/pass|secret|token|hash/i);
   });
 
   it("a record that somehow holds a secret-looking key is still exported without it", () => {
@@ -269,7 +278,7 @@ describe("exporting the log as CSV", () => {
       reason: null,
       details: { changes: { phone: { from: null, to: "012" } }, password: "leak", nested: { token: "leak2" } },
       items: activityDetailItems("PROFILE_UPDATED", { changes: { phone: { from: null, to: "012" } }, password: "leak" }),
-      actor: { id: "a", name: "A" },
+      actor: { id: "a", name: "A", role: "ADMIN" },
       student: { id: "s", name: "S", systemStudentId: null, legacyStudentId: null },
       email: null,
     });

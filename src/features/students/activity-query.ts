@@ -20,10 +20,10 @@ export const ACTIVITY_DEFAULT_PAGE_SIZE = 25;
 export const ACTIVITY_SEARCH_MAX = 100;
 
 export interface ActivityQuery {
-  /** Searches the student's name, student ID and email, the administrator's name, and the reason. */
+  /** Searches the student's name, student ID and email, the name of who did it, and the reason. */
   q: string;
   type: ActivityTypeName | null;
-  /** An administrator's user id. */
+  /** The user id of who did it: an administrator, or a student for their own registrations. */
   admin: string | null;
   /** A student's user id. */
   student: string | null;
@@ -158,7 +158,7 @@ export const csvRow = (cells: readonly unknown[]): string => `${cells.map(csvCel
 /** UTF-8 byte order mark, so Excel reads Khmer text correctly. */
 export const CSV_BOM = "\uFEFF";
 
-export const CSV_HEADER = ["Date/Time", "Admin", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details", "Legacy ID"] as const;
+export const CSV_HEADER = ["Date/Time", "Performed By", "Role", "Student Name", "Student ID", "Activity Type", "Action", "Reason", "Details", "Legacy ID"] as const;
 
 /** Cambodia time as "YYYY-MM-DD HH:mm:ss". */
 export function formatCsvTime(date: Date): string {

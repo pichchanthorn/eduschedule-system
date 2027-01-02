@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BookOpen, CalendarClock, ChevronRight, LayoutDashboard, ListChecks, UserPlus } from "lucide-react";
+import { BookOpen, CalendarClock, ChevronRight, ClipboardCheck, LayoutDashboard, ListChecks, UserPlus } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { AdminPageHeader } from "@/components/layout/admin-page-header";
@@ -46,6 +46,7 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
   const t = await getTranslations("account");
   const tr = await getTranslations("myRegistrations");
   const tb = await getTranslations("browse");
+  const tg = await getTranslations("gradebook");
   const format = await getFormatter();
 
   const now = systemClock();
@@ -72,7 +73,18 @@ async function StudentOverview({ user, locale }: { user: CurrentUser; locale: st
   return (
     <StudentShell current="account" userName={user.name}>
       <StudentPageHeader title={t("welcome", { name: user.name })} description={t("overviewDescription")}>
-        <Badge variant="info">{t(`kind.${kind}`)}</Badge>
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge variant="info">{t(`kind.${kind}`)}</Badge>
+          {/* The same condition as on My registrations: without an active registration there is nothing to show there. */}
+          {active.length > 0 ? (
+            <Button asChild variant="outline">
+              <Link href="/registrations/results" data-testid="overview-results-link">
+                <ClipboardCheck aria-hidden="true" />
+                {tg("mine.title")}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </StudentPageHeader>
 
       <NextClassCard next={nextClass} today={cambodiaToday(now)} locale={locale} />

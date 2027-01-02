@@ -31,7 +31,7 @@ export default async function ChangePasswordPage({ params }: { params: Promise<{
             className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
-            {tc("myAccount")}
+            {user.role === "STUDENT" ? tc("myProfile") : tc("myAccount")}
           </Link>
         ) : null}
         <Card>

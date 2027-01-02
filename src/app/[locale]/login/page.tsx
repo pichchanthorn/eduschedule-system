@@ -82,7 +82,7 @@ export default async function LoginPage({
           </ul>
         </div>
         <div className="student-rise min-w-0" style={{ "--i": 2 } as CSSProperties}>
-          {signUpOpen ? <LoginTabs defaultTab={mode === "signup" ? "signup" : "signin"} /> : <SignInCard />}
+          {signUpOpen ? <LoginTabs defaultTab={mode === "signup" ? "signup" : "signin"} /> : <SignInCard signUpOpen={false} />}
         </div>
       </main>
     </div>
