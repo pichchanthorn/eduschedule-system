@@ -10,7 +10,7 @@ demo data is invented.
 |---|---|
 | The section's **instructor** | Marks attendance, types scores, changes the section's weights and limits, downloads the CSV file. Only for **published** sections they teach; any other section is a 404. |
 | **Administrators** | The same, for every published section (**Sections**, **Roster**, then **Attendance** or **Scores**). |
-| A **student** | Reads their own attendance and scores (**My registrations**, then **Attendance and scores**), as soon as they are saved. Never another student's. |
+| A **student** | Reads their own attendance and scores (**Attendance and scores**, a button on **Overview** and on **My registrations**), as soon as they are saved. Never another student's. |
 
 Every function checks this in the database itself (`src/features/gradebook/gradebook.ts`). Names and student IDs are shown to instructors; phone
 numbers, dates of birth and email addresses are not, and are not in the CSV file.

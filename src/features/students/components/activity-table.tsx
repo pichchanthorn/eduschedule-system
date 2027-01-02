@@ -31,10 +31,10 @@ const CODED_VALUE: Record<string, string> = {
   cancelledBy: "activityLog.actors",
 };
 
-// Columns appear as the screen gets wider, so the table fits without sideways scrolling: Reason from 1024px and Administrator
+// Columns appear as the screen gets wider, so the table fits without sideways scrolling: Reason from 1024px and Performed by
 // from 1280px have their own columns; below that they are shown under the date and the activity. Below 768px every row is a
 // card (see `stackOnMobile`), where everything is shown with its label.
-const COLUMN = { reason: "hidden lg:table-cell", admin: "hidden xl:table-cell" } as const;
+const COLUMN = { reason: "hidden lg:table-cell", performedBy: "hidden xl:table-cell" } as const;
 
 /**
  * The activity log as a table: when, who did it, to which student (left out on a student's own page), what happened, why,
@@ -90,7 +90,7 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
           {showStudent ? <TableHead>{t("columns.student")}</TableHead> : null}
           <TableHead>{t("columns.activity")}</TableHead>
           <TableHead className={COLUMN.reason}>{t("columns.reason")}</TableHead>
-          <TableHead className={COLUMN.admin}>{t("columns.admin")}</TableHead>
+          <TableHead className={COLUMN.performedBy}>{t("columns.performedBy")}</TableHead>
           <TableHead>{t("columns.details")}</TableHead>
         </TableRow>
       </TableHeader>
@@ -99,7 +99,7 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
           <TableRow key={row.id}>
             <TableCell label={t("columns.when")} className="text-sm">
               {format.dateTime(new Date(row.at), cambodiaMomentFormat(locale))}
-              <span className="mt-0.5 block text-xs text-muted-foreground max-md:hidden xl:hidden">{row.actor.name}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground max-md:hidden xl:hidden">{row.actor.name} · {t(`roles.${row.actor.role}`)}</span>
             </TableCell>
             {showStudent ? (
               <TableCell label={t("columns.student")} className="[overflow-wrap:anywhere]">
@@ -126,8 +126,9 @@ export function ActivityTable({ rows, showStudent }: { rows: ActivityRowDto[]; s
             <TableCell label={t("columns.reason")} className={cn(COLUMN.reason, !row.reason && "max-md:hidden!")}>
               {reasonText(row.reason)}
             </TableCell>
-            <TableCell label={t("columns.admin")} className={`[overflow-wrap:anywhere] ${COLUMN.admin}`}>
+            <TableCell label={t("columns.performedBy")} className={`[overflow-wrap:anywhere] ${COLUMN.performedBy}`}>
               {row.actor.name}
+              <span className="block text-xs text-muted-foreground">{t(`roles.${row.actor.role}`)}</span>
             </TableCell>
             <TableCell label={t("columns.details")} className="text-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="activity-details">
               {row.items.length > 0 ? <ul className="gap-x-3 max-md:flex max-md:flex-wrap md:space-y-0.5">{row.items.map(renderItem)}</ul> : "-"}

@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, Role } from "@/generated/prisma/client";
 import { escapeLike } from "@/lib/like";
 import { prisma } from "@/server/db";
 import { safeErrorCodeOrNull } from "@/server/email/errors";
@@ -33,7 +33,8 @@ export interface ActivityRowDto {
   details: Record<string, unknown> | null;
   /** The details as readable lines (no database IDs): what changed, and from what to what. */
   items: DetailItem[];
-  actor: { id: string; name: string };
+  /** Who did it: an administrator, or the student for their own registrations. */
+  actor: { id: string; name: string; role: Role };
   student: { id: string; name: string; systemStudentId: string | null; legacyStudentId: string | null };
   /** For a suspension: how its email is doing. */
   email: { id: string; status: EmailStatusName; attempts: number; lastError: string | null } | null;
@@ -53,7 +54,7 @@ const rowSelect = {
   type: true,
   reason: true,
   details: true,
-  actor: { select: { id: true, name: true } },
+  actor: { select: { id: true, name: true, role: true } },
   student: { select: { id: true, name: true, systemStudentId: true, studentCode: true } },
   email: { select: { id: true, status: true, attempts: true, lastError: true } },
 } as const;
@@ -160,18 +161,18 @@ export function listStudentActivities(actorId: string, studentId: string, query:
 }
 
 export interface ActivityFilterOptions {
-  admins: { id: string; name: string }[];
+  actors: { id: string; name: string; role: Role }[];
 }
 
-/** The administrators who appear in the log, for the "admin" filter. */
+/** Everyone who did something in the log (administrators and students), for the "performed by" filter. */
 export async function listActivityFilterOptions(actorId: string): Promise<ActivityFilterOptions> {
   await requireAdmin(actorId);
   const actors = await prisma.user.findMany({
     where: { activityAsActor: { some: {} } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, role: true },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   });
-  return { admins: actors };
+  return { actors };
 }
 
 // --- CSV export -----------------------------------------------------------------------------------------------
@@ -183,6 +184,7 @@ export function activityCsvLine(row: ActivityRowDto): string {
   return csvRow([
     formatCsvTime(new Date(row.at)),
     row.actor.name,
+    row.actor.role,
     row.student.name,
     row.student.systemStudentId ?? "",
     row.type,

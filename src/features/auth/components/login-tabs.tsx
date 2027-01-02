@@ -20,8 +20,8 @@ const FORM_LOOK =
 // A quiet, compact notice: a soft tint instead of a bordered box, so it informs without outweighing the form.
 const NOTICE = "rounded-xl border-transparent bg-secondary px-3 py-2.5 text-muted-foreground [&>svg]:text-primary";
 
-/** The sign-in form on its own card. Used alone when public sign-up is closed. */
-export async function SignInCard() {
+/** The sign-in form on its own card. Used alone when public sign-up is closed, and then it says that only an administrator creates accounts. */
+export async function SignInCard({ signUpOpen }: { signUpOpen: boolean }) {
   const ts = await getTranslations("signIn");
 
   return (
@@ -30,7 +30,7 @@ export async function SignInCard() {
         <CardTitle className="leading-normal">
           <h2>{ts("title")}</h2>
         </CardTitle>
-        <CardDescription className="leading-relaxed text-pretty">{ts("description")}</CardDescription>
+        <CardDescription className="leading-relaxed text-pretty">{ts(signUpOpen ? "description" : "descriptionSignInOnly")}</CardDescription>
       </CardHeader>
       <CardContent className={`space-y-5 ${CARD_PADDING} ${FORM_LOOK}`}>
         <SignInForm />
@@ -44,7 +44,7 @@ export async function SignInCard() {
           </li>
           <li className="flex items-start gap-3">
             <Info aria-hidden="true" className="mt-1 size-4 shrink-0 text-foreground" />
-            <span className="min-w-0 text-pretty">{ts("bbuNote")}</span>
+            <span className="min-w-0 text-pretty">{ts(signUpOpen ? "bbuNote" : "accountNote")}</span>
           </li>
         </ul>
       </CardContent>
@@ -68,7 +68,7 @@ export async function LoginTabs({ defaultTab }: { defaultTab: "signin" | "signup
       </TabsList>
 
       <TabsContent value="signin">
-        <SignInCard />
+        <SignInCard signUpOpen />
       </TabsContent>
 
       <TabsContent value="signup">

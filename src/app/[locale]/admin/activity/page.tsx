@@ -78,12 +78,12 @@ export default async function ActivityPage({ params, searchParams }: { params: P
             ))}
           </Select>
         </FilterField>
-        <FilterField id="a-admin" label={t("filters.admin")}>
+        <FilterField id="a-admin" label={t("filters.performedBy")}>
           <Select id="a-admin" name="admin" defaultValue={query.admin ?? ""}>
             <option value="">{t("filters.all")}</option>
-            {options.admins.map((a) => (
+            {options.actors.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name}
+                {a.name} ({t(`roles.${a.role}`)})
               </option>
             ))}
           </Select>

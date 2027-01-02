@@ -24,6 +24,14 @@ describe("the user avatar", () => {
     expect(render({ userId: "u1", name: "  " })).toContain(">?<");
   });
 
+  it("leaves a title out of the initials, with or without a full stop", () => {
+    const cases = { "Dr. Sok Vanna": "SV", "Mr. Heng Piseth": "HP", "Ms. Chan Lina": "CL", "mrs Chea Sophea": "CS", "Prof. Dr. Sok Vanna": "SV", "Dr.Sok Vanna": "SV", "Dr. សុខ ដារា": "សុដា" };
+    for (const [name, initials] of Object.entries(cases)) expect(render({ userId: "u1", name }), name).toContain(`>${initials}<`);
+    // A name that only starts like a title is a name, and a title alone still gives a letter.
+    expect(render({ userId: "u1", name: "Drew Msika" })).toContain(">DM<");
+    expect(render({ userId: "u1", name: "Dr." })).toContain(">D<");
+  });
+
   it("shows the photo from the signed-in photo route, with the file name as the cache key", () => {
     const html = render({ userId: "u1", name: "Sok Dara", photoFile: photo });
     expect(html).toContain('data-has-photo="true"');
