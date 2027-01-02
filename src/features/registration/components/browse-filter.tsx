@@ -30,8 +30,8 @@ export function BrowseFilter({ terms, selectedTermId, instructors, filters }: Br
         </label>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search aria-hidden="true" className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="browse-search" type="search" name="q" defaultValue={filters.search} maxLength={SEARCH_MAX} placeholder={t("searchPlaceholder")} autoComplete="off" enterKeyHint="search" className="rounded-xl ps-10" />
+            <Search aria-hidden="true" className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground max-sm:hidden" />
+            <Input id="browse-search" type="search" name="q" defaultValue={filters.search} maxLength={SEARCH_MAX} placeholder={t("searchPlaceholder")} autoComplete="off" enterKeyHint="search" className="rounded-xl max-sm:pe-2 max-sm:placeholder:text-sm sm:ps-10" />
           </div>
           <Button type="submit" variant="outline" size="icon" aria-label={t("search")}>
             <Search aria-hidden="true" />

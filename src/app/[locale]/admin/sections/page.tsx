@@ -222,7 +222,7 @@ export default async function SectionsPage({
                       <p className="text-sm leading-snug text-muted-foreground">{localizedTitle(section.course.titleEn, section.course.titleKm, locale)}</p>
                     </div>
                   </div>
-                  <dl className="grid grid-cols-3 gap-x-4 gap-y-3 text-sm">
+                  <dl className="grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
                     <div>
                       <dt className="text-muted-foreground">{tcat("fields.status")}</dt>
                       <dd className="mt-0.5">

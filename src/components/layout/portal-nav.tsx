@@ -8,6 +8,8 @@ export interface PortalNavItem {
   key: string;
   /** Already translated. */
   label: string;
+  /** A shorter name for the phone's tab bar, where the label would take two or three lines. Already translated. */
+  shortLabel?: string | undefined;
   href: string;
   icon: LucideIcon;
 }
@@ -40,7 +42,7 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
       >
         {brand ? <div className="hidden min-w-0 lg:mb-8 lg:flex">{brand}</div> : null}
         <ul className="grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-0.5 py-1 md:flex md:flex-col md:gap-2 md:py-0">
-          {items.map(({ key, label: text, href, icon: Icon }) => {
+          {items.map(({ key, label: text, shortLabel, href, icon: Icon }) => {
             const isCurrent = key === current;
             return (
               <li key={key} className="min-w-0">
@@ -58,7 +60,8 @@ export function PortalNav({ label, items, current, brand, testId }: PortalNavPro
                   <LinkPendingIcon>
                     <Icon className="size-5" />
                   </LinkPendingIcon>
-                  <span className="min-w-0 md:max-lg:sr-only">{text}</span>
+                  {shortLabel ? <span className="whitespace-nowrap md:hidden">{shortLabel}</span> : null}
+                  <span className={cn("min-w-0 max-md:whitespace-nowrap md:max-lg:sr-only", shortLabel && "max-md:hidden")}>{text}</span>
                 </Link>
               </li>
             );

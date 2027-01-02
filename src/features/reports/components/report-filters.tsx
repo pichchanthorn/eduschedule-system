@@ -15,7 +15,7 @@ export function ReportFilters({ options, selection, query }: { options: ReportFi
   const t = useTranslations("reports.filters");
   const locale = useLocale();
   return (
-    <form method="get" className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end" aria-label={t("label")} data-testid="report-filters">
+    <form method="get" className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-admin)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_auto] xl:items-end" aria-label={t("label")} data-testid="report-filters">
       <div className="min-w-0 space-y-1 sm:space-y-2">
         <label htmlFor="report-term" className="text-sm font-medium">
           {t("term")}
@@ -67,7 +67,7 @@ export function ReportFilters({ options, selection, query }: { options: ReportFi
           ))}
         </Select>
       </div>
-      <div className="col-span-2 flex flex-wrap items-center gap-2 xl:col-span-1">
+      <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
         <Button type="submit" data-testid="report-apply">
           {t("apply")}
         </Button>

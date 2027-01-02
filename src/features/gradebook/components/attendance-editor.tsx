@@ -163,11 +163,11 @@ export function AttendanceEditor({ sectionId, sessions, students, rules, dates, 
             <CalendarPlus aria-hidden="true" />
             {t("addSession")}
           </Button>
-          <div role="group" aria-label={t("view.label")} className="flex gap-2 sm:ms-auto">
+          <div role="group" aria-label={t("view.label")} className="flex flex-wrap gap-2 sm:ms-auto">
             {(["day", "sheet"] as const).map((key) => {
               const Icon = key === "day" ? ListChecks : LayoutGrid;
               return (
-                <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={chipClass(view === key)} data-testid={`view-${key}`}>
+                <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={cn(chipClass(view === key), "max-sm:px-3")} data-testid={`view-${key}`}>
                   <Icon aria-hidden="true" className="size-4" />
                   {t(`view.${key}`)}
                 </button>
@@ -346,7 +346,7 @@ export function AttendanceEditor({ sectionId, sessions, students, rules, dates, 
 
       <p className="text-sm text-muted-foreground">{t("standingRule", { absences: rules.absenceWarning, lates: rules.lateLimit })}</p>
 
-      <FormActions submitLabel={busy ? t("saving") : t("save")} disabled={busy || !dirty} dirty={dirty} backHref={backHref} backLabel={backLabel} submitTestId="save-attendance" />
+      <FormActions submitLabel={busy ? t("saving") : t("save")} disabled={busy || !dirty} dirty={dirty} backHref={backHref} backLabel={backLabel} submitTestId="save-attendance" floatWhenDirty />
 
       <Dialog open={removing && current !== null} onClose={() => setRemoving(false)} dismissible={!busy} title={t("removeSession")} description={current ? t("removeSessionConfirm", { date: nameOf(current) }) : undefined} closeLabel={t("close")}>
         <div className="flex flex-wrap justify-end gap-3">

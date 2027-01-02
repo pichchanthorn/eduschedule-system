@@ -7,8 +7,6 @@ import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 
 const LABELS: Record<string, string> = { km: "ខ្មែរ", en: "English" };
-/** What fits in the phone's small button. */
-const SHORT_LABELS: Record<string, string> = { km: "ខ្មែរ", en: "EN" };
 
 const BAR = "min-[390px]:px-3 md:inline-flex md:h-auto md:min-h-9 md:min-w-0 md:border-0 md:px-3";
 const BAR_CURRENT = "hidden bg-card text-foreground shadow-sm";
@@ -48,8 +46,7 @@ export function LanguageSwitcher({ full = false }: { full?: boolean }) {
             ) : (
               <>
                 <Globe aria-hidden="true" className="hidden size-4 min-[390px]:block md:hidden" />
-                <span className="md:hidden">{SHORT_LABELS[l] ?? l}</span>
-                <span className="hidden md:inline">{LABELS[l] ?? l}</span>
+                {LABELS[l] ?? l}
               </>
             )}
           </button>

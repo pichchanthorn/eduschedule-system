@@ -2,6 +2,7 @@ import { ClipboardCheck, GraduationCap, Users, type LucideIcon } from "lucide-re
 import { getTranslations } from "next-intl/server";
 import { chipClass } from "@/components/admin/chip";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 export type SectionTab = "students" | "attendance" | "grades";
 
@@ -16,11 +17,11 @@ export async function SectionTabs({ area, sectionId, current }: { area: "teachin
   ];
   return (
     <nav aria-label={t("label")} data-testid="section-tabs">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap gap-1.5 sm:gap-2">
         {tabs.map(({ key, href, icon: Icon }) => (
           <li key={key}>
-            <Link href={href} aria-current={key === current ? "page" : undefined} className={chipClass(key === current)}>
-              <Icon aria-hidden="true" className="size-4" />
+            <Link href={href} aria-current={key === current ? "page" : undefined} className={cn(chipClass(key === current), "max-sm:gap-1.5 max-sm:px-3")}>
+              <Icon aria-hidden="true" className="size-4 max-[359px]:hidden" />
               {t(key)}
             </Link>
           </li>

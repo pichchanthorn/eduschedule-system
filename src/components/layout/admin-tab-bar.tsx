@@ -10,7 +10,7 @@ import { ADMIN_NAV_GROUPS, ADMIN_TAB_KEYS, activeAdminNavKey } from "./admin-nav
 import { LinkPendingIcon } from "./link-pending-icon";
 
 const TAB_CLASS =
-  "flex h-full min-h-12 w-full flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] leading-tight font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-full min-h-12 w-full flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 py-1.5 text-center text-[0.7rem] leading-tight whitespace-nowrap max-[359px]:text-[0.65rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 const CURRENT = "bg-primary font-semibold text-primary-foreground shadow-sm";
 const OTHER = "text-muted-foreground hover:bg-accent hover:text-foreground";
 

@@ -206,7 +206,7 @@ test("Courses: a duplicate code is refused, and a course can be edited", async (
   await shot(page, "23-courses-list");
 
   // The search looks at the code and both titles, and says so when nothing matches.
-  const search = page.getByRole("searchbox", { name: "Search by code or title" });
+  const search = page.getByRole("searchbox", { name: "Search: Code or title" });
   await search.fill("ប្រព័ន្ធ");
   await expect(page.getByTestId("course-card")).toHaveCount(1);
   await expect(row).toBeVisible();

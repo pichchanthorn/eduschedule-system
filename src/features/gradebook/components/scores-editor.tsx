@@ -85,6 +85,9 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
 
   const heading = (part: keyof typeof weights) => `${t(`parts.${part}`)} (${weights[part]})`;
   const numeric = "tabular-nums md:text-end";
+  // From 768px the table can be wider than its panel: the name and the total stay in view while the scores scroll between them.
+  const firstColumn = "md:sticky md:start-0 md:z-10 md:border-e";
+  const lastColumn = "md:sticky md:end-0 md:z-10 md:border-s";
 
   return (
     <form onSubmit={save} className="space-y-5" aria-busy={busy} noValidate>
@@ -99,15 +102,15 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
         <TableCaption className="sr-only">{t("tabs.grades")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("student")}</TableHead>
+            <TableHead className={cn(firstColumn, "bg-secondary")}>{t("student")}</TableHead>
             {weights.ATTENDANCE > 0 ? <TableHead className="whitespace-normal md:text-end">{heading("ATTENDANCE")}</TableHead> : null}
             {parts.map((part) => (
-              <TableHead key={part} className="whitespace-normal">
+              <TableHead key={part} className="whitespace-normal md:px-1.5">
                 {heading(part)}
               </TableHead>
             ))}
             <TableHead className="whitespace-normal md:text-end">{t("deduction")}</TableHead>
-            <TableHead className="whitespace-normal md:text-end">{t("total")} (100)</TableHead>
+            <TableHead className={cn(lastColumn, "bg-secondary whitespace-normal md:text-end")}>{t("total")} (100)</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -121,9 +124,9 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
             const noFinal = result.standing === "NO_FINAL";
             return (
               <TableRow key={student.id} data-testid="scores-row">
-                <TableCell className="font-medium max-md:col-span-full md:min-w-40">
+                <TableCell className={cn(firstColumn, "font-medium max-md:col-span-full md:bg-card")}>
                   <span className="[overflow-wrap:anywhere]">{student.name}</span>
-                  <span className="block font-mono text-xs font-normal text-muted-foreground">{student.systemStudentId}</span>
+                  <span className="block font-mono text-xs font-normal whitespace-nowrap text-muted-foreground">{student.systemStudentId}</span>
                   <StandingBadge standing={result.standing} />
                 </TableCell>
                 {weights.ATTENDANCE > 0 ? (
@@ -145,7 +148,7 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
                         aria-label={`${student.name}, ${heading(part)}`}
                         aria-invalid={invalid || undefined}
                         onChange={(event) => type(student, part, event.target.value)}
-                        className={cn("tabular-nums md:min-w-16", modified && !invalid && "border-amber-500/75 bg-amber-50/75")}
+                        className={cn("tabular-nums md:w-18", modified && !invalid && "border-amber-500/75 bg-amber-50/75")}
                       />
                     </TableCell>
                   );
@@ -153,7 +156,7 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
                 <TableCell label={t("deduction")} className={numeric}>
                   {result.deduction > 0 ? `−${result.deduction}` : "—"}
                 </TableCell>
-                <TableCell label={`${t("total")} (100)`} className={cn(numeric, "text-base font-semibold")} data-testid="total">
+                <TableCell label={`${t("total")} (100)`} className={cn(numeric, lastColumn, "text-base font-semibold md:bg-card")} data-testid="total">
                   {result.total}
                 </TableCell>
               </TableRow>
@@ -166,7 +169,7 @@ export function ScoresEditor({ sectionId, sessions, students, rules, backHref, b
           {t("scoreWrong")}
         </p>
       ) : null}
-      <FormActions submitLabel={busy ? t("saving") : t("save")} disabled={busy || wrong || !dirty} dirty={dirty} backHref={backHref} backLabel={backLabel} submitTestId="save-scores" />
+      <FormActions submitLabel={busy ? t("saving") : t("save")} disabled={busy || wrong || !dirty} dirty={dirty} backHref={backHref} backLabel={backLabel} submitTestId="save-scores" floatWhenDirty />
     </form>
   );
 }

@@ -117,16 +117,19 @@ interface FormActionsProps {
   backHref: string;
   backLabel: string;
   submitTestId?: string;
+  /** On a phone, float only once something was changed: for a long list that is also read, where the bar would cover the rows. */
+  floatWhenDirty?: boolean;
 }
 
 /** The form's buttons. The bar floats above the end of the screen (and above the phone's tab bar) until the form's end is reached. */
-export function FormActions({ submitLabel, disabled, dirty, backHref, backLabel, submitTestId }: FormActionsProps) {
+export function FormActions({ submitLabel, disabled, dirty, backHref, backLabel, submitTestId, floatWhenDirty = false }: FormActionsProps) {
   const t = useTranslations("adminForm");
   return (
     <div
       className={cn(
         "form-actions glass-bar sticky z-20 flex items-center justify-end gap-2 rounded-full border p-2 transition-shadow sm:gap-3 sm:ps-5",
         dirty && "ring-2 ring-amber-500/35",
+        floatWhenDirty && !dirty && "max-md:static",
       )}
     >
       <p className="me-auto hidden items-center gap-2 text-sm text-muted-foreground sm:flex">

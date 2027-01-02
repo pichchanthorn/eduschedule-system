@@ -2,7 +2,6 @@ import { BookOpen, CalendarDays, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import type { CSSProperties } from "react";
 import { LoginTabs, SignInCard } from "@/features/auth/components/login-tabs";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { homePathFor } from "@/domain/account";
@@ -54,12 +53,13 @@ export default async function LoginPage({
         <LanguageSwitcher />
       </header>
 
+      {/* Nothing here fades in: after signing out, the form must be there at once. */}
       {/* One column up to 1024px: whose system this is, then the form. From there the two sit side by side, centred on the screen. */}
       <main
         id="main"
         className="mx-auto grid w-full max-w-lg gap-6 px-4 pt-2 pb-12 sm:gap-8 lg:min-h-[calc(100dvh-8rem)] lg:max-w-5xl lg:grid-cols-[1fr_28rem] lg:items-center lg:gap-14 lg:px-6"
       >
-        <div className="student-rise text-center lg:text-start">
+        <div className="text-center lg:text-start">
           {/* The names are written beside the crest, so it needs no alt text. */}
           <div className="flex flex-col items-center gap-3 lg:flex-row lg:gap-4" data-testid="login-brand">
             <Image src="/brand/bbu-logo.png" alt="" width={148} height={200} priority className="h-20 w-auto shrink-0 drop-shadow-md sm:h-24" />
@@ -71,8 +71,8 @@ export default async function LoginPage({
           <h1 className="mt-4 text-2xl leading-normal font-semibold text-balance sm:text-3xl lg:mt-8">{t("title")}</h1>
           <p className="mt-1 leading-relaxed text-pretty text-muted-foreground lg:mt-3 lg:text-lg">{signUpOpen ? t("subtitle") : t("subtitleSignInOnly")}</p>
           <ul className="mt-8 hidden space-y-4 lg:block">
-            {FEATURES.map(({ key, icon: Icon, tone }, index) => (
-              <li key={key} className="student-rise flex items-center gap-3" style={{ "--i": index + 1 } as CSSProperties}>
+            {FEATURES.map(({ key, icon: Icon, tone }) => (
+              <li key={key} className="flex items-center gap-3">
                 <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-2xl shadow-xs ${tone}`}>
                   <Icon className="size-5" />
                 </span>
@@ -81,7 +81,7 @@ export default async function LoginPage({
             ))}
           </ul>
         </div>
-        <div className="student-rise min-w-0" style={{ "--i": 2 } as CSSProperties}>
+        <div className="min-w-0">
           {signUpOpen ? <LoginTabs defaultTab={mode === "signup" ? "signup" : "signin"} /> : <SignInCard />}
         </div>
       </main>

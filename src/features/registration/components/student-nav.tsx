@@ -16,5 +16,5 @@ const ITEMS: readonly { key: StudentNavItem; label: "account" | "browse" | "regi
 /** The student's menu. */
 export async function StudentNav({ current, brand }: { current?: StudentNavItem | undefined; brand?: ReactNode }) {
   const t = await getTranslations("studentNav");
-  return <PortalNav label={t("label")} testId="student-nav" items={ITEMS.map((item) => ({ ...item, label: t(item.label) }))} current={current} brand={brand} />;
+  return <PortalNav label={t("label")} testId="student-nav" items={ITEMS.map((item) => ({ ...item, label: t(item.label), shortLabel: t(`short.${item.label}`) }))} current={current} brand={brand} />;
 }

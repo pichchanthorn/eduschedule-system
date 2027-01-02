@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 import sharp from "sharp";
+import { keepKhmerWordsIn } from "../../../src/i18n/khmer-words";
 
 // Shared helpers for the Student Management browser specs (student-*.spec.ts). Nothing here is a test.
 // Everything goes through the real pages; the database is only READ, to check what the pages claim, and only the
@@ -22,7 +23,7 @@ export type Locale = "en" | "km";
 
 const messages: Record<Locale, unknown> = {
   en: JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", "en.json"), "utf8")),
-  km: JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", "km.json"), "utf8")),
+  km: keepKhmerWordsIn(JSON.parse(fs.readFileSync(path.join(process.cwd(), "messages", "km.json"), "utf8"))),
 };
 
 /** `msg("km", "students.form.create")`. `{name}`-style placeholders are filled from `values`. */

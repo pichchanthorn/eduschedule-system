@@ -426,7 +426,7 @@
     "listLabel": "List of courses",
     "titleColumn": "Title",
     "backToList": "Back to courses",
-    "searchPlaceholder": "Search by code or title",
+    "searchPlaceholder": "Code or title",
     "filters": {
       "offered": "With sections",
       "unused": "No sections yet"
@@ -462,7 +462,7 @@
     "datesColumn": "Term dates",
     "registrationColumn": "Registration window",
     "backToList": "Back to terms",
-    "searchPlaceholder": "Search by code or name",
+    "searchPlaceholder": "Code or name",
     "sectionsValue": "{count, plural, =0 {No sections yet} one {# section} other {# sections}}",
     "window": {
       "OPEN": "Registration open",
@@ -505,7 +505,7 @@
     "activeLabel": "Can be chosen for classes",
     "activeHint": "Turn this off when the room is no longer used. Classes that already use it keep it.",
     "backToList": "Back to classrooms",
-    "searchPlaceholder": "Search by room or building",
+    "searchPlaceholder": "Room or building",
     "form": {
       "details": "Classroom details",
       "tipClash": "The system does not let two classes use the same room at the same time.",
@@ -567,7 +567,7 @@
         "description": "The instructor can sign in again with the password they had."
       }
     },
-    "searchPlaceholder": "Search by name or email",
+    "searchPlaceholder": "Name or email",
     "sectionsColumn": "Sections",
     "noEmail": "No email address",
     "form": {
@@ -607,7 +607,7 @@
     "viewTitle": "Section details",
     "viewDescription": "A read-only record of this section.",
     "notPublished": "Not published",
-    "searchPlaceholder": "Search by course, section or instructor",
+    "searchPlaceholder": "Course or instructor",
     "form": {
       "details": "Section details",
       "tipDraft": "Students cannot see a draft. Publish the section when it is ready.",
@@ -670,7 +670,14 @@
     "registrations": "My registrations",
     "account": "Overview",
     "timetable": "Timetable",
-    "profile": "Profile"
+    "profile": "Profile",
+    "short": {
+      "account": "Overview",
+      "browse": "Browse",
+      "registrations": "Classes",
+      "timetable": "Timetable",
+      "profile": "Profile"
+    }
   },
   "browse": {
     "title": "Browse sections",
@@ -708,7 +715,7 @@
     "errorTitle": "Something went wrong",
     "errorDescription": "We could not load this page. Please try again.",
     "searchLabel": "Search",
-    "searchPlaceholder": "Course code, title or instructor",
+    "searchPlaceholder": "Course or instructor",
     "search": "Search",
     "filters": "Filters",
     "filtersOn": "Filters ({count} in use)",
@@ -802,7 +809,7 @@
     "description": "Search, filter and manage every student account.",
     "add": "Add student",
     "searchLabel": "Search students",
-    "searchPlaceholder": "Name, student ID, University ID or email",
+    "searchPlaceholder": "Name, ID or email",
     "listLabel": "List of students",
     "total": "Students found: {count}",
     "empty": "There are no students yet. Add the first one.",
@@ -1189,7 +1196,7 @@
     "description": "Everything administrators did to student accounts. Records are never changed or deleted.",
     "export": "Export CSV",
     "searchLabel": "Search the log",
-    "searchPlaceholder": "Student, student ID, University ID, email, administrator or reason",
+    "searchPlaceholder": "Name, ID or reason",
     "tableLabel": "Activity log",
     "total": "Records found: {count}",
     "empty": "No activity has been recorded yet.",
@@ -1639,7 +1646,7 @@
     "deduction": "Deduction",
     "deductionFor": "Deduction for discipline ({count})",
     "total": "Total",
-    "scoreWrong": "A score in red is not a number, or is above the highest score of its column.",
+    "scoreWrong": "A score in red must be a number from 0 to the highest score of its column.",
     "rules": {
       "title": "Weights and limits",
       "hint": "The usual BBU values are filled in. Use 0 for a part this class does not have.",

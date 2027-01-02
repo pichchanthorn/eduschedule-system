@@ -38,14 +38,17 @@ export function FilterBar({ action, search, applyLabel, clear, active = 0, chips
   return (
     <form method="get" action={action} role="search" aria-label={search.label} className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:p-5 md:gap-4" data-testid={testId}>
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div className="relative min-w-0 flex-1 basis-52">
-          <Search aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative min-w-0 flex-1 basis-40">
+          <Search aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground max-sm:hidden" />
           <label htmlFor={search.id} className="sr-only">
             {search.label}
           </label>
-          <Input id={search.id} type="search" name="q" defaultValue={search.value} placeholder={search.placeholder} maxLength={100} enterKeyHint="search" className="rounded-full ps-11" />
+          <Input id={search.id} type="search" name="q" defaultValue={search.value} placeholder={search.placeholder} maxLength={100} enterKeyHint="search" className="rounded-full max-sm:px-4 max-sm:placeholder:text-sm sm:ps-11" />
         </div>
-        <Button type="submit">{applyLabel}</Button>
+        <Button type="submit" className="max-sm:size-11 max-sm:px-0">
+          <Search aria-hidden="true" className="sm:hidden" />
+          <span className="max-sm:sr-only">{applyLabel}</span>
+        </Button>
         {clear ? (
           <Button asChild variant="outline">
             <Link href={clear.href} data-testid={clear.testId}>

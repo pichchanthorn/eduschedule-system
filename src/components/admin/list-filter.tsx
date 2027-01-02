@@ -26,6 +26,7 @@ const VisibleIds = createContext<ReadonlySet<string> | null>(null);
  */
 export function ListFilter({ entries, chips, placeholder, children }: { entries: FilterEntry[]; chips: { value: string; label: string }[]; placeholder: string; children: ReactNode }) {
   const t = useTranslations("adminList");
+  const tBrowse = useTranslations("browse");
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
 
@@ -47,9 +48,9 @@ export function ListFilter({ entries, chips, placeholder, children }: { entries:
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={placeholder}
-              aria-label={placeholder}
+              aria-label={`${tBrowse("searchLabel")}: ${placeholder}`}
               maxLength={100}
-              className="glass h-11 w-full border ps-11 pe-11 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:text-sm [&::-webkit-search-cancel-button]:hidden"
+              className="glass h-11 w-full border ps-11 pe-11 text-base text-ellipsis outline-none placeholder-shown:pe-4 max-md:placeholder:text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:text-sm [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button type="button" onClick={() => setQuery("")} aria-label={t("clearSearch")} className="absolute end-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">

@@ -55,12 +55,12 @@ export async function KpiCards({ overview, instructors }: { overview: AdminOverv
 function KpiCard({ id, picture: Picture, tile, ink, href, label, value, detail }: { id: string; picture: ComponentType; ink: string; tile: string; href: string; label: string; value: string; detail: ReactNode }) {
   return (
     <div className={cn("student-rise student-lift relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-white/80 p-3.5 shadow-[var(--glass-shadow)] sm:p-5", tile)} data-testid={`admin-stat-${id}`}>
-      {/* A <dl> group may hold only <dt> and <dd>, so the picture is inside the term. The link covers the whole tile. On the smallest phones the label goes under the picture. */}
-      <dt className="order-2 pe-14 text-sm max-[375px]:mt-2 max-[375px]:pe-0 leading-snug font-medium text-foreground sm:pe-24 sm:text-base">
+      {/* A <dl> group may hold only <dt> and <dd>, so the picture is inside the term. The link covers the whole tile. On a phone the label goes under the picture. */}
+      <dt className="order-2 pe-20 text-sm leading-snug max-[479px]:mt-4 max-[479px]:pe-0 font-medium text-foreground sm:pe-24 sm:text-base">
         <Link href={href} className="outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
           {label}
         </Link>
-        <span aria-hidden="true" className={cn("absolute end-3 top-3 size-16 max-[375px]:size-14 sm:end-5 sm:top-4 sm:size-24", ink)}>
+        <span aria-hidden="true" className={cn("absolute end-3 top-3 size-16 max-[479px]:size-14 sm:end-5 sm:top-4 sm:size-24", ink)}>
           <Picture />
         </span>
       </dt>

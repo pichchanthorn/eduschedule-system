@@ -230,3 +230,21 @@ test("in Khmer the pages fit a 320px and a 390px phone", async () => {
     }
   }
 });
+
+test("on a narrow laptop the name and the total stay in view while the scores scroll; the fields are equally wide", async () => {
+  await teacher.setViewportSize({ width: 800, height: 768 });
+  await teacher.goto(`/en/teaching/sections/${id}/grades`);
+  const row = teacher.getByTestId("scores-row").first();
+  const panel = teacher.locator('[data-slot="table-container"]').filter({ has: teacher.getByTestId("scores-table") });
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth), "the table is wider than its panel").toBeGreaterThan(0);
+  for (const left of [0, 10_000]) {
+    await panel.evaluate((el, x) => el.scrollTo({ left: x }), left);
+    const box = (await panel.boundingBox())!;
+    const name = (await row.getByRole("cell").first().boundingBox())!;
+    const total = (await row.getByTestId("total").boundingBox())!;
+    expect(name.x).toBeGreaterThanOrEqual(box.x - 1);
+    expect(total.x + total.width).toBeLessThanOrEqual(box.x + box.width + 1);
+  }
+  const widths = await row.getByRole("textbox").evaluateAll((inputs) => inputs.map((input) => Math.round(input.getBoundingClientRect().width)));
+  expect(new Set(widths).size).toBe(1);
+});

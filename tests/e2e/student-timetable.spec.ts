@@ -531,6 +531,30 @@ for (const [name, size] of [["phone", { width: 390, height: 844 }], ["tablet", {
   });
 }
 
+test("on phones the week arrows stay beside the dates, and every name in the tab bar is on one line", async () => {
+  for (const width of [320, 375]) {
+    await student.setViewportSize({ width, height: 812 });
+    for (const locale of ["en", "km"] as const) {
+      await student.goto(`/${locale}/timetable?term=${await termIdOf(T1.code)}`);
+      const middle = async (id: string) => {
+        const box = (await student.getByTestId(id).boundingBox())!;
+        return box.y + box.height / 2;
+      };
+      expect(Math.abs((await middle("week-previous")) - (await middle("week-next"))), `${locale} ${width}`).toBeLessThan(2);
+      const tabs = await student.getByTestId("student-nav").getByRole("link").evaluateAll((links) =>
+        links.map((link) => {
+          const label = [...link.querySelectorAll("span")].filter((span) => span.textContent && span.getClientRects().length > 0).at(-1)!;
+          const [text, tab] = [label.getBoundingClientRect(), link.getBoundingClientRect()];
+          return { name: label.textContent, oneLine: text.height < 1.5 * parseFloat(getComputedStyle(label).lineHeight), inside: text.left > tab.left && text.right < tab.right };
+        }),
+      );
+      expect(tabs).toHaveLength(5);
+      for (const tab of tabs) expect(tab, `${locale} ${width}`).toMatchObject({ oneLine: true, inside: true });
+    }
+  }
+  await student.setViewportSize({ width: 1280, height: 800 });
+});
+
 test("the admin section form and list fit a phone screen", async ({ browser }) => {
   const { context, page } = await openAdmin(browser);
   await page.setViewportSize({ width: 390, height: 844 });
